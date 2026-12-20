@@ -1,9 +1,9 @@
 # Hutian Design 开发入口
 
-本项目拥有主题、基础 UI 和 Chat UI。先读 DESIGN.md 的任务索引，再只读目标组件、相关规范与展示场景。不要默认扫描 hutian-world、API、数据库或整个设计规范。
+本项目拥有主题、基础 UI 和 Chat UI。先读 DESIGN.md 的任务索引，再只读目标组件、相关规范与展示场景。不要默认扫描 Hutian OS（`../os`）、API、数据库或整个设计规范。
 
 - 基础控件改 src/ui；消息/Composer/附件/滚动改 src/assistant-ui；思考/工具改 src/beautiful-ui；执行过程/审批呈现改 src/chat。
-- 业务事件解释、鉴权、API、成员/Runtime 配置留给消费应用。不得导入 @hutian-world/contracts、相邻产品源码或私有配置。
+- 业务事件解释、鉴权、API、成员/Runtime 配置留给消费应用。不得导入 @hutian-os/contracts、相邻产品源码或私有配置。
 - 保留 assistant-ui、shadcn/Radix、Beautiful UI 和 Dice UI 的既有语义、来源与 notices，不重做底层交互。
 - 演示代码和示例数据仅放 apps/docs，不得进入 src。示例必须标明演示，不得调用真实业务 API。
 - 用户未要求不新增测试、fixture、框架或 CI；用 pnpm typecheck、pnpm docs:build 和最短浏览器路径验收。
