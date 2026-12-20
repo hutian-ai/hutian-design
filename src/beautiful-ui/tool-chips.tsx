@@ -2,9 +2,15 @@
 
 // Adapted from Beautiful UI ToolChips, MIT © 2026 Shane Levine.
 // Retains compact icon/label/chip rows and inline details; see ./NOTICE.md.
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useScrollLock } from "@assistant-ui/react";
-import { ChevronDown, CircleAlert, LoaderCircle } from "lucide-react";
+import {
+  ChevronDown,
+  CircleAlert,
+  LoaderCircle,
+  Search,
+  Wrench,
+} from "lucide-react";
 import { Button } from "../ui/button.js";
 import {
   Collapsible,
@@ -15,14 +21,49 @@ import { cn } from "../lib/utils.js";
 
 export type ToolStep = {
   id: string;
+  kind?:
+    | "read"
+    | "search"
+    | "list"
+    | "execute"
+    | "edit"
+    | "web"
+    | "fetch"
+    | "mcp"
+    | "skill"
+    | "other";
   icon: ReactNode;
   label: string;
   chip: string;
   mono: boolean;
-  status: "running" | "complete" | "failed" | "unconfirmed";
+  hideChipWhenOpen?: boolean;
+  status: "running" | "complete" | "neutral" | "failed" | "unconfirmed";
   statusLabel: string;
   detail: ReactNode;
 };
+
+const kindLabels: Record<NonNullable<ToolStep["kind"]>, string> = {
+  read: "文件",
+  search: "搜索",
+  list: "目录",
+  execute: "命令",
+  edit: "修改",
+  web: "网页搜索",
+  fetch: "网页",
+  mcp: "MCP",
+  skill: "技能",
+  other: "工具",
+};
+const isLookup = (step: ToolStep) =>
+  ["read", "search", "list", "web", "fetch"].includes(step.kind ?? "other");
+export function toolGroupLabel(steps: ToolStep[]): string {
+  const counts = new Map<string, number>();
+  for (const step of steps) {
+    const label = kindLabels[step.kind ?? "other"];
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  return `${steps.every(isLookup) ? "查阅" : "工具"} · ${[...counts].map(([label, count]) => `${count} ${label}`).join(" · ")}`;
+}
 
 function ToolChipRow({
   row,
@@ -34,6 +75,64 @@ function ToolChipRow({
   const [open, setOpen] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
   const lockScroll = useScrollLock(rowRef, 200);
+  const summaryClassName =
+    "group/row flex h-auto min-h-7 max-w-full min-w-0 items-center justify-start gap-2 px-0 py-1 text-left text-muted-foreground has-[>svg]:px-0 hover:bg-transparent dark:hover:bg-transparent hover:text-foreground";
+  const summary = (
+    <>
+      <span
+        aria-hidden="true"
+        className="flex size-4 shrink-0 items-center justify-center"
+      >
+        {row.icon}
+      </span>
+      <span className="shrink-0 text-sm font-medium leading-5">
+        {row.label}
+      </span>
+      {!(open && row.hideChipWhenOpen) && (
+        <span
+          title={row.chip}
+          className={cn(
+            "min-w-0 truncate text-sm font-normal leading-5",
+            row.mono && "font-mono",
+          )}
+        >
+          {row.chip}
+        </span>
+      )}
+      {row.detail != null && (
+        <ChevronDown
+          aria-hidden="true"
+          className={cn(
+            "size-4 shrink-0 transition-[opacity,transform] duration-150 group-hover/row:opacity-100 group-focus-visible/row:opacity-100 motion-reduce:transition-none",
+            open ? "opacity-100" : "-rotate-90 opacity-0",
+          )}
+        />
+      )}
+      {row.status !== "complete" && (
+        <span
+          className={cn(
+            "inline-flex min-w-0 max-w-[45%] items-center gap-1 text-xs font-normal text-muted-foreground",
+            row.status === "failed" && "text-destructive",
+          )}
+        >
+          {row.status === "running" ? (
+            <LoaderCircle
+              aria-hidden="true"
+              className="size-3 shrink-0 motion-safe:animate-spin"
+            />
+          ) : row.status === "failed" || row.status === "unconfirmed" ? (
+            <CircleAlert aria-hidden="true" className="size-3 shrink-0" />
+          ) : null}
+          <span
+            className={cn("truncate", row.status === "running" && "sr-only")}
+            title={row.statusLabel}
+          >
+            {row.statusLabel}
+          </span>
+        </span>
+      )}
+    </>
+  );
   return (
     <Collapsible
       ref={rowRef}
@@ -46,70 +145,22 @@ function ToolChipRow({
       data-slot="beautiful-tool-row"
       data-status={row.status}
     >
-      <CollapsibleTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="group/row h-auto min-h-7 max-w-full min-w-0 justify-start gap-2 px-0 py-1 text-left text-muted-foreground has-[>svg]:px-0 hover:bg-transparent dark:hover:bg-transparent hover:text-foreground"
-        >
-          <span
-            aria-hidden="true"
-            className="flex size-4 shrink-0 items-center justify-center"
-          >
-            {row.icon}
-          </span>
-          <span className="shrink-0 text-sm font-medium leading-5">
-            {row.label}
-          </span>
-          <span
-            title={row.chip}
-            className={cn(
-              "min-w-0 truncate text-sm font-normal leading-5",
-              row.mono && "font-mono",
-            )}
-          >
-            {row.chip}
-          </span>
-          <ChevronDown
-            aria-hidden="true"
-            className={cn(
-              "size-4 shrink-0 transition-[opacity,transform] duration-150 group-hover/row:opacity-100 group-focus-visible/row:opacity-100 motion-reduce:transition-none",
-              open ? "opacity-100" : "-rotate-90 opacity-0",
-            )}
-          />
-          {row.status !== "complete" && (
-            <span
-              className={cn(
-                "inline-flex max-w-56 shrink-0 items-center gap-1 text-xs font-normal text-muted-foreground",
-                row.status === "failed" && "text-destructive",
-              )}
-            >
-              {row.status === "running" ? (
-                <LoaderCircle
-                  aria-hidden="true"
-                  className="size-3 motion-safe:animate-spin"
-                />
-              ) : row.status === "failed" || row.status === "unconfirmed" ? (
-                <CircleAlert aria-hidden="true" className="size-3" />
-              ) : null}
-              <span
-                className={cn(
-                  "truncate",
-                  row.status === "running" && "sr-only",
-                )}
-                title={row.statusLabel}
-              >
-                {row.statusLabel}
-              </span>
-            </span>
-          )}
-        </Button>
-      </CollapsibleTrigger>
-      <CollapsibleContent className="overflow-hidden data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up motion-reduce:animate-none">
-        <div className="mt-0.5 mb-1 ml-2 flex min-w-0 flex-col gap-2 border-l py-1 pl-3.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
-          {row.detail}
-        </div>
-      </CollapsibleContent>
+      {row.detail != null ? (
+        <CollapsibleTrigger asChild>
+          <Button variant="ghost" size="sm" className={summaryClassName}>
+            {summary}
+          </Button>
+        </CollapsibleTrigger>
+      ) : (
+        <div className={summaryClassName}>{summary}</div>
+      )}
+      {row.detail != null && (
+        <CollapsibleContent className="overflow-hidden data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up motion-reduce:animate-none">
+          <div className="mt-0.5 mb-1 ml-2 flex min-w-0 flex-col gap-2 border-l py-1 pl-3.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+            {row.detail}
+          </div>
+        </CollapsibleContent>
+      )}
     </Collapsible>
   );
 }
@@ -117,36 +168,55 @@ function ToolChipRow({
 export default function ToolChips({
   steps,
   groupLabel,
+  inProgress = false,
 }: {
   steps: ToolStep[];
   groupLabel?: string;
+  /** Keep the current segment open between successive tool events. */
+  inProgress?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [userOpen, setUserOpen] = useState<boolean | null>(null);
   const groupRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
   const lockScroll = useScrollLock(groupRef, 200);
   const active = steps.some((step) => step.status === "running");
   const failed = steps.some((step) => step.status === "failed");
   const unconfirmed = steps.some((step) => step.status === "unconfirmed");
+  const neutral = steps.some((step) => step.status === "neutral");
+  const label =
+    groupLabel ?? (steps.length > 1 ? toolGroupLabel(steps) : undefined);
+  const open =
+    !label || (userOpen ?? (inProgress || active || failed || unconfirmed));
+  const GroupIcon = steps.every(isLookup) ? Search : Wrench;
+  useLayoutEffect(() => {
+    const node = contentRef.current;
+    if (node && open && (active || inProgress) && following.current)
+      node.scrollTop = node.scrollHeight;
+  }, [steps, open, active, inProgress]);
   return (
     <Collapsible
       ref={groupRef}
-      open={!groupLabel || open}
+      open={open}
       onOpenChange={(value) => {
         lockScroll();
-        setOpen(value);
+        following.current = true;
+        setUserOpen(value);
       }}
       data-slot="beautiful-tool-chips"
       className="flex w-full min-w-0 flex-col gap-1"
     >
-      {groupLabel && (
+      {label && (
         <CollapsibleTrigger asChild>
           <Button
             variant="ghost"
             size="sm"
-            className="h-auto min-h-7 self-start justify-start gap-2 px-0 py-1 text-sm leading-5 text-muted-foreground has-[>svg]:px-0 hover:bg-transparent dark:hover:bg-transparent hover:text-foreground"
+            className="h-auto min-h-7 max-w-full self-start justify-start gap-2 px-0 py-1 text-left text-sm leading-5 text-muted-foreground has-[>svg]:px-0 hover:bg-transparent dark:hover:bg-transparent hover:text-foreground"
           >
-            {steps[0]?.icon}
-            {groupLabel}
+            <GroupIcon aria-hidden="true" className="size-4 shrink-0" />
+            <span className="min-w-0 truncate" title={label}>
+              {label}
+            </span>
             <ChevronDown
               className={cn(
                 "size-3 transition-transform",
@@ -154,25 +224,47 @@ export default function ToolChips({
               )}
             />
             {failed ? (
-              <span className="text-destructive">有未完成项</span>
+              <span className="shrink-0 text-destructive">有未完成项</span>
             ) : unconfirmed ? (
-              <span>结果待核对</span>
+              <span className="shrink-0">结果待核对</span>
             ) : active ? (
               <LoaderCircle
                 aria-hidden="true"
                 className="size-3 motion-safe:animate-spin"
               />
+            ) : neutral ? (
+              <span className="shrink-0 text-xs">
+                {steps
+                  .filter((step) => step.status === "neutral")
+                  .every((step) => step.statusLabel === "已取消")
+                  ? "含已取消项"
+                  : "有提示"}
+              </span>
             ) : null}
           </Button>
         </CollapsibleTrigger>
       )}
       <CollapsibleContent
+        ref={contentRef}
         forceMount
-        hidden={Boolean(groupLabel) && !open}
-        className="space-y-1"
+        hidden={!open}
+        onScroll={(event) => {
+          const node = event.currentTarget;
+          following.current =
+            node.scrollHeight - node.scrollTop - node.clientHeight < 24;
+        }}
+        className={cn(
+          "space-y-1",
+          label &&
+            "ml-2 max-h-72 overflow-y-auto overscroll-contain border-l pl-3.5",
+        )}
       >
         {steps.map((row) => (
-          <ToolChipRow key={row.id} row={row} onExpand={() => setOpen(true)} />
+          <ToolChipRow
+            key={row.id}
+            row={row}
+            onExpand={() => setUserOpen(true)}
+          />
         ))}
       </CollapsibleContent>
     </Collapsible>

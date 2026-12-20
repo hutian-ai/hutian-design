@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { PanelLeftIcon, XIcon } from "lucide-react";
+import { PanelLeftCloseIcon, PanelLeftOpenIcon, XIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 
 import { useIsMobile } from "../hooks/use-mobile.js";
@@ -40,8 +40,7 @@ type SidebarContextProps = {
   openMobile: boolean;
   setOpenMobile: (open: boolean) => void;
   isMobile: boolean;
-  transientOpen: boolean;
-  setTransientOpen: (open: boolean) => void;
+  setLayoutCompact: (compact: boolean) => void;
   mobileTriggerRef: React.RefObject<HTMLButtonElement | null>;
   toggleSidebar: () => void;
 };
@@ -59,6 +58,7 @@ function useSidebar() {
 
 function SidebarProvider({
   defaultOpen = true,
+  persistPreference = true,
   open: openProp,
   onOpenChange: setOpenProp,
   className,
@@ -67,12 +67,17 @@ function SidebarProvider({
   ...props
 }: React.ComponentProps<"div"> & {
   defaultOpen?: boolean;
+  persistPreference?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
   const isMobile = useIsMobile();
   const [openMobile, setOpenMobile] = React.useState(false);
-  const [transientOpen, setTransientOpen] = React.useState(false);
+  // A constrained chat layout may fold the sidebar without changing the saved preference.
+  const [compactOpen, setCompactOpen] = React.useState<boolean | null>(null);
+  const setLayoutCompact = React.useCallback((compact: boolean) => {
+    setCompactOpen((current) => (compact ? (current ?? false) : null));
+  }, []);
   const mobileTriggerRef = React.useRef<HTMLButtonElement>(null);
   const wasMobileOpen = React.useRef(false);
 
@@ -90,15 +95,18 @@ function SidebarProvider({
       }
 
       // This sets the cookie to keep the sidebar state.
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+      if (persistPreference)
+        document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
     },
-    [setOpenProp, open],
+    [setOpenProp, open, persistPreference],
   );
 
   // Helper to toggle the sidebar.
   const toggleSidebar = React.useCallback(() => {
-    return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open);
-  }, [isMobile, setOpen, setOpenMobile]);
+    if (isMobile) setOpenMobile((open) => !open);
+    else if (compactOpen !== null) setCompactOpen(!compactOpen);
+    else setOpen((open) => !open);
+  }, [isMobile, compactOpen, setOpen]);
 
   // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {
@@ -125,7 +133,7 @@ function SidebarProvider({
 
   // We add a state so that we can do data-state="expanded" or "collapsed".
   // This makes it easier to style the sidebar with Tailwind classes.
-  const state = open ? "expanded" : "collapsed";
+  const state = (compactOpen ?? open) ? "expanded" : "collapsed";
 
   const contextValue = React.useMemo<SidebarContextProps>(
     () => ({
@@ -135,8 +143,7 @@ function SidebarProvider({
       isMobile,
       openMobile,
       setOpenMobile,
-      transientOpen,
-      setTransientOpen,
+      setLayoutCompact,
       mobileTriggerRef,
       toggleSidebar,
     }),
@@ -147,7 +154,7 @@ function SidebarProvider({
       isMobile,
       openMobile,
       setOpenMobile,
-      transientOpen,
+      setLayoutCompact,
       toggleSidebar,
     ],
   );
@@ -189,14 +196,7 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
-  const {
-    isMobile,
-    state,
-    openMobile,
-    setOpenMobile,
-    transientOpen,
-    setTransientOpen,
-  } = useSidebar();
+  const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
 
   if (collapsible === "none") {
     return (
@@ -251,35 +251,25 @@ function Sidebar({
     );
   }
 
-  const visuallyCollapsed = state === "collapsed" && !transientOpen;
-
   return (
     <div
       className="group peer hidden text-sidebar-foreground md:block"
       data-state={state}
-      data-collapsible={visuallyCollapsed ? collapsible : ""}
-      data-pinned-collapsible={state === "collapsed" ? collapsible : ""}
+      data-collapsible={state === "collapsed" ? collapsible : ""}
       data-variant={variant}
       data-side={side}
       data-slot="sidebar"
-      onMouseEnter={() => state === "collapsed" && setTransientOpen(true)}
-      onMouseLeave={() => setTransientOpen(false)}
-      onFocusCapture={() => state === "collapsed" && setTransientOpen(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget))
-          setTransientOpen(false);
-      }}
     >
       {/* This is what handles the sidebar gap on desktop */}
       <div
         data-slot="sidebar-gap"
         className={cn(
           "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
-          "group-data-[pinned-collapsible=offcanvas]:w-0",
+          "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
-            ? "group-data-[pinned-collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
-            : "group-data-[pinned-collapsible=icon]:w-(--sidebar-width-icon)",
+            ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
+            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)",
         )}
       />
       <div
@@ -314,15 +304,17 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { isMobile, open, openMobile, mobileTriggerRef, toggleSidebar } =
+  const { isMobile, state, openMobile, mobileTriggerRef, toggleSidebar } =
     useSidebar();
+  const expanded = isMobile ? openMobile : state === "expanded";
   const label = isMobile
-    ? openMobile
+    ? expanded
       ? "关闭世界导航"
       : "打开世界导航"
-    : open
-      ? "收起世界导航"
-      : "固定展开世界导航";
+    : expanded
+      ? "收起侧栏"
+      : "展开侧栏";
+  const Icon = expanded ? PanelLeftCloseIcon : PanelLeftOpenIcon;
 
   return (
     <Button
@@ -337,10 +329,11 @@ function SidebarTrigger({
         toggleSidebar();
       }}
       aria-label={label}
+      aria-expanded={expanded}
       title={`${label}（⌘/Ctrl + B）`}
       {...props}
     >
-      <PanelLeftIcon aria-hidden="true" />
+      <Icon aria-hidden="true" />
       <span className="sr-only">{label}</span>
     </Button>
   );
@@ -576,7 +569,7 @@ function SidebarMenuButton({
   tooltip?: string | React.ComponentProps<typeof TooltipContent>;
 } & VariantProps<typeof sidebarMenuButtonVariants>) {
   const Comp = asChild ? Slot.Root : "button";
-  const { isMobile, state, transientOpen } = useSidebar();
+  const { isMobile, state } = useSidebar();
 
   const button = (
     <Comp
@@ -605,7 +598,7 @@ function SidebarMenuButton({
       <TooltipContent
         side="right"
         align="center"
-        hidden={state !== "collapsed" || transientOpen || isMobile}
+        hidden={state !== "collapsed" || isMobile}
         {...tooltip}
       />
     </Tooltip>

@@ -29,7 +29,7 @@ export function ChatSendButton({
       aria-label={isStop ? (stopping ? "正在停止" : "停止当前工作") : label}
       title={isStop ? "停止当前工作" : label}
       disabled={isStop ? stopping : busy || (!canSend && !attachments)}
-      className="size-8 shrink-0"
+      className="size-8 shrink-0 light:rounded-full light:disabled:bg-secondary light:disabled:text-faint light:disabled:opacity-100"
       onClick={() => {
         if (isStop) {
           void stop?.();
@@ -42,7 +42,7 @@ export function ChatSendButton({
       {isStop ? (
         <Square className="size-3 fill-current" />
       ) : (
-        <ArrowUp className="size-4" />
+        <ArrowUp className="size-4 light:size-5" />
       )}
     </Button>
   );

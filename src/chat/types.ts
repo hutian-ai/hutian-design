@@ -7,7 +7,7 @@ export type ExecutionBlock = {
   text?: string;
   tool?: ToolStep;
   diff?: string;
-  diagnostic?: { label: string; detail: string };
+  diagnostic?: { label: string; detail: string; kind?: "compaction" };
   thinking?: { startedAt?: string; completedAt?: string; summary?: string };
 };
 export type ExecutionProjection = { final: string; blocks: ExecutionBlock[] };
@@ -34,6 +34,7 @@ export type ExecutionOutput = {
 export type ExecutionView = {
   state: string;
   startedAt: string;
+  lastEventAt?: string;
   finishedAt: string | null;
   historyTruncated: boolean;
   interactions: ExecutionInteraction[];

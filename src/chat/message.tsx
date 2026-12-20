@@ -26,7 +26,7 @@ export function ChatMessageRoot({
 }
 export function UserMessageBubble({ children }: { children: ReactNode }) {
   return (
-    <div className="max-w-[90%] rounded-lg border bg-muted/40 px-4 py-2.5">
+    <div className="max-w-[90%] rounded-lg border bg-muted/40 light:border-transparent light:bg-secondary px-4 py-2.5">
       {children}
     </div>
   );
@@ -35,20 +35,55 @@ export function AssistantMessageBody({
   name,
   status,
   children,
+  onOpenMember,
 }: {
   name?: string;
   status?: string;
   children: ReactNode;
+  onOpenMember?: () => void;
 }) {
+  const avatar = (
+    <Avatar className="size-7 rounded-md border">
+      <AvatarFallback className="rounded-md bg-avatar text-xs text-avatar-foreground">
+        {name?.slice(0, 1) || "助"}
+      </AvatarFallback>
+    </Avatar>
+  );
   return (
-    <div data-slot="turn-member-content" className="flex gap-3">
-      <Avatar className="mt-0.5 size-7 rounded-md border">
-        <AvatarFallback className="rounded-md bg-primary/10 text-xs text-primary">
-          {name?.slice(0, 1) || "助"}
-        </AvatarFallback>
-      </Avatar>
-      <div className="min-w-0 flex-1">
-        <div className="mb-2 text-xs font-medium">{name || "助手"}</div>
+    <div
+      data-slot="turn-member-content"
+      className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-x-3"
+    >
+      {onOpenMember ? (
+        <button
+          type="button"
+          data-slot="message-member-avatar"
+          className="shrink-0 self-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={`查看${name || "助手"}的成员资料`}
+          aria-haspopup="dialog"
+          onClick={onOpenMember}
+        >
+          {avatar}
+        </button>
+      ) : (
+        avatar
+      )}
+      {onOpenMember ? (
+        <button
+          type="button"
+          data-slot="message-member-name"
+          className="flex min-h-7 min-w-0 items-center rounded text-left text-xs font-medium hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-haspopup="dialog"
+          onClick={onOpenMember}
+        >
+          {name || "助手"}
+        </button>
+      ) : (
+        <div className="flex min-h-7 min-w-0 items-center text-xs font-medium">
+          {name || "助手"}
+        </div>
+      )}
+      <div data-slot="message-body" className="col-start-2 mt-2 min-w-0">
         {status && (
           <p role="status" className="text-xs text-muted-foreground">
             {status}

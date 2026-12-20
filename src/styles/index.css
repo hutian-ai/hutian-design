@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "tw-shimmer";
+@import "./workbench.css";
 
 /* Include library utilities even when consumed from node_modules. */
 @source "../ui";
@@ -9,6 +10,7 @@
 @source "../chat";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant light (&:is(.light *));
 
 :root {
   color-scheme: dark;
@@ -19,8 +21,15 @@
   --card-foreground: #f2f2f2;
   --popover: #202124;
   --popover-foreground: #f2f2f2;
-  --primary: #00d992;
+  --brand: #03ce97;
+  --positive-text: var(--brand);
+  --primary: var(--brand);
+  --primary-text: var(--primary);
   --primary-foreground: #07110d;
+  --button-primary: var(--primary);
+  --button-primary-foreground: var(--primary-foreground);
+  --button-primary-hover: color-mix(in srgb, var(--button-primary) 92%, black);
+  --button-primary-active: color-mix(in srgb, var(--button-primary) 84%, black);
   --secondary: #202124;
   --secondary-foreground: #f2f2f2;
   --muted: #202124;
@@ -30,20 +39,64 @@
   --destructive: #ef6b67;
   --border: #2b2d2f;
   --input: #2b2d2f;
-  --ring: #00d992;
+  --ring: var(--primary);
   --warning: #f2c94c;
   --faint: #818783;
+  --avatar-background: color-mix(in oklab, var(--primary) 10%, transparent);
+  --avatar-foreground: var(--primary);
   --surface-raised: #202124;
   --surface-active: #242927;
   --line-strong: #3d3a39;
   --sidebar: #101010;
   --sidebar-foreground: #f2f2f2;
-  --sidebar-primary: #00d992;
-  --sidebar-primary-foreground: #07110d;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: #242927;
   --sidebar-accent-foreground: #f2f2f2;
   --sidebar-border: #2b2d2f;
-  --sidebar-ring: #00d992;
+  --sidebar-ring: var(--ring);
+}
+
+:root.light {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #3f3f46;
+  --heading: #18181b;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --positive-text: #027a59;
+  --primary: #000000;
+  --primary-text: var(--heading);
+  --primary-foreground: #ffffff;
+  --button-primary-hover: #27272a;
+  --button-primary-active: #18181b;
+  --secondary: #f4f4f5;
+  --secondary-foreground: var(--foreground);
+  --muted: #fafafa;
+  --muted-foreground: #52525b;
+  --accent: #f4f4f5;
+  --accent-foreground: var(--heading);
+  --destructive: #b33530;
+  --border: #e4e4e7;
+  --input: #d4d4d8;
+  --ring: var(--heading);
+  --warning: #865809;
+  --faint: #6b6b76;
+  --avatar-background: var(--secondary);
+  --avatar-foreground: var(--muted-foreground);
+  --surface-raised: var(--secondary);
+  --surface-active: var(--accent);
+  --line-strong: #a1a1aa;
+  --sidebar: #fafafa;
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
 
 @theme inline {
@@ -57,7 +110,14 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-brand: var(--brand);
+  --color-positive-text: var(--positive-text);
   --color-primary: var(--primary);
+  --color-button-primary: var(--button-primary);
+  --color-button-primary-foreground: var(--button-primary-foreground);
+  --color-button-primary-hover: var(--button-primary-hover);
+  --color-button-primary-active: var(--button-primary-active);
+  --text-color-primary: var(--primary-text);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -74,6 +134,8 @@
   --color-surface-raised: var(--surface-raised);
   --color-surface-active: var(--surface-active);
   --color-line-strong: var(--line-strong);
+  --color-avatar: var(--avatar-background);
+  --color-avatar-foreground: var(--avatar-foreground);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -124,6 +186,10 @@
     line-height: 1.6;
   }
 
+  :where(.light) :where(h1, h2, h3, h4, h5, h6) {
+    color: var(--heading);
+  }
+
   a,
   button,
   input,
@@ -150,3 +216,222 @@
 
 @custom-variant data-open (&:where([data-state="open"], [data-open]:not([data-open="false"])));
 @custom-variant data-closed (&:where([data-state="closed"], [data-closed]:not([data-closed="false"])));
+
+.hutian-wiki-body {
+  /* Lobe's table plugins read their theme from the nearest host. */
+  --lobe-color-border-secondary: var(--border);
+  --lobe-color-text: var(--foreground);
+  --lobe-color-text-secondary: var(--muted-foreground);
+  --lobe-color-fill-tertiary: var(--surface-raised);
+  --lobe-color-bg-container: var(--background);
+  --lobe-color-error: var(--destructive);
+  --lobe-yellow: var(--warning);
+  min-width: 0;
+  max-width: 100%;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
+  line-height: 1.75;
+}
+.hutian-wiki-body :is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.4;
+  margin-block: 1.1em 0.45em;
+  font-weight: 600;
+}
+.hutian-wiki-body h1 {
+  font-size: 1.45em;
+}
+.hutian-wiki-body h2 {
+  font-size: 1.25em;
+}
+.hutian-wiki-body h3 {
+  font-size: 1.1em;
+}
+.hutian-wiki-body p {
+  margin-block: 0.5em;
+}
+.hutian-wiki-body ul {
+  list-style: disc;
+  padding-inline-start: 1.5em;
+}
+.hutian-wiki-body ol {
+  list-style: decimal;
+  padding-inline-start: 1.5em;
+}
+.hutian-wiki-body :is(a, summary) {
+  cursor: pointer;
+}
+.hutian-wiki-body a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.hutian-wiki-body details,
+.hutian-wiki-edit section[data-collapsible][data-collapsible-collapsed] {
+  margin-block: 0.4rem;
+  border: 0;
+  border-radius: 0;
+  color: var(--foreground);
+}
+.hutian-wiki-body details > summary {
+  position: relative;
+  display: block;
+  padding: 0.15rem 0 0.15rem 1.5rem;
+  list-style: none;
+  color: var(--heading, var(--foreground));
+  font-weight: 550;
+}
+.hutian-wiki-body details > summary::-webkit-details-marker {
+  display: none;
+}
+.hutian-wiki-body details > :not(summary) {
+  margin-inline-start: 1.5rem;
+}
+.hutian-wiki-edit section[data-collapsible][data-collapsible-collapsed] {
+  padding: 0.15rem 0 0.15rem 1.5rem;
+}
+.hutian-wiki-edit
+  section[data-collapsible]
+  > [data-collapsible-content]
+  > :first-child {
+  margin-block: 0;
+  color: var(--heading, var(--foreground));
+  font-weight: 550;
+}
+.hutian-wiki-edit
+  section[data-collapsible][data-collapsible-collapsed]
+  > [data-collapsible-toggle] {
+  inset-block-start: 0.15rem;
+  inset-inline-start: 0;
+  width: 1.375rem;
+  height: 1.65rem;
+  border-radius: 0.25rem;
+}
+.hutian-wiki-body details > summary::before,
+.hutian-wiki-edit
+  section[data-collapsible][data-collapsible-collapsed]
+  > [data-collapsible-toggle]::before {
+  position: absolute;
+  inset-block-start: 0.65rem;
+  inset-inline-start: 0.36rem;
+  display: block;
+  width: 0.42rem;
+  height: 0.42rem;
+  margin: 0;
+  border: solid var(--faint);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+  content: "";
+}
+.hutian-wiki-body details > summary::before {
+  inset-block-start: 0.8rem;
+}
+.hutian-wiki-body details[open] > summary::before,
+.hutian-wiki-edit
+  section[data-collapsible][data-collapsible-collapsed="false"]
+  > [data-collapsible-toggle]::before {
+  transform: rotate(45deg);
+}
+.hutian-wiki-edit [data-collapsible-toggle]:hover {
+  background-color: var(--accent);
+}
+.hutian-wiki-body :is(summary, [data-collapsible-toggle]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.hutian-wiki-body .editor_table_scrollable_wrapper {
+  margin-block: 0.85rem 1.15rem;
+}
+.hutian-wiki-body
+  .editor_table_scrollable_wrapper
+  > .lobe-editor-table-scroll-wrapper {
+  max-width: 100%;
+  margin-inline: 0;
+  overflow-x: auto;
+}
+.hutian-wiki-body table.editor_table {
+  min-width: min(100%, 16rem);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.hutian-wiki-body table.editor_table .editor_table_cell {
+  padding: 0.45rem 0.7rem;
+}
+.hutian-wiki-body table.editor_table[data-lobe-table-fluid] .editor_table_cell {
+  width: 6rem;
+  min-width: 6rem;
+}
+.hutian-wiki-body
+  table.editor_table
+  tr:first-of-type
+  > th.editor_table_cell_header {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.hutian-wiki-body blockquote {
+  margin-block: 0.75em;
+  padding-inline-start: 1em;
+  border-inline-start: 2px solid var(--border);
+}
+.hutian-wiki-body pre {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre;
+  padding: 0.75rem;
+  background: var(--muted);
+  border-radius: var(--radius);
+}
+.hutian-wiki-edit [data-lexical-editor] {
+  min-height: 12rem;
+  outline: none;
+}
+.hutian-wiki-selection-tools {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  visibility: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  width: max-content;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.09);
+}
+.hutian-wiki-shell {
+  position: relative;
+}
+.hutian-wiki-format-trigger {
+  position: absolute;
+  z-index: 2;
+  top: -0.4rem;
+  right: 0.25rem;
+  background: var(--background);
+}
+.hutian-wiki-edit :is(td, th)[data-wiki-active-cell] {
+  outline: 1.5px solid var(--positive-text);
+  outline-offset: -1.5px;
+  background-color: color-mix(in srgb, var(--brand) 9%, var(--background));
+}
+
+.hutian-wiki-body table.editor_table .editor_table_cell[data-wiki-numeric] {
+  text-align: right;
+}
+
+/* Resizers live in a document-level portal with page coordinates. A partially
+   visible last cell must not give the workbench a horizontal scrollbar. */
+div:has(> .TableCellResizer__resizer) {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0;
+  overflow-x: clip;
+  pointer-events: none;
+}
+.TableCellResizer__resizer {
+  pointer-events: auto;
+}

@@ -14,7 +14,7 @@ hutian Web 是直接对齐 VoltAgent/VoltOps 的 Agent 工作站，不是营销�
 3. 中等偏紧凑的信息密度适合长时间工作；
 4. 保留工程系统的技术感，不用装饰代替信息。
 
-视觉语言直接采用 VoltAgent 的近黑画布、低对比边线、紧凑圆角和 `#00d992` 绿色信号。产品的辨识度来自 World cursor、因果
+视觉语言沿用 VoltAgent 的细边线、紧凑圆角和绿色信号。深色使用近黑画布，浅色使用近白画布，两种外观共用 Hutian Logo 的青绿色。产品的辨识度来自 World cursor、因果
 世界线、冻结版本和行为诊断等真实结构，而不是通用 AI 装饰。
 
 ## 2. 核心原则
@@ -24,14 +24,11 @@ hutian Web 是直接对齐 VoltAgent/VoltOps 的 Agent 工作站，不是营销�
 层级通过稳定网格、间距、字号、明度和 1px 边线建立，默认不依赖阴影。World、成员、工作、会话、世界线
 和诊断必须有可预测的阅读结构。
 
-### 2.2 单一强调色
+### 2.2 品牌色与交互色
 
-`accent` 是唯一品牌强调色，只用于：
+`--brand` 取自 Hutian Logo。侧栏使用选中底色和加重文字标记当前位置，品牌绿用于品牌标识与深色主题的主操作。
 
-- 当前导航、焦点和选中状态；
-- 页面唯一主操作；
-- 正常运行、完成和实时连接；
-- 少量 cursor、关系或执行信号。
+浅色下，`--primary` 为黑色，用于主按钮和表单控件。深色下，主操作沿用品牌绿。
 
 不得把强调色用于大段正文、大面积背景、无意义描边或装饰性光晕。
 
@@ -42,7 +39,7 @@ hutian Web 是直接对齐 VoltAgent/VoltOps 的 Agent 工作站，不是营销�
 `hutian` 字标，不再叠加 Accent 底座或使用通用 Orbit 代替；收起态仍须保留可访问名称。其他位置的 Orbit 若表达
 “概览”等具体功能语义，继续按功能图标使用，不视为品牌标识。
 
-### 2.3 暗色但不糊
+### 2.3 深浅表面分层
 
 Canvas、Surface 和 Surface Raised 依靠轻微明度差分层。普通面板使用 `Surface + Line`；嵌套区域优先使用
 背景差或单侧分隔线，避免每层都套完整卡片。
@@ -75,20 +72,27 @@ Canvas、Surface 和 Surface Raised 依靠轻微明度差分层。普通面板�
 
 ## 3. 颜色与边线
 
-| 角色 | 值 | 用途 |
-| --- | --- | --- |
-| Canvas | `#101010` | 页面主背景 |
-| Surface | `#1a1a1a` | 面板、卡片、输入区 |
-| Surface Raised | `#202124` | 次级操作、轻度抬升区域 |
-| Surface Active | `#242927` | 导航、列表悬停和选中 |
-| Line | `#2b2d2f` | 默认 1px 分隔线和边框 |
-| Line Strong | `#3d3a39` | 焦点前的高一级边界 |
-| Text | `#f2f2f2` | 标题与正文 |
-| Text Muted | `#bdbdbd` | 说明与次要状态 |
-| Text Faint | `#818783` | 元数据与机器标识 |
-| Accent | `#00d992` | 主操作、选中、正常与完成 |
-| Warning | `#f2c94c` | 排队、等待与冲突 |
-| Danger | `#ef6b67` | 失败、阻塞与危险动作 |
+工作台和组件文档首次打开均跟随系统。右上角的外观菜单可固定浅色或深色，选择保存在当前浏览器的站点存储中。浅色参考 [Nuxt Dashboard 的 Inbox](https://dashboard-template.nuxt.dev/inbox) 和 [Nuxt Chat](https://chat-template.nuxt.dev/)。Dashboard 的选中行在浅灰底上突出图标和文字，Chat 在近白背景上放置白色阅读面和浅灰输入区。Hutian 导航用中性选中底色和略重的字重标识当前位置，图标与相邻行对齐。列表新增、表单提交和聊天发送共用实心主按钮。浅色下使用黑底白字，聊天发送键采用圆形白箭头，链接与键盘焦点使用中性深色。深色下使用 Logo 青绿底与墨色图文。桌面对话设置外边距，手机沿用全宽。正文、标题和说明按 [Nuxt UI 语义颜色](https://ui.nuxt.com/docs/getting-started/theme/css-variables) 分层。
+
+| 角色 | 深色 | 浅色 | 用途 |
+| --- | --- | --- | --- |
+| Canvas | `#101010` | `#ffffff` | 页面主背景 |
+| Surface | `#1a1a1a` | `#ffffff` | 面板、卡片、输入区 |
+| Surface Raised | `#202124` | `#f4f4f5` | 次级操作、轻度抬升区域 |
+| Surface Active | `#242927` | `#f4f4f5` | 导航、列表悬停和选中 |
+| Line | `#2b2d2f` | `#e4e4e7` | 默认 1px 分隔线和边框 |
+| Line Strong | `#3d3a39` | `#a1a1aa` | 焦点前的高一级边界 |
+| Text | `#f2f2f2` | `#3f3f46` | 正文 |
+| Heading | 同正文 | `#18181b` | 标题 |
+| Text Muted | `#bdbdbd` | `#52525b` | 说明与次要状态 |
+| Text Faint | `#818783` | `#6b6b76` | 元数据与机器标识 |
+| Brand | `#03ce97` | `#03ce97` | Logo 青绿色，品牌控件与导航标记 |
+| Primary Button | `#03ce97` | `#000000` | 实心按钮背景 |
+| Primary Text | `#03ce97` | `#18181b` | 链接与交互文字 |
+| Positive Text | `#03ce97` | `#027a59` | 正常状态文字 |
+| Focus Ring | `#03ce97` | `#18181b` | 控件焦点描边 |
+| Warning | `#f2c94c` | `#865809` | 排队、等待与冲突 |
+| Danger | `#ef6b67` | `#b33530` | 失败、阻塞与危险动作 |
 
 边线规则：
 
@@ -199,3 +203,17 @@ Drawer 打开时锁住背景滚动，支持遮罩和 `Escape` 关闭，关闭后
 - 不把技术错误、原始枚举或英文业务状态直接交给用户；
 - 不用大卡片网格替代需要快速扫描的目录列表；
 - 不复制 Empire 的 Workspace、Member、Company 或 Employee 领域语义。
+
+
+## 工作台布局（Workbench）
+
+VoltAgent 的公开设计稿提供近黑画布、单一绿色强调、细边线以及无衬线正文与等宽代码的搭配。VoltOps 桌面演示提供紧凑工作台的结构参考。hutian 保留自身品牌绿和浅色主题，两种主题共用布局尺寸。[VoltAgent 视觉规范](https://github.com/VoltAgent/voltagent/blob/44b4c8e4998ce56095b2f0e4eaf1a988f5e6d0de/DESIGN.md) · [VoltOps 演示](https://console.voltagent.dev/demo)
+
+新工作台从 `Workbench` 和 `WorkbenchPage` 开始。前者拥有桌面侧栏、手机抽屉、顶栏与开关位置；后者提供普通页面的阅读列。应用提供导航项、当前位置、操作和正文。颜色取自语义主题，尺寸和对齐公式由 `src/styles/workbench.css` 维护。
+
+| 区域 | 约定 |
+| --- | --- |
+| 主导航 | 桌面在 208px 展开栏与 48px 图标栏之间手动切换。开关在侧栏顶部始终可见，指针经过或键盘聚焦只显示入口名称。 |
+| 顶栏与正文 | 常规顶栏 56px。桌面面包屑首字与正文左边线一致，超宽窗口计入阅读列居中留白。分栏时通过 `--workbench-heading-start` 指定目录标题或第一个页签的文字起点。 |
+| 间距与布局 | 正文最大宽度 1680px，桌面左右留白 20–36px，手机 16px。内容分区优先用间距或 1px 分隔线，控制项沿用基础组件。 |
+| 窄屏与键盘 | 820px 及以下通过顶栏按钮打开抽屉。关闭后焦点回到按钮；桌面支持 ⌘/Ctrl+B。 |

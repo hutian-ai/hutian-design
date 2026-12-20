@@ -4,7 +4,7 @@ import {
   useExternalStoreRuntime,
   type ThreadMessageLike,
 } from "@assistant-ui/react";
-import { Terminal } from "lucide-react";
+import { Terminal, Search, BookOpen, Pencil, Plug } from "lucide-react";
 import { ActivityMarkdown } from "../../../../src/assistant-ui/markdown-text";
 import ThinkingState from "../../../../src/beautiful-ui/thinking-state";
 import ToolChips, {
@@ -33,43 +33,94 @@ export function RuntimeScope({ children }: { children: ReactNode }) {
 }
 function ToolsDemo() {
   const [state, setState] = useState<
-    "complete" | "running" | "failed" | "unconfirmed"
+    "complete" | "running" | "neutral" | "failed" | "unconfirmed"
   >("complete");
   const steps: ToolStep[] = [
     {
+      id: "search",
+      kind: "search",
+      icon: <Search className="size-4" />,
+      label: "搜索文件",
+      chip: "组件边界 · src",
+      mono: false,
+      status: "complete",
+      statusLabel: "已完成",
+      detail: <p>示例搜索结果：src/chat/message.tsx</p>,
+    },
+    {
+      id: "file",
+      kind: "read",
+      icon: <BookOpen className="size-4" />,
+      label: "读取文件",
+      chip: "src/chat/message.tsx",
+      mono: false,
+      status: "complete",
+      statusLabel: "已完成",
+      detail: <p>演示文件内容，非真实执行回执。</p>,
+    },
+    {
+      id: "edit",
+      kind: "edit",
+      icon: <Pencil className="size-4" />,
+      label: "修改文件",
+      chip: "src/chat/message.tsx",
+      mono: false,
+      status: "complete",
+      statusLabel: "已完成",
+      detail: <p>演示修改内容，非真实执行回执。</p>,
+    },
+    {
+      id: "mcp",
+      kind: "mcp",
+      icon: <Plug className="size-4" />,
+      label: "MCP",
+      chip: "文档查询",
+      mono: false,
+      status: "complete",
+      statusLabel: "已完成",
+      detail: <p>示例文档查询结果。</p>,
+    },
+    {
       id: "read",
+      kind: "execute",
       icon: <Terminal className="size-4" />,
       label: "终端",
       chip: "pnpm typecheck",
       mono: false,
+      hideChipWhenOpen: true,
       status: "complete",
       statusLabel: "已完成",
       detail: (
         <pre className="font-mono text-xs">
-          示例输出：类型检查通过。此处不是实际执行回执。
+          {"$ pnpm typecheck\n示例输出：类型检查通过。此处不是实际执行回执。"}
         </pre>
       ),
     },
     {
       id: "build",
+      kind: "execute",
       icon: <Terminal className="size-4" />,
       label: "终端",
-      chip: "pnpm build",
+      chip: state === "neutral" ? "rg -n keyword example.txt" : "pnpm build",
       mono: false,
-      status: state,
+      hideChipWhenOpen: true,
+      status: state === "neutral" ? "complete" : state,
       statusLabel: {
         complete: "已完成",
         running: "处理中",
+        neutral: "未找到匹配内容",
         failed: "未完成",
         unconfirmed: "结果未记录",
       }[state],
       detail: (
         <pre className="font-mono text-xs">
-          {state === "failed"
-            ? "示例错误：组件导出无法解析。"
-            : state === "unconfirmed"
-              ? "未取得执行端的结果回执。"
-              : "示例输出：构建产物已生成。"}
+          {state === "neutral"
+            ? "$ rg -n keyword example.txt\n无输出（演示）"
+            : state === "failed"
+              ? "示例错误：组件导出无法解析。"
+              : state === "unconfirmed"
+                ? "未取得执行端的结果回执。"
+                : "示例输出：构建产物已生成。"}
         </pre>
       ),
     },
@@ -77,20 +128,20 @@ function ToolsDemo() {
   return (
     <div className="w-full space-y-5">
       <div className="flex flex-wrap gap-2">
-        {(["complete", "running", "failed", "unconfirmed"] as const).map(
-          (s, i) => (
-            <Button
-              key={s}
-              variant={s === state ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setState(s)}
-            >
-              {["完成", "进行中", "失败", "未知"][i]}
-            </Button>
-          ),
-        )}
+        {(
+          ["complete", "running", "neutral", "failed", "unconfirmed"] as const
+        ).map((s, i) => (
+          <Button
+            key={s}
+            variant={s === state ? "secondary" : "ghost"}
+            size="sm"
+            onClick={() => setState(s)}
+          >
+            {["完成", "进行中", "正常空结果", "失败", "未知"][i]}
+          </Button>
+        ))}
       </div>
-      <ToolChips steps={steps} groupLabel="终端 · 2 条命令" />
+      <ToolChips steps={steps} />
     </div>
   );
 }
@@ -105,11 +156,12 @@ function ThinkingDemo() {
         <span className="text-xs text-muted-foreground">公开摘要示例</span>
       </div>
       <ThinkingState
-        label={active ? "正在思考" : "思考 · 持续了 2 秒"}
+        label={active ? "思考中" : "思考 · 持续了 3 秒"}
         active={active}
-      >
-        <ActivityMarkdown text="先核对组件边界，再检查可访问性与关键异常状态。这里是公开摘要示例，不是原始思维流。" />
-      </ThinkingState>
+        summary={
+          "**核对组件与交互**\n\n1. 核对组件边界。\n2. 检查可访问性与关键异常状态。\n\n这里是公开摘要示例，不是原始思维流。"
+        }
+      />
     </div>
   );
 }

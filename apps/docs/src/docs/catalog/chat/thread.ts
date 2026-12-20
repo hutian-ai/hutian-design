@@ -14,9 +14,17 @@ export default {
         "ThreadComposerConfiguration",
         "插入资料、输入操作和 Mention 入口。",
       ),
+      prop(
+        "historyError",
+        "string",
+        "历史加载失败提示；暂停自动加载并显示原位重试。",
+      ),
       prop("autoFocus", "boolean", "是否自动聚焦输入框。", "true"),
     ],
-    ["先由应用提供真实 runtime；组件不创建另一份消息账本。"],
+    [
+      "先由应用提供真实 runtime；组件不创建另一份消息账本。",
+      "分页通过 runtime 的 hasEarlier / onLoadEarlier 接入，向上滚动自动读取，assistant-ui 保持阅读位置。",
+    ],
   ),
   order: 0,
 };

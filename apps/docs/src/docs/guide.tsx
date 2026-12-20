@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { useTheme } from "next-themes";
 import {
   Table,
   TableHeader,
@@ -20,6 +22,53 @@ import { Button } from "../../../../src/ui/button";
 import { Badge } from "../../../../src/ui/badge";
 import { Alert, AlertDescription } from "../../../../src/ui/alert";
 import { CodeBlock } from "./parts";
+const swatches = [
+  ["background", "画布"],
+  ["card", "内容表面"],
+  ["surface-raised", "抬升表面"],
+  ["surface-active", "活动表面"],
+  ["border", "默认边线"],
+  ["foreground", "正文"],
+  ["muted-foreground", "次要正文"],
+  ["faint", "元数据"],
+  ["brand", "Logo 品牌绿"],
+  ["primary", "主操作底色"],
+  ["primary-text", "交互文字"],
+  ["warning", "等待"],
+  ["destructive", "失败"],
+] as const;
+
+function ColorSwatches() {
+  const { resolvedTheme } = useTheme();
+  const [values, setValues] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const styles = getComputedStyle(document.documentElement);
+      setValues(
+        Object.fromEntries(
+          swatches.map(([token]) => [
+            token,
+            styles.getPropertyValue(`--${token}`).trim(),
+          ]),
+        ),
+      );
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [resolvedTheme]);
+  return (
+    <div className="docs-swatches">
+      {swatches.map(([token, label]) => (
+        <div key={token} className="docs-swatch">
+          <div style={{ background: `var(--${token})` }} />
+          <strong>{label}</strong>
+          <code>--{token}</code>
+          <span>{values[token]}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Guide({ page }: { page: DocPage }) {
   switch (page.id) {
     case "introduction":
@@ -208,7 +257,7 @@ export default function Guide({ page }: { page: DocPage }) {
                 ],
                 [
                   "单一强调色",
-                  "绿色用于主操作、选中、焦点和真实正常状态，避免大面积装饰。",
+                  "浅色以黑色突出主操作，品牌绿点缀导航标记与状态。深色主操作使用品牌绿。",
                 ],
                 [
                   "组合已有组件",
@@ -246,28 +295,7 @@ export default function Guide({ page }: { page: DocPage }) {
             <p>
               组件通过语义变量使用颜色。调整主题时修改共享变量，避免在业务页面散落新的色值。
             </p>
-            <div className="docs-swatches">
-              {[
-                ["background", "画布", "#101010"],
-                ["card", "内容表面", "#1a1a1a"],
-                ["surface-raised", "抬升表面", "#202124"],
-                ["surface-active", "活动表面", "#242927"],
-                ["border", "默认边线", "#2b2d2f"],
-                ["foreground", "正文", "#f2f2f2"],
-                ["muted-foreground", "次要正文", "#bdbdbd"],
-                ["faint", "元数据", "#818783"],
-                ["primary", "强调", "#00d992"],
-                ["warning", "等待", "#f2c94c"],
-                ["destructive", "失败", "#ef6b67"],
-              ].map(([token, label, hex]) => (
-                <div key={token} className="docs-swatch">
-                  <div style={{ background: hex }} />
-                  <strong>{label}</strong>
-                  <code>--{token}</code>
-                  <span>{hex}</span>
-                </div>
-              ))}
-            </div>
+            <ColorSwatches />
           </section>
           <section id="usage">
             <h2>在组件中使用</h2>
@@ -281,10 +309,12 @@ export default function Guide({ page }: { page: DocPage }) {
           <section id="guidelines">
             <h2>颜色使用约定</h2>
             <ul>
-              <li>强调色只服务主要操作、焦点、选中与真实运行信号。</li>
+              <li>主操作与焦点随主题取色，品牌标记始终使用 Logo 青绿。</li>
               <li>失败、等待、取消等状态始终同时提供文字。</li>
               <li>分层优先使用表面明度差与 1px 边线，不堆重阴影。</li>
-              <li>现有主题是暗色工作面；本次没有新建一套浅色主题。</li>
+              <li>
+                从右上角「外观」选择浅色、深色或跟随系统。色板显示当前主题的实际值。
+              </li>
             </ul>
           </section>
         </>
@@ -379,6 +409,10 @@ export default function Guide({ page }: { page: DocPage }) {
           </section>
           <section id="api">
             <h2>工作面尺寸</h2>
+            <p>
+              主侧栏、顶栏与阅读列使用同一套工作台组件。
+              <a href="#/components/workbench">查看交互示例与接入方式</a>
+            </p>
             <div className="docs-table-wrap">
               <Table>
                 <TableHeader>
@@ -392,7 +426,7 @@ export default function Guide({ page }: { page: DocPage }) {
                     ["控件高度", "32–40px"],
                     ["面板内容边距", "14–18px"],
                     ["同类内容间距", "10–12px"],
-                    ["页面横向留白", "20–42px"],
+                    ["工作台桌面横向留白", "20–36px"],
                     ["聊天阅读列", "52rem 上限"],
                     ["过程图标 / 图文间距", "16px / 8px"],
                     ["常用圆角", "6–8px"],

@@ -1,5 +1,10 @@
 "use client";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  supportsOutputPreview,
+  useOutputWorkspace,
+} from "./output-workspace.js";
+import type { ExecutionOutput } from "./types.js";
 import { useScrollLock } from "@assistant-ui/react";
 import type { ExecutionView, ChatExecutionProps } from "./types.js";
 import {
@@ -8,6 +13,7 @@ import {
   FileText,
   Square,
   LoaderCircle,
+  FileArchive,
 } from "lucide-react";
 import { Button } from "../ui/button.js";
 import { Input } from "../ui/input.js";
@@ -47,20 +53,28 @@ function commandText(value: unknown): string {
     return text;
   }
 }
-function OutputPreview({
-  name,
-  href,
-  loadPreview,
-}: {
-  name: string;
-  href: string;
-  loadPreview?: () => Promise<string>;
-}) {
+function OutputPreview(file: ExecutionOutput) {
+  const { name, href, loadPreview } = file;
+  const workspace = useOutputWorkspace();
   const [content, setContent] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const supported =
-    Boolean(loadPreview) &&
-    /\.(?:md|txt|json|csv|log|ya?ml|diff|patch)$/i.test(name);
+  const supported = supportsOutputPreview(file);
+  const trigger = (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="h-auto max-w-full justify-start px-0 text-sm has-[>svg]:px-0"
+      onClick={
+        workspace
+          ? (event) => workspace.show(file, event.currentTarget)
+          : undefined
+      }
+    >
+      <FileText className="size-4" />
+      <span className="truncate">{name}</span>
+    </Button>
+  );
+  if (workspace) return trigger;
   return (
     <Dialog
       onOpenChange={(open) => {
@@ -70,16 +84,7 @@ function OutputPreview({
             .catch(() => setError("成果暂不可读取，请核对原交付。"));
       }}
     >
-      <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-auto max-w-full justify-start px-0 text-sm"
-        >
-          <FileText className="size-4" />
-          <span className="truncate">{name}</span>
-        </Button>
-      </DialogTrigger>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{name}</DialogTitle>
@@ -245,19 +250,24 @@ function ThinkingStatus({
   const active =
     !thinking.completedAt &&
     !["completed", "cancelled", "failed", "unknown"].includes(activity.state);
-  const start = Date.parse(thinking.startedAt ?? "");
-  const end = Date.parse(thinking.completedAt ?? "");
-  const duration =
-    Number.isFinite(start) && Number.isFinite(end) && end >= start
-      ? Math.floor((end - start) / 1000)
-      : null;
-  const description = active
-    ? "正在思考"
+  const elapsed =
+    thinking.startedAt && thinking.completedAt
+      ? Date.parse(thinking.completedAt) - Date.parse(thinking.startedAt)
+      : undefined;
+  // This is the observed lifecycle interval, not the model's internal compute time.
+  const seconds =
+    elapsed !== undefined && Number.isFinite(elapsed) && elapsed >= 0
+      ? Math.max(1, Math.ceil(elapsed / 1000))
+      : undefined;
+  const label = active
+    ? "思考中"
     : interrupted
       ? "思考已中断"
       : !thinking.completedAt
         ? "思考状态待核对"
-        : "思考";
+        : seconds === undefined
+          ? "思考已结束"
+          : `思考 · 持续了 ${seconds} 秒`;
   const status = active
     ? "running"
     : interrupted
@@ -265,23 +275,15 @@ function ThinkingStatus({
       : thinking.completedAt
         ? "completed"
         : "unknown";
-  const label = (
-    <>
-      {description}
-      {duration !== null && !active && (
-        <span className="font-normal">
-          {" "}
-          · 持续了{duration < 1 ? "不到 1 秒" : ` ${duration} 秒`}
-        </span>
-      )}
-    </>
-  );
-  if (thinking.summary)
+  if (active && !thinking.summary?.trim()) return null;
+  if (thinking.summary?.trim())
     return (
       <div data-slot="thinking-status" data-status={status}>
-        <ThinkingState label={label} active={active}>
-          <ActivityMarkdown text={thinking.summary} />
-        </ThinkingState>
+        <ThinkingState
+          label={label}
+          active={active}
+          summary={thinking.summary}
+        />
       </div>
     );
   return (
@@ -292,10 +294,7 @@ function ThinkingStatus({
       role={active ? "status" : undefined}
       title={active ? undefined : "执行端未提供可展示的思考摘要"}
     >
-      <Brain
-        aria-hidden="true"
-        className={`size-4 shrink-0 ${active ? "motion-safe:animate-pulse" : ""}`}
-      />
+      <Brain aria-hidden="true" className="size-4 shrink-0" />
       <span>{label}</span>
     </div>
   );
@@ -358,13 +357,7 @@ export function ChatExecution({
   for (const block of projection.blocks) {
     const previous = groups.at(-1);
     if (block.tool) {
-      if (
-        previous &&
-        "steps" in previous &&
-        ["终端", "搜索网页"].includes(block.tool.label) &&
-        previous.steps[0]?.label === block.tool.label
-      )
-        previous.steps.push(block.tool);
+      if (previous && "steps" in previous) previous.steps.push(block.tool);
       else groups.push({ id: block.id, steps: [block.tool] });
     } else groups.push(block);
   }
@@ -413,6 +406,9 @@ export function ChatExecution({
         1000,
     ),
   );
+  const quietMinutes = activity.lastEventAt
+    ? Math.floor((clock - Date.parse(activity.lastEventAt)) / 60_000)
+    : 0;
   const label =
     activity.state === "completed"
       ? `已工作 ${seconds} 秒`
@@ -475,11 +471,7 @@ export function ChatExecution({
                     <ToolChips
                       key={block.id}
                       steps={block.steps}
-                      groupLabel={
-                        block.steps.length > 1
-                          ? `${block.steps[0].label} · ${block.steps.length} ${block.steps[0].label === "终端" ? "条命令" : "项"}`
-                          : undefined
-                      }
+                      inProgress={!terminal && groups.at(-1) === block}
                     />
                   ) : block.thinking ? (
                     <ThinkingStatus
@@ -493,6 +485,12 @@ export function ChatExecution({
                       className="text-xs text-muted-foreground"
                     >
                       <summary className="cursor-pointer">
+                        {block.diagnostic.kind === "compaction" && (
+                          <FileArchive
+                            aria-hidden="true"
+                            className="mr-2 inline-block size-4 align-middle"
+                          />
+                        )}
                         {block.diagnostic.label}
                       </summary>
                       <pre className="mt-2 whitespace-pre-wrap break-all">
@@ -518,166 +516,179 @@ export function ChatExecution({
                   </p>
                 )}
               </CollapsibleContent>
-              {interactions.map((request) => (
-                <div
-                  key={request.id}
-                  className="space-y-2 rounded-md border p-3"
-                >
-                  <p className="text-sm font-medium">
-                    {projection.blocks.find(
-                      (b) => b.tool?.id === record(request.details).toolCallId,
-                    )?.tool?.label ?? request.title}
-                  </p>
-                  {typeof record(record(request.details).rawInput).command ===
-                    "string" && (
-                    <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-all text-xs">
-                      {commandText(
-                        record(record(request.details).rawInput).command,
-                      )}
-                    </pre>
-                  )}
-                  {request.form?.message && (
-                    <p className="text-sm">{request.form.message}</p>
-                  )}
-                  <details className="text-xs text-muted-foreground">
-                    <summary>查看请求详情</summary>
-                    <pre className="mt-2 whitespace-pre-wrap break-all">
-                      {JSON.stringify(
-                        {
-                          ...(request.details ??
-                            request.form?.requestedSchema ??
-                            {}),
-                          ...(request.options
-                            ? { options: request.options }
-                            : {}),
-                        },
-                        null,
-                        2,
-                      ).slice(0, 20000)}
-                    </pre>
-                  </details>
-                  {request.status !== "pending" || pending[request.id] ? (
-                    <p className="text-xs text-muted-foreground">
-                      {request.status === "unknown"
-                        ? "决定送达结果待核对"
-                        : "已提交，等待执行端确认"}
+              {interactions.map((request) => {
+                const details = record(request.details);
+                const input = record(details.rawInput);
+                const nativeTool = record(details.nativeMcpToolCall);
+                const toolName =
+                  [nativeTool.server, nativeTool.tool]
+                    .filter(Boolean)
+                    .join(".") ||
+                  (typeof input.serverName === "string"
+                    ? input.serverName
+                    : "");
+                const preview =
+                  typeof input.command === "string"
+                    ? commandText(input.command)
+                    : Array.isArray(details.content)
+                      ? details.content
+                          .map((part: unknown) => record(record(part).content))
+                          .filter(
+                            (part: Record<string, unknown>) =>
+                              part.type === "text" &&
+                              typeof part.text === "string",
+                          )
+                          .map((part: Record<string, unknown>) => part.text)
+                          .join("\n\n")
+                      : "";
+                return (
+                  <div
+                    key={request.id}
+                    className="space-y-2 rounded-md border p-3"
+                  >
+                    <p className="text-sm font-medium">
+                      {toolName || request.title}
                     </p>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {request.form?.mode === "form" ? (
-                        <>
-                          <NativeQuestion
-                            schema={request.form.requestedSchema ?? {}}
-                            disabled={Boolean(busy)}
-                            submit={(content) =>
-                              void act("respond", request.id, {
-                                action: "accept",
-                                content,
-                              })
-                            }
-                          />
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              void act("respond", request.id, {
-                                action: "decline",
-                              })
-                            }
-                          >
-                            拒绝
-                          </Button>
-                        </>
-                      ) : request.form?.mode === "url" ? (
-                        <>
-                          {/^https?:\/\//.test(request.form.url ?? "") && (
-                            <a
-                              className="text-sm underline"
-                              href={request.form.url}
-                              target="_blank"
-                              rel="noreferrer"
+                    {preview && (
+                      <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs">
+                        {preview}
+                      </pre>
+                    )}
+                    {typeof input.cwd === "string" && (
+                      <p className="break-words text-xs text-muted-foreground">
+                        {input.cwd}
+                      </p>
+                    )}
+                    {typeof input.description === "string" &&
+                      input.description !== preview && (
+                        <p className="text-sm">{input.description}</p>
+                      )}
+                    {request.form?.message && (
+                      <p className="text-sm">{request.form.message}</p>
+                    )}
+                    {request.status !== "pending" || pending[request.id] ? (
+                      <p className="text-xs text-muted-foreground">
+                        {request.status === "unknown"
+                          ? "决定送达结果待核对"
+                          : "已提交，等待执行端确认"}
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {request.form?.mode === "form" ? (
+                          <>
+                            <NativeQuestion
+                              schema={request.form.requestedSchema ?? {}}
+                              disabled={Boolean(busy)}
+                              submit={(content) =>
+                                void act("respond", request.id, {
+                                  action: "accept",
+                                  content,
+                                })
+                              }
+                            />
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                void act("respond", request.id, {
+                                  action: "decline",
+                                })
+                              }
                             >
-                              打开授权页面
-                            </a>
-                          )}
-                          <Button
-                            size="sm"
-                            onClick={() =>
-                              void act("respond", request.id, {
-                                action: "accept",
-                              })
-                            }
-                          >
-                            已完成，继续核对
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              void act("respond", request.id, {
-                                action: "cancel",
-                              })
-                            }
-                          >
-                            取消
-                          </Button>
-                        </>
-                      ) : request.options?.length ? (
-                        request.options.map((option) => (
-                          <Button
-                            key={option.optionId}
-                            size="sm"
-                            variant={
-                              option.kind.startsWith("reject")
-                                ? "outline"
-                                : "default"
-                            }
-                            disabled={Boolean(busy)}
-                            title={option.name}
-                            onClick={() =>
-                              void act("respond", request.id, {
-                                optionId: option.optionId,
-                              })
-                            }
-                          >
-                            {option.kind === "allow_once"
-                              ? "允许一次"
-                              : option.kind === "reject_once"
-                                ? "拒绝"
-                                : option.kind === "allow_always"
-                                  ? "始终允许此范围"
-                                  : option.kind === "reject_always"
-                                    ? "始终拒绝此范围"
-                                    : option.name}
-                          </Button>
-                        ))
-                      ) : (
-                        <>
-                          {request.canAllow && (
+                              拒绝
+                            </Button>
+                          </>
+                        ) : request.form?.mode === "url" ? (
+                          <>
+                            {/^https?:\/\//.test(request.form.url ?? "") && (
+                              <a
+                                className="text-sm underline"
+                                href={request.form.url}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                打开授权页面
+                              </a>
+                            )}
                             <Button
                               size="sm"
                               onClick={() =>
-                                void act("respond", request.id, "allow")
+                                void act("respond", request.id, {
+                                  action: "accept",
+                                })
                               }
                             >
-                              本次允许
+                              已完成，继续核对
                             </Button>
-                          )}
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              void act("respond", request.id, "deny")
-                            }
-                          >
-                            拒绝
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                void act("respond", request.id, {
+                                  action: "cancel",
+                                })
+                              }
+                            >
+                              取消
+                            </Button>
+                          </>
+                        ) : request.options?.length ? (
+                          request.options.map((option) => (
+                            <Button
+                              key={option.optionId}
+                              size="sm"
+                              variant={
+                                option.kind.startsWith("reject")
+                                  ? "outline"
+                                  : "default"
+                              }
+                              disabled={Boolean(busy)}
+                              title={option.name}
+                              onClick={() =>
+                                void act("respond", request.id, {
+                                  optionId: option.optionId,
+                                })
+                              }
+                            >
+                              {option.kind === "allow_once"
+                                ? "允许一次"
+                                : option.kind === "reject_once"
+                                  ? "拒绝"
+                                  : option.kind === "allow_always"
+                                    ? "始终允许此范围"
+                                    : option.kind === "reject_always"
+                                      ? "始终拒绝此范围"
+                                      : option.name}
+                            </Button>
+                          ))
+                        ) : (
+                          <>
+                            {request.canAllow && (
+                              <Button
+                                size="sm"
+                                onClick={() =>
+                                  void act("respond", request.id, "allow")
+                                }
+                              >
+                                本次允许
+                              </Button>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                void act("respond", request.id, "deny")
+                              }
+                            >
+                              拒绝
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
               {children}
               {!terminal &&
                 interactions.length > 0 &&
@@ -686,7 +697,7 @@ export function ChatExecution({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 px-0 text-xs text-muted-foreground"
+                    className="h-7 px-0 text-xs text-muted-foreground has-[>svg]:px-0"
                     disabled={Boolean(busy) || Boolean(pending.stop)}
                     onClick={() => void act("stop")}
                   >
@@ -721,12 +732,7 @@ export function ChatExecution({
                   </p>
                 ))}
               {activity.outputs.map((file) => (
-                <OutputPreview
-                  key={file.id}
-                  name={file.name}
-                  href={file.href}
-                  loadPreview={file.loadPreview}
-                />
+                <OutputPreview key={file.id} {...file} />
               ))}
               {terminal && activity.outputsState === "unconfirmed" && (
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -770,6 +776,9 @@ export function ChatExecution({
             <span>
               {!hasContent && waitingFor && `${waitingFor} · `}工作中
               {seconds >= 1 ? ` · ${seconds} 秒` : ""}
+              {quietMinutes >= 1 && (
+                <span className="ml-2">已 {quietMinutes} 分钟未收到新进展</span>
+              )}
             </span>
             {showStop && activity.state === "running" && (
               <Button

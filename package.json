@@ -51,6 +51,10 @@
       "types": "./dist/hooks/*.d.ts",
       "import": "./dist/hooks/*.js"
     },
+    "./lib/theme-html": {
+      "types": "./dist/lib/theme-html.d.ts",
+      "import": "./dist/lib/theme-html.js"
+    },
     "./lib/utils": {
       "types": "./dist/lib/utils.d.ts",
       "import": "./dist/lib/utils.js"
@@ -78,18 +82,31 @@
     "lint:staged": "lint-staged"
   },
   "peerDependencies": {
-    "@assistant-ui/react": "0.15.17",
+    "@assistant-ui/react": "0.15.36",
     "@assistant-ui/react-lexical": "0.2.11",
     "@assistant-ui/react-markdown": "0.14.13",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
   "dependencies": {
+    "@floating-ui/dom": "1.8.0",
     "@fullcalendar/react": "7.1.0",
+    "@lexical/table": "0.42.0",
+    "@lobehub/editor": "7.2.2",
+    "@lobehub/ui": "6.9.0",
+    "@tiptap/core": "3.31.3",
+    "@tiptap/extension-list": "3.31.3",
+    "@tiptap/extension-table": "3.31.3",
+    "@tiptap/markdown": "3.31.3",
+    "@tiptap/pm": "3.31.3",
+    "@tiptap/react": "3.31.3",
+    "@tiptap/starter-kit": "3.31.3",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "cmdk": "1.1.1",
+    "lexical": "0.42.0",
     "lucide-react": "1.37.0",
+    "motion": "13.0.0",
     "next-themes": "0.4.6",
     "radix-ui": "1.4.3",
     "react-day-picker": "10.0.1",
@@ -105,7 +122,7 @@
     "zustand": "5.0.15"
   },
   "devDependencies": {
-    "@assistant-ui/react": "0.15.17",
+    "@assistant-ui/react": "0.15.36",
     "@assistant-ui/react-lexical": "0.2.11",
     "@assistant-ui/react-markdown": "0.14.13",
     "@eslint/js": "9.39.4",

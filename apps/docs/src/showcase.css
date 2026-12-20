@@ -42,7 +42,7 @@ body {
   width: 26px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 .docs-top-nav {
   display: flex;
@@ -111,7 +111,6 @@ body {
   padding: 6px 10px;
   margin: 1px 0;
   border-radius: 5px;
-  border-left: 2px solid transparent;
   color: var(--muted-foreground);
   font-size: 12px;
   line-height: 20px;
@@ -121,9 +120,9 @@ body {
   background: var(--card);
 }
 .docs-nav-link[aria-current="page"] {
-  border-left-color: var(--primary);
   background: var(--accent);
-  color: var(--primary);
+  color: var(--foreground);
+  font-weight: 600;
 }
 .docs-sidebar-footer {
   border-top: 1px solid var(--border);
@@ -139,7 +138,7 @@ body {
   width: 5px;
   height: 5px;
   border-radius: 100%;
-  background: var(--primary);
+  background: var(--brand);
   flex-shrink: 0;
 }
 .docs-main {
@@ -160,7 +159,7 @@ body {
   margin-bottom: 25px;
 }
 .docs-breadcrumb a:hover {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 .docs-page-header {
   margin-bottom: 30px;
@@ -305,7 +304,7 @@ body {
   margin: 15px 0;
   border: 1px solid var(--border);
   border-radius: 7px;
-  background: #141515;
+  background: var(--muted);
 }
 .docs-code-header {
   height: 35px;
@@ -325,7 +324,7 @@ body {
   font-size: 11px;
   line-height: 1.9;
   tab-size: 2;
-  color: #d6ded9;
+  color: var(--foreground);
 }
 .docs-code code {
   color: inherit;
@@ -482,7 +481,7 @@ body {
   font-weight: 500;
 }
 .docs-pagination a:hover strong {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 .docs-footer-note {
   margin-top: 45px;
@@ -516,7 +515,7 @@ body {
   margin-left: -1px;
 }
 .docs-toc a:hover {
-  color: var(--primary);
+  color: var(--primary-text);
   border-left-color: var(--primary);
 }
 .docs-toc-note {

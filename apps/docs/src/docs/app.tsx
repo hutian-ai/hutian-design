@@ -8,6 +8,7 @@ import {
   Layers,
 } from "lucide-react";
 import { Button } from "../../../../src/ui/button";
+import { AppearanceMenu } from "../../../../src/ui/appearance";
 import { Badge } from "../../../../src/ui/badge";
 import { TooltipProvider } from "../../../../src/ui/tooltip";
 import { Toaster } from "../../../../src/ui/sonner";
@@ -212,6 +213,7 @@ export default function DocsApp() {
               <span>搜索文档…</span>
               <kbd>⌘ K</kbd>
             </Button>
+            <AppearanceMenu />
             <Badge variant="outline" className="docs-version">
               v0.1.0
             </Badge>

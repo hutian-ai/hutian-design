@@ -273,7 +273,6 @@ const ThreadListKindGroups: FC<{
         {actions.onNewChannel ? (
           <Button
             type="button"
-            variant="ghost"
             size="icon"
             className="size-11 md:size-8"
             onClick={actions.onNewChannel}
@@ -441,12 +440,8 @@ export const ThreadListNew = forwardRef<
     <ThreadListPrimitive.New asChild onClick={onClick}>
       <Button
         ref={ref}
-        variant="ghost"
         data-slot="aui_thread-list-new"
-        className={cn(
-          "hover:bg-muted data-active:bg-muted h-11 justify-start gap-2 rounded-md px-2.5 text-sm font-normal",
-          className,
-        )}
+        className={cn("h-11 justify-start px-2.5", className)}
         {...props}
       >
         {children ?? (

@@ -127,6 +127,7 @@ export type ThreadComposerConfiguration = {
 export type ThreadProps = {
   components?: ThreadComponents | undefined;
   beforeMessages?: ReactNode;
+  historyError?: string;
   composer?: ThreadComposerConfiguration | undefined;
   autoFocus?: boolean | undefined;
 };
@@ -173,6 +174,7 @@ const ThreadHistorySkeleton: FC = () => (
 export const Thread: FC<ThreadProps> = ({
   components = EMPTY_COMPONENTS,
   beforeMessages,
+  historyError,
   composer,
   autoFocus = true,
 }) => {
@@ -182,6 +184,7 @@ export const Thread: FC<ThreadProps> = ({
         autoFocus={autoFocus}
         composer={composer}
         beforeMessages={beforeMessages}
+        historyError={historyError}
       />
     </ThreadComponentsContext.Provider>
   );
@@ -191,7 +194,8 @@ const ThreadRoot: FC<{
   autoFocus: boolean;
   composer?: ThreadComposerConfiguration;
   beforeMessages?: ReactNode;
-}> = ({ autoFocus, composer, beforeMessages }) => {
+  historyError?: string;
+}> = ({ autoFocus, composer, beforeMessages, historyError }) => {
   const { Welcome = ThreadWelcome } = useContext(ThreadComponentsContext);
 
   return (
@@ -222,6 +226,7 @@ const ThreadRoot: FC<{
             data-slot="aui_message-group"
             className="mb-10 flex flex-col gap-y-4 empty:hidden"
           >
+            <ThreadHistory error={historyError} />
             {beforeMessages}
             <ThreadPrimitive.Messages>
               {() => <ThreadMessage />}
@@ -239,6 +244,57 @@ const ThreadRoot: FC<{
         </ThreadPrimitive.ViewportFooter>
       </ThreadPrimitive.Viewport>
     </ThreadPrimitive.Root>
+  );
+};
+
+// Pagination and prepend anchoring belong to assistant-ui. This sentinel only
+// requests its existing action when the reader approaches the history boundary.
+const ThreadHistory: FC<{ error?: string }> = ({ error }) => {
+  const aui = useAui();
+  const hasEarlier = useAuiState((s) => s.thread.hasEarlier);
+  const loading = useAuiState((s) => s.thread.isLoadingEarlier);
+  const firstId = useAuiState((s) => s.thread.messages[0]?.id);
+  const sentinel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = sentinel.current;
+    if (!element || !hasEarlier || loading || error) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) void aui.thread.loadEarlier();
+      },
+      {
+        root: element.closest('[data-slot="aui_thread-viewport"]'),
+        rootMargin: "160px 0px 0px 0px",
+      },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [aui, hasEarlier, loading, error, firstId]);
+
+  if (!hasEarlier) return null;
+  return (
+    <div
+      ref={sentinel}
+      className="flex min-h-8 items-center justify-center"
+      data-slot="aui_thread-history"
+    >
+      {error ? (
+        <ThreadPrimitive.LoadEarlier asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs text-muted-foreground"
+          >
+            {error} 点击重试
+          </Button>
+        </ThreadPrimitive.LoadEarlier>
+      ) : (
+        <span role="status" className="text-xs text-muted-foreground">
+          {loading ? "正在读取更早消息…" : ""}
+        </span>
+      )}
+    </div>
   );
 };
 
@@ -327,7 +383,7 @@ const Composer: FC<{
         <ComposerPrimitive.AttachmentDropzone asChild>
           <div
             data-slot="aui_composer-shell"
-            className="border-border/60 data-[dragging=true]:border-ring focus-within:border-ring/70 dark:border-muted-foreground/15 flex w-full cursor-text flex-col gap-1.5 rounded-(--composer-radius) border bg-(--composer-bg) p-(--composer-padding) transition-[border-color] data-[dragging=true]:border-dashed data-[dragging=true]:bg-[color-mix(in_oklab,var(--color-accent)_50%,var(--color-background))]"
+            className="light:rounded-xl light:border-input light:bg-muted light:focus-within:border-ring light:focus-within:ring-2 light:focus-within:ring-ring/20 light:data-[dragging=true]:border-ring border-border/60 data-[dragging=true]:border-ring focus-within:border-ring/70 dark:border-muted-foreground/15 flex w-full cursor-text flex-col gap-1.5 rounded-(--composer-radius) border bg-(--composer-bg) p-(--composer-padding) transition-[border-color] data-[dragging=true]:border-dashed data-[dragging=true]:bg-[color-mix(in_oklab,var(--color-accent)_50%,var(--color-background))]"
           >
             {configuration?.header}
             <ComposerAttachments />
@@ -485,7 +541,7 @@ const ComposerAction: FC = () => {
               type="button"
               variant="outline"
               size="icon"
-              className="aui-composer-cancel size-7 rounded-md"
+              className="aui-composer-cancel size-7 rounded-md light:rounded-full"
               aria-label="停止成员执行"
             >
               <SquareIcon className="aui-composer-cancel-icon size-3.5 fill-current" />
@@ -499,12 +555,12 @@ const ComposerAction: FC = () => {
             type="button"
             variant="default"
             size="icon"
-            className="aui-composer-send size-7 rounded-md"
+            className="aui-composer-send size-7 rounded-md light:size-8 light:rounded-full light:disabled:bg-secondary light:disabled:text-faint light:disabled:opacity-100"
             aria-label="发送消息"
             disabled={!canSend}
             onClick={() => aui.composer.send()}
           >
-            <ArrowUpIcon className="aui-composer-send-icon size-4" />
+            <ArrowUpIcon className="aui-composer-send-icon size-4 light:size-5" />
           </TooltipIconButton>
         </AuiIf>
         <AuiIf condition={(s) => !s.thread.isRunning}>
@@ -515,10 +571,10 @@ const ComposerAction: FC = () => {
               type="button"
               variant="default"
               size="icon"
-              className="aui-composer-send size-7 rounded-md"
+              className="aui-composer-send size-7 rounded-md light:size-8 light:rounded-full light:disabled:bg-secondary light:disabled:text-faint light:disabled:opacity-100"
               aria-label="发送消息"
             >
-              <ArrowUpIcon className="aui-composer-send-icon size-4" />
+              <ArrowUpIcon className="aui-composer-send-icon size-4 light:size-5" />
             </TooltipIconButton>
           </ComposerPrimitive.Send>
         </AuiIf>
@@ -785,7 +841,11 @@ const EditComposer: FC = () => {
         />
         <div className="aui-edit-composer-footer mx-2.5 mb-2.5 flex items-center gap-1.5 self-end">
           <ComposerPrimitive.Cancel asChild>
-            <Button variant="ghost" size="sm" className="h-8 rounded-md px-3.5">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 rounded-md px-3.5"
+            >
               取消
             </Button>
           </ComposerPrimitive.Cancel>

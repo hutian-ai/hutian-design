@@ -1,3 +1,5 @@
+import { MultiSelect } from "../../../../src/ui/multi-select";
+import { MarkdownEditor } from "../../../../src/ui/markdown-editor";
 import { useState } from "react";
 import {
   Check,
@@ -34,6 +36,10 @@ import {
   SelectItem,
 } from "../../../../src/ui/select";
 import { SelectionBar } from "../../../../src/ui/selection-bar";
+import {
+  GroupedFilter,
+  type GroupedFilterValue,
+} from "../../../../src/ui/grouped-filter";
 import { Checkbox } from "../../../../src/ui/checkbox";
 import { Switch } from "../../../../src/ui/switch";
 import { Toggle } from "../../../../src/ui/toggle";
@@ -204,8 +210,12 @@ export default function UiDemo({ id }: { id: string }) {
       return (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button onClick={() => say("已点击主要操作（本页演示）")}>
-              主要操作
+            <Button onClick={() => say("已点击新增成员（本页演示）")}>
+              <Plus aria-hidden="true" />
+              新增成员
+            </Button>
+            <Button variant="subtle" onClick={() => say("已点击辅助操作")}>
+              辅助操作
             </Button>
             <Button variant="outline" onClick={() => say("已点击次要操作")}>
               次要操作
@@ -266,6 +276,21 @@ export default function UiDemo({ id }: { id: string }) {
           <p className="text-xs text-muted-foreground">
             当前输入：{value || "尚未输入"}
           </p>
+        </div>
+      );
+    case "markdown-editor":
+      return (
+        <div className="space-y-3">
+          <p className="text-xs text-muted-foreground">
+            本地编辑演示，不连接业务接口。
+          </p>
+          <MarkdownEditor
+            id="demo-markdown"
+            value={value}
+            onChange={setValue}
+            onValidationChange={(error) => setNotice(error ?? "")}
+          />
+          <p role="status">{notice}</p>
         </div>
       );
     case "textarea":
@@ -359,6 +384,10 @@ export default function UiDemo({ id }: { id: string }) {
       );
     case "selection-bar":
       return <SelectionDemo />;
+    case "multi-select":
+      return <MultiSelectDemo />;
+    case "grouped-filter":
+      return <GroupedFilterDemo />;
     case "checkbox":
       return (
         <div className="space-y-5">
@@ -727,6 +756,24 @@ export default function UiDemo({ id }: { id: string }) {
           </BreadcrumbList>
         </Breadcrumb>
       );
+    case "workbench":
+      return (
+        <div className="w-full">
+          <iframe
+            title="工作台交互示例"
+            className="h-80 w-full rounded-md border"
+            src="?preview=workbench"
+          />
+          <a
+            className="mt-3 inline-block text-sm underline"
+            href="?preview=workbench"
+            target="_blank"
+            rel="noreferrer"
+          >
+            在独立窗口体验工作台
+          </a>
+        </div>
+      );
     case "sidebar":
       return (
         <SidebarProvider className="min-h-64 overflow-hidden rounded-md border">
@@ -1083,6 +1130,65 @@ function SelectionDemo() {
           演示通知 {id}
         </Label>
       ))}
+    </div>
+  );
+}
+
+function GroupedFilterDemo() {
+  const [value, setValue] = useState<GroupedFilterValue>({
+    groups: [],
+    items: [],
+  });
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-muted-foreground">演示数据 · 空选择表示全部</p>
+      <GroupedFilter
+        label="筛选演示"
+        value={value}
+        onChange={setValue}
+        groups={[
+          {
+            value: "personal",
+            label: "个人",
+            options: [{ value: "mine", label: "我的资料" }],
+          },
+          {
+            value: "team",
+            label: "团队",
+            options: [
+              { value: "design", label: "设计团队" },
+              { value: "engineering", label: "工程团队" },
+            ],
+          },
+        ]}
+      />
+      <p className="text-xs text-muted-foreground">
+        {value.groups.length} 个完整分组，{value.items.length} 个具体选项
+      </p>
+    </div>
+  );
+}
+
+function MultiSelectDemo() {
+  const [selected, setSelected] = useState<string[]>([]);
+  return (
+    <div className="space-y-4">
+      <p className="text-xs text-muted-foreground">
+        演示名单 · 40 位虚构成员，仅保存在本页。
+      </p>
+      <MultiSelect
+        label="选择演示成员"
+        options={Array.from({ length: 40 }, (_, i) => ({
+          value: `demo-${i + 1}`,
+          label: `演示成员 ${String(i + 1).padStart(2, "0")}`,
+          description: i % 2 ? "内容协作" : "研究协作",
+        }))}
+        value={selected}
+        onChange={setSelected}
+        maxSelected={50}
+        description="全选仅包含当前名单，不包含未来新增的选项。"
+      />
+      <p role="status">已选择 {selected.length} 位演示成员</p>
     </div>
   );
 }

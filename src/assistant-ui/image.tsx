@@ -200,9 +200,11 @@ function ImagePreview({
       {error ? (
         <div
           data-slot="image-preview-error"
-          className="bg-muted/50 flex min-h-32 items-center justify-center p-4"
+          role="status"
+          className="bg-muted/50 absolute inset-0 flex flex-col gap-1 items-center justify-center p-2 text-xs text-muted-foreground"
         >
-          <ImageOffIcon className="text-muted-foreground size-8" />
+          <ImageOffIcon className="text-muted-foreground size-5" />
+          <span>图片不可读取</span>
         </div>
       ) : (
         // Runtime image parts may be object/data URLs and therefore bypass Next image optimization.
@@ -252,11 +254,17 @@ function ImageFilename({
 }
 
 type ImageZoomProps = PropsWithChildren<{
+  downloadHref?: string;
   src: string;
   alt?: string;
 }>;
 
-function ImageZoom({ src, alt = "图片预览", children }: ImageZoomProps) {
+function ImageZoom({
+  src,
+  alt = "图片预览",
+  downloadHref,
+  children,
+}: ImageZoomProps) {
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -312,7 +320,12 @@ function ImageZoom({ src, alt = "图片预览", children }: ImageZoomProps) {
       <div
         ref={triggerRef}
         onClick={handleOpen}
-        onKeyDown={(e) => e.key === "Enter" && handleOpen()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleOpen();
+          }
+        }}
         role="button"
         tabIndex={0}
         className="aui-image-zoom-trigger cursor-zoom-in"
@@ -343,6 +356,18 @@ function ImageZoom({ src, alt = "图片预览", children }: ImageZoomProps) {
                 handleClose();
               }}
             />
+            {downloadHref && (
+              <a
+                href={downloadHref}
+                download
+                aria-label="下载图片"
+                title="下载图片"
+                onClick={(event) => event.stopPropagation()}
+                className="text-muted-foreground hover:text-foreground bg-background/80 absolute end-16 top-4 rounded-md p-2"
+              >
+                <DownloadIcon className="size-5" />
+              </a>
+            )}
             <button
               ref={closeRef}
               type="button"
