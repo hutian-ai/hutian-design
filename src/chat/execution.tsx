@@ -503,14 +503,19 @@ export function ChatExecution({
       setBusy("");
     }
   }
-  const seconds = Math.max(
-    0,
-    Math.round(
-      ((activity.finishedAt ? Date.parse(activity.finishedAt) : clock) -
-        Date.parse(activity.startedAt)) /
-        1000,
-    ),
-  );
+  // The render clock can measure live work only. A recovered terminal
+  // snapshot need not contain a trustworthy end timestamp.
+  const end = activity.finishedAt
+    ? Date.parse(activity.finishedAt)
+    : terminal
+      ? undefined
+      : clock;
+  const elapsed =
+    end === undefined ? undefined : end - Date.parse(activity.startedAt);
+  const seconds =
+    elapsed !== undefined && Number.isFinite(elapsed) && elapsed >= 0
+      ? Math.round(elapsed / 1000)
+      : undefined;
   const quietMinutes = activity.lastEventAt
     ? Math.floor((clock - Date.parse(activity.lastEventAt)) / 60_000)
     : 0;
@@ -529,7 +534,9 @@ export function ChatExecution({
   }, [onProcessVisibilityChange, open, runId]);
   const label =
     activity.state === "completed"
-      ? `已工作 ${seconds} 秒`
+      ? seconds === undefined
+        ? "已完成"
+        : `已工作 ${seconds} 秒`
       : activity.state === "cancelled"
         ? "已停止"
         : "未完成";
@@ -919,7 +926,7 @@ export function ChatExecution({
             />
             <span>
               {!hasContent && waitingFor && `${waitingFor} · `}工作中
-              {seconds >= 1 ? ` · ${seconds} 秒` : ""}
+              {seconds !== undefined && seconds >= 1 ? ` · ${seconds} 秒` : ""}
               {quietMinutes >= 1 && (
                 <span className="ml-2">已 {quietMinutes} 分钟未收到新进展</span>
               )}
