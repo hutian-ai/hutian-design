@@ -3,12 +3,15 @@
 import { Search } from "lucide-react";
 import { Slot } from "radix-ui";
 import {
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
   type ReactElement,
   type ReactNode,
 } from "react";
+import { useIsMobile } from "../hooks/use-mobile.js";
+import { useLayoutVariable } from "../hooks/use-workbench-layout.js";
 import { cn } from "../lib/utils.js";
 
 /** Use the same width for the directory, its toolbar and the space reserved by the page. */
@@ -138,6 +141,49 @@ export function DirectorySidebar({
       {children}
       {resize?.handle}
     </aside>
+  );
+}
+
+/** Two-column pages reserve room for their reader. Narrow screens own their navigation. */
+export function WorkbenchDirectory({
+  storageKey,
+  defaultWidth,
+  minWidth = 220,
+  className,
+  ...props
+}: Omit<ComponentProps<typeof DirectorySidebar>, "resize" | "ref"> & {
+  storageKey: string;
+  defaultWidth?: number;
+  minWidth?: number;
+  "aria-label": string;
+}) {
+  const pane = useRef<HTMLElement>(null);
+  const mobile = useIsMobile();
+  const token = useLayoutVariable("--os-directory");
+  const [maximum, setMaximum] = useState(480);
+  useLayoutEffect(() => {
+    const parent = pane.current?.parentElement;
+    if (!parent || mobile) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setMaximum(Math.min(480, entry.contentRect.width - 460));
+    });
+    observer.observe(parent);
+    return () => observer.disconnect();
+  }, [mobile]);
+  const resize = useDirectoryResize({
+    storageKey,
+    label: "调整" + props["aria-label"] + "宽度",
+    defaultWidth: defaultWidth ?? (parseFloat(token) || 226),
+    minWidth,
+    maxWidth: maximum,
+  });
+  return (
+    <DirectorySidebar
+      {...props}
+      ref={pane}
+      className={cn("workbench-directory", className)}
+      resize={mobile ? undefined : resize}
+    />
   );
 }
 

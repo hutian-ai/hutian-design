@@ -132,3 +132,30 @@
   background: var(--directory-active);
   height: 100%;
 }
+
+.workbench-directory > .directory-heading > header {
+  flex: 1;
+  min-width: 0;
+}
+.directory-sidebar [data-slot="workbench-search"] {
+  margin-inline: 4px;
+  height: 32px;
+  border-radius: 6px;
+  border-color: var(--directory-line);
+  background: light-dark(#f0f2f2, #202123);
+}
+.directory-sidebar [data-slot="workbench-search"] input[data-slot="input"] {
+  font-size: 12px;
+}
+@media (max-width: 820px) {
+  .directory-sidebar.workbench-directory {
+    width: 100%;
+    border-right: 0;
+  }
+  .workbench-directory [data-slot="workbench-search"] {
+    height: 38px;
+  }
+  .workbench-directory [data-slot="workbench-search"] input[data-slot="input"] {
+    font-size: 16px;
+  }
+}

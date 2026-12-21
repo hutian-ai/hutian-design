@@ -31,6 +31,12 @@ import {
   Unlock,
 } from "lucide-react";
 import { Button } from "./button.js";
+import {
+  DirectorySidebar,
+  DirectoryList,
+  useDirectoryResize,
+} from "./directory-sidebar.js";
+import { useLayoutVariable } from "../hooks/use-workbench-layout.js";
 import { WorkbenchSearch } from "./workbench-page.js";
 
 export type CanvasCard = {
@@ -203,6 +209,8 @@ type Props = {
   filter: string;
   onFilter: (value: string) => void;
   directory: ReactNode;
+  /** A stable, page-specific key keeps different canvases independent. */
+  directoryStorageKey?: string;
   /** A custom editing surface shares the directory without the playback controls. */
   editor?: ReactNode;
   count: ReactNode;
@@ -261,6 +269,27 @@ function Explorer(props: Props) {
   const event = events[current];
   const timeline = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
+  const [canvasWidth, setCanvasWidth] = useState(0);
+  useEffect(() => {
+    if (!host.current) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setCanvasWidth(entry.contentRect.width),
+    );
+    observer.observe(host.current);
+    return () => observer.disconnect();
+  }, []);
+  const resize = useDirectoryResize({
+    storageKey: props.directoryStorageKey ?? "relationship.directory." + title,
+    defaultWidth: parseFloat(useLayoutVariable("--os-directory")) || 226,
+    minWidth: 220,
+    // Leave space for the stage and, during playback, the right timeline.
+    maxWidth: Math.min(
+      480,
+      canvasWidth - 460 - (hideEvents || props.editor ? 0 : 276),
+    ),
+    label: "调整" + title + "宽度",
+  });
+  const listWidth = canvasWidth >= 952 && !hideList ? resize.width : 0;
   const graph = useReactFlow();
   function seek(i: number) {
     setPlaying(false);
@@ -342,19 +371,25 @@ function Explorer(props: Props) {
         <ChevronDown />
         {title}
       </button>
-      <aside className="relation-directory">
-        <header>
-          <button onClick={() => toggle("list")} title="收起目录">
-            <ChevronUp />
-            {title}
-          </button>
-          <button
-            aria-label="聚焦搜索"
-            onClick={() => host.current?.querySelector("input")?.focus()}
-          >
-            <Search />
-          </button>
-        </header>
+      <DirectorySidebar
+        className="relation-directory"
+        aria-label={title}
+        resize={canvasWidth >= 952 ? resize : undefined}
+        heading={
+          <>
+            <button onClick={() => toggle("list")} title="收起目录">
+              <ChevronUp />
+              {title}
+            </button>
+            <button
+              aria-label="聚焦搜索"
+              onClick={() => host.current?.querySelector("input")?.focus()}
+            >
+              <Search />
+            </button>
+          </>
+        }
+      >
         <WorkbenchSearch
           label={placeholder}
           placeholder={placeholder}
@@ -374,7 +409,8 @@ function Explorer(props: Props) {
             </button>
           ))}
         </nav>
-        <div
+        <DirectoryList
+          aria-label={title + "列表"}
           className="relation-rows"
           onClick={(e) => {
             if ((e.target as HTMLElement).closest("[data-pick]"))
@@ -382,10 +418,14 @@ function Explorer(props: Props) {
           }}
         >
           {directory}
-        </div>
+        </DirectoryList>
         <footer>{count}</footer>
-      </aside>
-      <div className="relation-stage" ref={stage}>
+      </DirectorySidebar>
+      <div
+        className="relation-stage"
+        ref={stage}
+        style={listWidth ? { left: listWidth + 10 } : undefined}
+      >
         {props.editor ??
           (items.length ? (
             <>
@@ -489,7 +529,10 @@ function Explorer(props: Props) {
             </footer>
           </aside>
           {items.length > 0 && (
-            <div className="relation-zoom">
+            <div
+              className="relation-zoom"
+              style={listWidth ? { left: listWidth + 15 } : undefined}
+            >
               <Button
                 size="icon-sm"
                 variant="ghost"

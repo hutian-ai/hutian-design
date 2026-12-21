@@ -18,7 +18,7 @@ Penpot 第 09 页与组件站 Workbench 演示共用同一套规则。页面在 
 | WorkbenchSurface | 用 label 标识区域，表格复用 Table。整行可进入详情时，行内操作有独立焦点且只执行自身动作。 |
 | Empty | 图标、标题和一句说明。首次进入提供可用的下一步，筛选无结果可清除条件。读取失败保留错误和重试入口。 |
 
-目录使用 `data-workbench-directory` 标识范围。导航当前位置用 `aria-current`，筛选按钮用 `aria-pressed`，互斥页签使用 Tabs。悬停不改变当前项，键盘焦点可见，选中和状态要有文字或语义标识。应用自行处理路由、提交状态与权限。
+两栏页面从 `@hutian-ai/design/ui/directory-sidebar` 导入 `WorkbenchDirectory`，传入 `heading`、`aria-label` 和每页独立的 `storageKey`。目录内的 `DirectoryList` 单独滚动，`DirectoryRow` 包裹一个链接或按钮。多选列表可保留原有勾选框和行内操作。导航当前位置用 `aria-current`，筛选按钮用 `aria-pressed`，互斥页签使用 Tabs。悬停不改变当前项，键盘焦点可见，选中和状态要有文字或语义标识。应用自行处理路由、提交状态与权限。
 
 ## 6. 组件规则
 

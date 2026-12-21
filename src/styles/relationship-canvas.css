@@ -1,4 +1,4 @@
-/* Shared graph workspace. Keep the two floating panels outside the pan surface. */
+/* Keep the directory and timeline outside the pan surface. */
 .workbench-graph {
   --workspace-nav-width: 208px;
   --workspace-rail-width: var(--os-rail);
@@ -73,7 +73,6 @@
   min-height: 0;
   overflow: hidden;
   container: relation / inline-size;
-  --left-panel: clamp(216px, 18.5cqw, 240px);
   --right-panel: clamp(216px, 19.5cqw, 250px);
   background:
     radial-gradient(
@@ -311,7 +310,6 @@
     padding: 8px;
   }
 }
-.relation-directory,
 .relation-events {
   position: absolute;
   top: 15px;
@@ -361,59 +359,51 @@
     min-height: 37px;
   }
 }
-.relation-directory {
-  left: 15px;
-  width: var(--left-panel);
-  background: var(--part-graph-directory-fill);
-  border-radius: var(--part-graph-directory-radius);
-  & [data-slot="workbench-search"] {
-    margin: 8px;
-    background: var(--background);
-    border-radius: 4px;
-    flex: none;
+.relation-canvas > .relation-directory {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 4;
+  & .directory-heading {
+    justify-content: space-between;
   }
-  & nav {
+  & .directory-heading button {
     display: flex;
-    gap: 14px;
-    padding-inline: 10px;
-    margin: 0 0 6px;
-    font-size: 12px;
-    color: var(--muted-foreground);
+    align-items: center;
+    gap: 7px;
+    padding: 6px;
+    font-weight: 600;
+    border-radius: 4px;
   }
-  & nav button {
+  & .directory-heading button:hover {
+    background: var(--chat-selected);
+  }
+  & > nav:not(.directory-list) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    padding-inline: 9px;
+    margin: 6px 0;
+    font-size: 12px;
+    color: var(--directory-muted);
+  }
+  & > nav:not(.directory-list) button {
     height: 29px;
     border-bottom: 2px solid transparent;
   }
-  & nav button[aria-pressed="true"] {
-    border-color: var(--chat-action);
-    color: var(--chat-label);
+  & button[aria-pressed="true"] {
+    border-color: var(--directory-active);
+    color: var(--directory-active);
+  }
+  & > footer {
+    padding: 9px;
+    border-top: 1px solid var(--directory-line);
+    text-align: center;
+    color: var(--directory-muted);
+    font-size: 12px;
   }
 }
 .relation-rows {
-  overflow: auto;
   overscroll-behavior: contain;
-  padding: 0 7px 8px;
-  scrollbar-width: thin;
-  & [data-pick] {
-    border: 1px solid transparent;
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    text-align: left;
-    padding: 6px 8px;
-    width: 100%;
-    min-height: 42px;
-    border-radius: var(--part-graph-selected-radius);
-    min-width: 0;
-    font-weight: 500;
-  }
-  & [data-pick]:hover {
-    background: var(--part-graph-selected-fill);
-  }
-  & [data-pick][aria-current="true"] {
-    border-color: var(--chat-action);
-    background: var(--chat-highlight);
-  }
   & small {
     color: var(--muted-foreground);
     font-size: 12px;
@@ -599,9 +589,6 @@
   right: 14px;
 }
 @container relation (min-width:952px) {
-  [data-list="open"] > .relation-stage {
-    left: calc(var(--left-panel) + 26px);
-  }
   [data-time="open"] > .relation-stage {
     right: calc(var(--right-panel) + 26px);
   }
@@ -632,10 +619,14 @@
   [data-panel]:not([data-panel="time"]) > .relation-events {
     display: none;
   }
-  .relation-directory,
+  .relation-canvas > .relation-directory,
   .relation-events {
     width: min(300px, calc(100% - 30px));
     max-height: calc(100% - 32px);
+  }
+  .relation-canvas > .relation-directory {
+    inset: 16px auto 16px 15px;
+    border-radius: var(--part-graph-directory-radius);
   }
 }
 @container relation (max-width:600px) {
@@ -704,9 +695,6 @@
     right: 0;
     flex-direction: column;
     min-height: 0;
-  }
-  & > .relation-directory {
-    max-height: calc(100% - 30px);
   }
   & > .relation-left {
     z-index: 2;
