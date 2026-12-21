@@ -2,18 +2,17 @@
 
 通用视觉与聊天组件的唯一实现规范。产品导航、成员配置、权限和原生事件映射由消费应用定义。
 
-界面改动从 [Penpot 设计稿目录](docs/design/README.md) 进入。先在原稿上比较状态和讨论调整，Owner 确认后再同步实现与相应规范。
+默认直接修改代码，在组件站或消费应用验证效果。需要比较方案或查看原型时可参考 [Penpot 设计稿目录](docs/design/README.md)。
 
 ## 默认只读相关部分
 
 | 任务 | 读取 | 修改 |
 | --- | --- | --- |
 | 颜色、字体、密度 | docs/foundations.md | src/styles/index.css |
-| 工作台导航方案评审 | [Penpot 工作台导航稿](docs/design/workbench/README.md) | 在同一份稿上讨论并确认交互 |
-| 目录、搜索、工具栏、列表与空状态 | [工作台页面](docs/components.md#工作台页面) 和 [Penpot 第 09 页](docs/design/README.md) | src/ui/workbench-page.tsx 与 src/styles/workbench-page.css |
-| 组织画布、成员卡和节点操作 | [Penpot 第 17 页](docs/design/README.md#17-成员画布与节点模板) | src/ui/member-canvas.tsx 与 src/styles/member-canvas.css |
-| 沟通与成员目录、搜索和列表行 | [第 20 页](docs/design/README.md#20-共享侧栏与会话列表) 和 docs/foundations.md 工作台布局 | src/ui/directory-sidebar.tsx 与 src/styles/directory-sidebar.css |
-| 工作台页面、侧栏和顶栏对齐 | docs/foundations.md 「工作台布局」 | src/ui/workbench.tsx 与 src/styles/workbench.css |
+| 工作台导航、侧栏和顶栏 | docs/foundations.md「工作台布局」 | src/ui/workbench.tsx 与 src/styles/workbench.css |
+| 目录、搜索、工具栏、列表与空状态 | [工作台页面](docs/components.md#工作台页面) | src/ui/workbench-page.tsx 与 src/styles/workbench-page.css |
+| 组织画布、成员卡和节点操作 | [成员卡配置](docs/design/chat/member-card.json) 与 apps/docs/src/docs/member-demo.tsx | src/ui/member-canvas.tsx 与 src/styles/member-canvas.css |
+| 沟通与成员目录、搜索和列表行 | docs/foundations.md「工作台布局」与[布局配置](docs/design/chat/layout.json) | src/ui/directory-sidebar.tsx 与 src/styles/directory-sidebar.css |
 | 按钮、表单、弹窗、列表 | docs/components.md 对应章节 | src/ui/<component>.tsx |
 | 页面层级、面包屑、返回与地址恢复 | docs/components.md §6.9；消费应用的导航规范 | src/ui/breadcrumb.tsx；业务路由留在消费应用 |
 | 消息、输入、附件、滚动 | docs/chat.md | src/assistant-ui/ |
@@ -23,7 +22,7 @@
 
 ## 共同约束
 
-- 当前聊天界面以 [VoltOps 控制台](https://console.voltagent.dev/demo) 与 [Penpot 组件稿](docs/design/README.md) 为视觉基线。私聊和群聊共用[连续对话](docs/chat.md)和输入框。目录、点名与讨论参考 Discord / Slack。正文、输入和执行操作参考 Codex / ZCode。本人消息靠右，成员回答直接排在头像与名称下方。下文旧尺寸、颜色与当前稿冲突时优先采用聊天主题及其布局映射。
+- 当前聊天界面以 [VoltOps 控制台](https://console.voltagent.dev/demo)为视觉参考。私聊和群聊共用[连续对话](docs/chat.md)和输入框。目录、点名与讨论参考 Discord / Slack。正文、输入和执行操作参考 Codex / ZCode。本人消息靠右，成员回答直接排在头像与名称下方。现行尺寸和颜色见[布局配置](docs/design/chat/layout.json)及[主题令牌](docs/design/chat/tokens.json)。
 
 - 延续 VoltAgent/VoltOps 固定基线 `44b4c8e4998ce56095b2f0e4eaf1a988f5e6d0de`：深色沿用近黑画布。品牌色取自 Hutian Logo（`#03CE97`）。聊天主题的浅色主按钮为深绿底白字，深色主按钮使用品牌绿。浅色参考 Nuxt UI 官方 Dashboard 和 Chat 模板，采用白色阅读面、近白导航、浅灰底与加重文字的导航选中态与清晰的输入焦点。两种外观共用薄边线、密度和布局；具体色值见 docs/foundations.md。
 - 颜色与主题变量集中在 `src/styles/index.css`；禁止业务页另造基础控件或第二套主题。

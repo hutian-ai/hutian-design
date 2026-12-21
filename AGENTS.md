@@ -2,7 +2,7 @@
 
 本项目拥有主题、基础 UI 和 Chat UI。先读 DESIGN.md 的任务索引，再只读目标组件、相关规范与展示场景。不要默认扫描 Hutian OS（`../os`）、API、数据库或整个设计规范。
 
-涉及外观、布局、交互或新页面，先在个人 Penpot 项目 `hutian-design` 中更新对应云端稿，给 Owner 可评审的画板链接。Owner 确认这版后再改组件或应用代码。继续修改同一文件以保留评论；确认的版本命名固定，并将可编辑快照导出到 `docs/design/`。入口见[设计稿目录](docs/design/README.md)。
+界面改动默认直接修改组件、样式或本地主题配置，在组件站和受影响的应用页面验证。Penpot 按需使用，无需先出稿、等画板确认或导出快照。用户明确要求先看方案时按该要求执行。
 
 - 基础控件改 src/ui；消息/Composer/附件/滚动改 src/assistant-ui；思考/工具改 src/beautiful-ui；执行过程/审批呈现改 src/chat。
 - 业务事件解释、鉴权、API、成员/Runtime 配置留给消费应用。不得导入 @hutian-os/contracts、相邻产品源码或私有配置。

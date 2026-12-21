@@ -2,7 +2,7 @@
 
 ## 1. 设计定位
 
-hutianOS 沟通区采用 VoltOps 控制台风格。桌面导航 48px，顶栏 56px，会话目录 226px。深色导航和顶栏用 #0F1011，画布 #222222，会话目录 #191A1B，输入框 #2B2D2F，细边线 #444648。绿色 #03CE97 标识焦点、可执行操作和已确认状态，状态另有文字或图标。其余工作区复用导航与主题，保留列表、阅读器和日历。布局与颜色来自 [Penpot 共享库](design/README.md)。
+hutianOS 沟通区采用 VoltOps 控制台风格。桌面导航 48px，顶栏 56px，会话目录 226px。深色导航和顶栏用 #0F1011，画布 #222222，会话目录 #191A1B，输入框 #2B2D2F，细边线 #444648。绿色 #03CE97 标识焦点、可执行操作和已确认状态，状态另有文字或图标。其余工作区复用导航与主题，保留列表、阅读器和日历。布局和颜色分别见[布局配置](design/chat/layout.json)与[主题令牌](design/chat/tokens.json)。
 
 ## 2. 核心原则
 
@@ -186,9 +186,11 @@ Drawer 打开时锁住背景滚动，支持遮罩和 `Escape` 关闭，关闭后
 
 ## 工作台布局（Workbench）
 
-沟通和成员画布使用 `@hutian-ai/design/ui/directory-sidebar`。由 `DirectorySidebar` 固定标题区，`DirectorySearch` 接受受控搜索值，`DirectoryList` 独立滚动。`DirectoryRow` 接收一个链接或按钮，行尾操作通过 `action` 单独传入。普通行高 54px，头像 32px，间距 11px。单行名称居中，双行显示名称和摘要。频道采用 36px 紧凑行。
+工作台二级目录使用 `@hutian-ai/design/ui/directory-sidebar`。由 `DirectorySidebar` 固定标题区，`DirectorySearch` 接受受控搜索值，`DirectoryList` 独立滚动。`DirectoryRow` 接收一个链接或按钮，行尾操作通过 `action` 单独传入。普通行高 54px，头像 32px，间距 11px。单行名称居中，双行显示名称和摘要。频道采用 36px 紧凑行。
 
-沟通目录和成员画布的 `MemberShelf` 通过 `useDirectoryResize` 分别记忆宽度。每页传入独立的 `storageKey`、布局令牌给出的 `defaultWidth`、最小宽度 `minWidth` 和随可用空间变化的 `maxWidth`。把返回值传给 `DirectorySidebar` 的 `resize` 属性，顶栏和内容区使用同一个 `resize.width`。窗口临时收窄时保留用户的宽度偏好。
+普通两栏页用 `WorkbenchDirectory` 包装 `DirectorySidebar`，父级网格第一列用 auto 跟随实际宽度。窄屏由所在页面决定切换列表、折叠目录或选择归属。
+
+沟通目录、成员画布的 `MemberShelf` 和关系画布通过 `useDirectoryResize` 分别记忆宽度。每页传入独立的 `storageKey`、布局令牌给出的 `defaultWidth`、最小宽度 `minWidth` 和随可用空间变化的 `maxWidth`。把返回值传给 `DirectorySidebar` 的 `resize` 属性，顶栏和内容区使用同一个 `resize.width`。窗口临时收窄时保留用户的宽度偏好。
 
 拖动目录右边缘可调整宽度，双击恢复默认值。分隔线获得焦点后，用左右方向键每次调整 8px，按住 Shift 每次调整 32px，按 Home 复位。
 
