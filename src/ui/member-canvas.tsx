@@ -25,6 +25,7 @@ import {
 } from "react";
 import {
   DirectorySidebar,
+  useDirectoryResize,
   DirectorySearch,
   DirectoryList,
 } from "./directory-sidebar.js";
@@ -76,18 +77,6 @@ export const memberCardHeights = {
   collapsed: 116,
 } as const;
 
-const shelfKey = "hutianOS.memberCanvas.shelfWidth";
-function savedShelfWidth() {
-  try {
-    const saved = Number(localStorage.getItem(shelfKey));
-    if (saved >= 240 && saved <= 480) return saved;
-  } catch {
-    /* storage may be disabled */
-  }
-  return null;
-}
-
-/** A local width override survives tab changes, while reset follows the live default. */
 export function MemberShelf({
   heading,
   children,
@@ -95,15 +84,8 @@ export function MemberShelf({
   heading: ReactNode;
   children: ReactNode;
 }) {
-  const [width, setWidth] = useState<number | null>(savedShelfWidth);
   const [maximum, setMax] = useState(480);
   const defaultWidth = parseFloat(useLayoutVariable("--mc-shelf")) || 288;
-  const drag = useRef<{
-    id: number;
-    x: number;
-    width: number;
-    initial: number | null;
-  } | null>(null);
   const pane = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const parent = pane.current?.parentElement;
@@ -125,83 +107,20 @@ export function MemberShelf({
     resize.observe(parent);
     return () => resize.disconnect();
   }, []);
-  const clamp = (n: number) => Math.min(maximum, Math.max(240, Math.round(n)));
-  const current = clamp(width ?? defaultWidth);
-  function save(n: number | null) {
-    const value = n === null ? null : clamp(n);
-    setWidth(value);
-    try {
-      if (value === null) localStorage.removeItem(shelfKey);
-      else localStorage.setItem(shelfKey, String(value));
-    } catch {
-      /* keep the current session usable */
-    }
-  }
+  const resize = useDirectoryResize({
+    storageKey: "hutianOS.memberCanvas.shelfWidth",
+    defaultWidth,
+    minWidth: 240,
+    maxWidth: maximum,
+  });
   return (
     <DirectorySidebar
       aria-label="成员画布侧栏"
       heading={heading}
       ref={pane}
-      style={{ width: current }}
+      resize={resize}
     >
       {children}
-      <div
-        className="shelfResize"
-        role="separator"
-        tabIndex={0}
-        aria-orientation="vertical"
-        aria-label="调整列表宽度"
-        aria-valuemin={240}
-        aria-valuemax={maximum}
-        aria-valuenow={current}
-        aria-valuetext={current + " 像素"}
-        title="拖动调整列表宽度，双击恢复默认宽度"
-        onPointerDown={(e) => {
-          if (!e.isPrimary || e.button !== 0) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = {
-            id: e.pointerId,
-            x: e.clientX,
-            width: current,
-            initial: width,
-          };
-        }}
-        onPointerMove={(e) => {
-          const start = drag.current;
-          if (start?.id === e.pointerId)
-            setWidth(clamp(start.width + e.clientX - start.x));
-        }}
-        onPointerUp={(e) => {
-          const start = drag.current;
-          if (start?.id !== e.pointerId) return;
-          drag.current = null;
-          if (e.clientX !== start.x) save(start.width + e.clientX - start.x);
-          else setWidth(start.initial);
-        }}
-        onLostPointerCapture={() => {
-          if (drag.current) setWidth(drag.current.initial);
-          drag.current = null;
-        }}
-        onDoubleClick={() => save(null)}
-        onKeyDown={(e) => {
-          const step = e.shiftKey ? 32 : 8;
-          switch (e.key) {
-            case "ArrowLeft":
-              save(current - step);
-              break;
-            case "ArrowRight":
-              save(current + step);
-              break;
-            case "Home":
-              save(null);
-              break;
-            default:
-              return;
-          }
-          e.preventDefault();
-          e.stopPropagation();
-        }}
-      />
     </DirectorySidebar>
   );
 }

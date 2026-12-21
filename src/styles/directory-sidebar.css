@@ -1,4 +1,5 @@
 .directory-sidebar {
+  position: relative;
   --directory-line: light-dark(#e2e4e6, #303133);
   --directory-muted: light-dark(#5c666c, #a6a8ad);
   --directory-faint: light-dark(#686f76, #94979d);
@@ -105,4 +106,29 @@
 .directory-row-target > :nth-child(2) {
   flex: 1;
   min-width: 0;
+}
+
+.directory-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -5px;
+  width: 10px;
+  touch-action: none;
+  user-select: none;
+  cursor: col-resize;
+  z-index: 1;
+}
+.directory-resize::after {
+  content: "";
+  position: absolute;
+  inset: 0 3px 0 4px;
+  margin: auto 0;
+  height: 36px;
+  background: light-dark(#b3b6ba, #606368);
+  border-radius: 3px;
+}
+.directory-resize:is(:hover, :focus-visible, :active)::after {
+  background: var(--directory-active);
+  height: 100%;
 }

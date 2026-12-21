@@ -237,32 +237,8 @@
     display: none;
   }
   .directory-sidebar {
-    position: relative;
     max-width: calc(100% - 24px);
     z-index: 7;
-  }
-  .shelfResize {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    right: -5px;
-    width: 10px;
-    touch-action: none;
-    cursor: col-resize;
-    z-index: 1;
-  }
-  .shelfResize::after {
-    content: "";
-    position: absolute;
-    inset: 0 3px 0 4px;
-    margin: auto 0;
-    height: 36px;
-    background: var(--border);
-    border-radius: 3px;
-  }
-  .shelfResize:is(:hover, :focus-visible, :active)::after {
-    background: var(--accent);
-    height: 100%;
   }
   .directory-row button[draggable="true"] {
     cursor: grab;
