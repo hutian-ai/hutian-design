@@ -35,6 +35,7 @@ import {
   DirectorySidebar,
   DirectoryList,
   useDirectoryResize,
+  useDirectoryCollapse,
 } from "./directory-sidebar.js";
 import { useLayoutVariable } from "../hooks/use-workbench-layout.js";
 import { WorkbenchSearch } from "./workbench-page.js";
@@ -246,7 +247,9 @@ function Explorer(props: Props) {
     empty,
     onHistory,
   } = props;
-  const [hideList, setHideList] = useState(false);
+  const storageKey =
+    props.directoryStorageKey ?? "relationship.directory." + title;
+  const collapse = useDirectoryCollapse(storageKey);
   const [hideEvents, setHideEvents] = useState(false);
   const [panel, setPanel] = useState<"list" | "time" | null>(null);
   const [locked, setLocked] = useState(false);
@@ -279,7 +282,7 @@ function Explorer(props: Props) {
     return () => observer.disconnect();
   }, []);
   const resize = useDirectoryResize({
-    storageKey: props.directoryStorageKey ?? "relationship.directory." + title,
+    storageKey,
     defaultWidth: parseFloat(useLayoutVariable("--os-directory")) || 226,
     minWidth: 220,
     // Leave space for the stage and, during playback, the right timeline.
@@ -289,7 +292,8 @@ function Explorer(props: Props) {
     ),
     label: "调整" + title + "宽度",
   });
-  const listWidth = canvasWidth >= 952 && !hideList ? resize.width : 0;
+  const listWidth =
+    canvasWidth >= 952 && !collapse.collapsed ? resize.width : 0;
   const graph = useReactFlow();
   function seek(i: number) {
     setPlaying(false);
@@ -341,8 +345,7 @@ function Explorer(props: Props) {
   function toggle(side: "list" | "time") {
     if ((host.current?.clientWidth ?? 0) < 952)
       setPanel((p) => (p === side ? null : side));
-    else if (side === "list") setHideList((v) => !v);
-    else setHideEvents((v) => !v);
+    else if (side === "time") setHideEvents((v) => !v);
   }
   return (
     <section
@@ -350,7 +353,6 @@ function Explorer(props: Props) {
       data-editing={props.editor ? "" : undefined}
       aria-label={title + "关系画布"}
       ref={host}
-      data-list={hideList ? "closed" : "open"}
       data-time={hideEvents || props.editor ? "closed" : "open"}
       data-panel={panel ?? ""}
       onKeyDown={(e) => {
@@ -373,14 +375,19 @@ function Explorer(props: Props) {
       </button>
       <DirectorySidebar
         className="relation-directory"
+        collapse={canvasWidth >= 952 ? collapse : undefined}
         aria-label={title}
         resize={canvasWidth >= 952 ? resize : undefined}
         heading={
           <>
-            <button onClick={() => toggle("list")} title="收起目录">
-              <ChevronUp />
-              {title}
-            </button>
+            {canvasWidth >= 952 ? (
+              <strong className="mr-auto pl-2">{title}</strong>
+            ) : (
+              <button onClick={() => toggle("list")} title="收起目录">
+                <ChevronUp />
+                {title}
+              </button>
+            )}
             <button
               aria-label="聚焦搜索"
               onClick={() => host.current?.querySelector("input")?.focus()}

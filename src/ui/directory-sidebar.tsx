@@ -1,8 +1,13 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { createPortal } from "react-dom";
 import { Slot } from "radix-ui";
 import {
+  createContext,
+  useCallback,
+  useContext,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -12,6 +17,7 @@ import {
 } from "react";
 import { useIsMobile } from "../hooks/use-mobile.js";
 import { useLayoutVariable } from "../hooks/use-workbench-layout.js";
+import { Button } from "./button.js";
 import { cn } from "../lib/utils.js";
 
 /** Use the same width for the directory, its toolbar and the space reserved by the page. */
@@ -123,24 +129,98 @@ export function useDirectoryResize({
 }
 export type DirectoryResize = ReturnType<typeof useDirectoryResize>;
 
+/** The workbench keeps the reopen button reachable even when the directory is hidden. */
+export const DirectoryToggleTarget = createContext<HTMLElement | null>(null);
+
+export function useDirectoryCollapse(storageKey: string) {
+  const key = storageKey + ":collapsed";
+  const [collapsed, update] = useState(() => {
+    try {
+      return localStorage.getItem(key) === "true";
+    } catch {
+      return false;
+    }
+  });
+  const setCollapsed = useCallback(
+    (next: boolean) => {
+      update(next);
+      try {
+        if (next) localStorage.setItem(key, "true");
+        else localStorage.removeItem(key);
+      } catch {
+        // An unavailable preference store must not disable the toggle.
+      }
+    },
+    [key],
+  );
+  return { collapsed, setCollapsed };
+}
+export type DirectoryCollapse = ReturnType<typeof useDirectoryCollapse>;
+
 export function DirectorySidebar({
   className,
   heading,
   resize,
+  collapse,
   style,
   children,
+  id,
   ...props
-}: ComponentProps<"aside"> & { heading: ReactNode; resize?: DirectoryResize }) {
-  return (
-    <aside
-      className={cn("directory-sidebar", className)}
-      style={resize ? { ...style, width: resize.width } : style}
-      {...props}
+}: ComponentProps<"aside"> & {
+  heading: ReactNode;
+  resize?: DirectoryResize;
+  collapse?: DirectoryCollapse;
+}) {
+  const target = useContext(DirectoryToggleTarget);
+  const generatedId = useId();
+  const panelId = id ?? generatedId;
+  const collapsed = collapse?.collapsed ?? false;
+  const toggle = useRef<HTMLButtonElement>(null);
+  const moveFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (moveFocus.current) {
+      moveFocus.current = false;
+      toggle.current?.focus({ preventScroll: true });
+    }
+  }, [collapsed]);
+  const label = (collapsed ? "展开" : "收起") + (props["aria-label"] ?? "侧栏");
+  const button = collapse && (
+    <Button
+      type="button"
+      ref={toggle}
+      className="directory-toggle"
+      aria-expanded={!collapsed}
+      aria-controls={panelId}
+      title={label}
+      aria-label={label}
+      size="icon-sm"
+      variant="ghost"
+      onClick={() => {
+        moveFocus.current = true;
+        collapse.setCollapsed(!collapsed);
+      }}
     >
-      <div className="directory-heading">{heading}</div>
-      {children}
-      {resize?.handle}
-    </aside>
+      {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+    </Button>
+  );
+  return (
+    <>
+      {collapsed && (target ? createPortal(button, target) : button)}
+      <aside
+        {...props}
+        id={panelId}
+        hidden={collapsed || props.hidden}
+        className={cn("directory-sidebar", className)}
+        style={resize ? { ...style, width: resize.width } : style}
+      >
+        <div className="directory-heading">
+          {heading}
+          {!collapsed && button}
+        </div>
+        {children}
+        {resize?.handle}
+      </aside>
+    </>
   );
 }
 
@@ -151,7 +231,10 @@ export function WorkbenchDirectory({
   minWidth = 220,
   className,
   ...props
-}: Omit<ComponentProps<typeof DirectorySidebar>, "resize" | "ref"> & {
+}: Omit<
+  ComponentProps<typeof DirectorySidebar>,
+  "resize" | "collapse" | "ref"
+> & {
   storageKey: string;
   defaultWidth?: number;
   minWidth?: number;
@@ -159,6 +242,7 @@ export function WorkbenchDirectory({
 }) {
   const pane = useRef<HTMLElement>(null);
   const mobile = useIsMobile();
+  const collapse = useDirectoryCollapse(storageKey);
   const token = useLayoutVariable("--os-directory");
   const [maximum, setMaximum] = useState(480);
   useLayoutEffect(() => {
@@ -182,6 +266,7 @@ export function WorkbenchDirectory({
       {...props}
       ref={pane}
       className={cn("workbench-directory", className)}
+      collapse={mobile ? undefined : collapse}
       resize={mobile ? undefined : resize}
     />
   );

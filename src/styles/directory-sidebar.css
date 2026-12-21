@@ -17,6 +17,17 @@
   font-size: 13px;
   line-height: 1.5;
 }
+.directory-sidebar[hidden] {
+  display: none !important;
+}
+/* Let the reader span both grid tracks, including when a second reader is mounted. */
+.workbench-directory[hidden] ~ * {
+  grid-column: 1 / -1;
+}
+.directory-heading > .directory-toggle {
+  flex: none;
+  color: var(--directory-muted);
+}
 .directory-heading {
   display: flex;
   align-items: center;
@@ -133,7 +144,9 @@
   height: 100%;
 }
 
-.workbench-directory > .directory-heading > header {
+.workbench-directory
+  > .directory-heading
+  > :first-child:not(.directory-toggle) {
   flex: 1;
   min-width: 0;
 }

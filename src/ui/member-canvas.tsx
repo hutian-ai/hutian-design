@@ -25,6 +25,7 @@ import {
 } from "react";
 import {
   DirectorySidebar,
+  type DirectoryCollapse,
   useDirectoryResize,
   DirectorySearch,
   DirectoryList,
@@ -78,10 +79,12 @@ export const memberCardHeights = {
 } as const;
 
 export function MemberShelf({
+  collapse,
   heading,
   children,
 }: {
   heading: ReactNode;
+  collapse?: DirectoryCollapse;
   children: ReactNode;
 }) {
   const [maximum, setMax] = useState(480);
@@ -116,6 +119,7 @@ export function MemberShelf({
   return (
     <DirectorySidebar
       aria-label="成员画布侧栏"
+      collapse={collapse}
       heading={heading}
       ref={pane}
       resize={resize}

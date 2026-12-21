@@ -18,6 +18,7 @@ import {
   memberCardMetrics,
   useMemberGeometry,
 } from "../../../../src/ui/member-canvas";
+import { useDirectoryCollapse } from "../../../../src/ui/directory-sidebar";
 import { TooltipProvider } from "../../../../src/ui/tooltip";
 
 const fields = {
@@ -30,6 +31,7 @@ const fields = {
 } as const;
 export default function MemberDemo() {
   useMemberGeometry();
+  const shelf = useDirectoryCollapse("demo.memberShelf");
   const [collapsed, setCollapsed] = useState(false);
   const [opened, setOpened] = useState<string[]>(["soul", "memory"]);
   const [note, setNote] = useState("组件预览");
@@ -37,7 +39,10 @@ export default function MemberDemo() {
     <TooltipProvider>
       <main className="member-canvas" style={{ height: "100dvh" }}>
         <div className="body" style={{ height: "100%" }}>
-          <MemberShelf heading={<h2 className="px-3">成员卡</h2>}>
+          <MemberShelf
+            collapse={shelf}
+            heading={<h2 className="px-3">成员卡</h2>}
+          >
             <div className="sub">{note}</div>
           </MemberShelf>
           <section className="stage grid place-items-center">

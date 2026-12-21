@@ -246,7 +246,7 @@
   .directory-row button[draggable="true"]:active {
     cursor: grabbing;
   }
-  .directory-heading button:not(.ib) {
+  .directory-heading button:not(.ib, .directory-toggle) {
     padding: 4px 8px;
     color: var(--muted);
     font-weight: 500;
@@ -255,7 +255,7 @@
     color: var(--text);
     background: var(--surface);
   }
-  .directory-heading > .ib {
+  .directory-heading > :is(.ib, .directory-toggle) {
     margin-left: auto;
   }
   .sub {

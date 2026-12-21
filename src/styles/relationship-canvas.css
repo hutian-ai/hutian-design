@@ -1,7 +1,5 @@
 /* Keep the directory and timeline outside the pan surface. */
 .workbench-graph {
-  --workspace-nav-width: 208px;
-  --workspace-rail-width: var(--os-rail);
   --workspace-topbar-height: var(--os-header);
   & .workbench-page {
     padding: 0;
@@ -32,38 +30,6 @@
   }
   & [data-slot="sidebar-header"] {
     background: var(--chat-rail);
-  }
-  & [data-slot="sidebar-header"] strong {
-    white-space: nowrap;
-  }
-}
-@media (min-width: 821px) {
-  .workbench-graph [data-slot="sidebar"][data-state="expanded"] {
-    & [data-slot="sidebar-header"] {
-      padding: 0 10px;
-      justify-content: space-between;
-    }
-    & [data-slot="sidebar-header"] a > strong,
-    & [data-slot="sidebar-footer"] {
-      display: flex;
-    }
-    & [data-slot="sidebar-menu-item"] {
-      width: calc(100% - 16px);
-    }
-    & [data-slot="sidebar-menu-button"] {
-      width: 100%;
-      justify-content: flex-start;
-      gap: 12px;
-    }
-    & [data-slot="sidebar-menu-button"] > span:first-of-type {
-      display: inline;
-    }
-    & [data-slot="sidebar-container"] {
-      box-shadow: 4px 0 16px #0002;
-    }
-  }
-  .workbench-graph[data-overlay] [data-slot="sidebar-gap"] {
-    width: var(--os-rail);
   }
 }
 .relation-canvas {
@@ -592,11 +558,9 @@
   [data-time="open"] > .relation-stage {
     right: calc(var(--right-panel) + 26px);
   }
-  [data-list="closed"] > .relation-directory,
   [data-time="closed"] > .relation-events {
     display: none;
   }
-  [data-list="closed"] > .relation-left,
   [data-time="closed"] > .relation-right {
     display: flex;
   }
@@ -698,9 +662,6 @@
   }
   & > .relation-left {
     z-index: 2;
-  }
-  &[data-list="closed"] > .relation-stage {
-    top: 44px;
   }
 }
 @container relation (max-width: 951.99px) {

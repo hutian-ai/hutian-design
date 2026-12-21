@@ -190,6 +190,8 @@ Drawer 打开时锁住背景滚动，支持遮罩和 `Escape` 关闭，关闭后
 
 普通两栏页用 `WorkbenchDirectory` 包装 `DirectorySidebar`，父级网格第一列用 auto 跟随实际宽度。窄屏由所在页面决定切换列表、折叠目录或选择归属。
 
+桌面目录在栏头右侧收起，在工作台顶栏的面包屑前展开。两栏页的 `WorkbenchDirectory` 已包含开关。自定义布局调用 `useDirectoryCollapse(storageKey)`，把返回值传给 `DirectorySidebar` 的 `collapse` 属性。调宽和收起共用同一个键名作为前缀，分别存储。使用独立顶栏时，把展开按钮的挂载位置传给 `Workbench` 的 `directoryTarget`。窄屏改用抽屉或目录选择器时省略 `collapse`，保留桌面偏好。
+
 沟通目录、成员画布的 `MemberShelf` 和关系画布通过 `useDirectoryResize` 分别记忆宽度。每页传入独立的 `storageKey`、布局令牌给出的 `defaultWidth`、最小宽度 `minWidth` 和随可用空间变化的 `maxWidth`。把返回值传给 `DirectorySidebar` 的 `resize` 属性，顶栏和内容区使用同一个 `resize.width`。窗口临时收窄时保留用户的宽度偏好。
 
 拖动目录右边缘可调整宽度，双击恢复默认值。分隔线获得焦点后，用左右方向键每次调整 8px，按住 Shift 每次调整 32px，按 Home 复位。
@@ -202,7 +204,7 @@ VoltAgent 的公开设计稿提供近黑画布、单一绿色强调、细边线�
 
 | 区域 | 约定 |
 | --- | --- |
-| 主导航 | hutianOS 使用 `compactRail`，默认 48px，按钮 36px，悬停和聚焦显示入口名。 |
+| 主导航 | hutianOS 使用 `compactRail`，默认 48px，按钮 36px。悬停和键盘聚焦只显示入口名提示，图标栏宽度保持不变。 |
 | 顶栏与正文 | 桌面默认 56px，普通页面的面包屑与正文左边线一致。手机顶栏高 52px。 |
 | 间距与布局 | 正文最大宽度 1680px，桌面左右留白 20–36px，手机 16px。内容分区优先用间距或 1px 分隔线，控制项沿用基础组件。 |
 | 窄屏与键盘 | 820px 及以下通过顶栏按钮打开抽屉。关闭后焦点回到按钮。 |
