@@ -55,6 +55,7 @@ export type ExecutionActionResult = { ok: true } | { ok: false; error: string };
 export type ChatExecutionProps = {
   activity: ExecutionView;
   projection: ExecutionProjection;
+  failure?: { reason: string | null; runtimeLabel?: string | null };
   runId: string;
   onProcessVisibilityChange?: (open: boolean) => void;
   onControl(command: ExecutionControl): Promise<ExecutionActionResult>;

@@ -9,6 +9,11 @@ export default {
     'import { ActivityMarkdown } from "@hutian-ai/design/assistant-ui/markdown-text";\nimport { ChatExecution } from "@hutian-ai/design/chat/execution";\n\n<ChatExecution\n  runId={runId}\n  activity={view}\n  projection={projection}\n  onControl={control}\n  onRetrieveOutputs={retrieve}\n  hasAnswer={Boolean(answer)}\n>\n  <ActivityMarkdown text={answer} />\n</ChatExecution>',
     [
       prop("activity", "ExecutionView", "权威状态、时间、请求和成果。"),
+      prop(
+        "failure",
+        "{ reason, runtimeLabel? }",
+        "失败时直接显示调用方提供的安全说明和执行环境，收起过程后仍可见。",
+      ),
       prop("projection", "ExecutionProjection", "已映射为 UI 的有序过程块。"),
       prop("runId", "string", "隔离展开偏好的运行标识。"),
       prop(

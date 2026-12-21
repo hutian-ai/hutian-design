@@ -404,6 +404,7 @@ function SteerAction({
 export function ChatExecution({
   activity,
   projection,
+  failure,
   runId,
   onControl,
   onRetrieveOutputs,
@@ -539,7 +540,9 @@ export function ChatExecution({
         : `已工作 ${seconds} 秒`
       : activity.state === "cancelled"
         ? "已停止"
-        : "未完成";
+        : failure?.runtimeLabel
+          ? `未完成 · ${failure.runtimeLabel}`
+          : "未完成";
   return (
     <div
       ref={rootRef}
@@ -570,7 +573,7 @@ export function ChatExecution({
                       variant="ghost"
                       size="sm"
                       data-slot="turn-work-header"
-                      className="h-auto min-h-6 gap-1 px-0 text-xs font-normal text-muted-foreground has-[>svg]:px-0 hover:bg-transparent hover:text-foreground dark:hover:bg-transparent"
+                      className="h-auto min-h-6 max-w-full gap-1 px-0 text-left text-xs font-normal whitespace-normal text-muted-foreground [overflow-wrap:anywhere] has-[>svg]:px-0 hover:bg-transparent hover:text-foreground dark:hover:bg-transparent"
                     >
                       {label}
                       <ChevronDown
@@ -581,7 +584,7 @@ export function ChatExecution({
                 ) : (
                   <p
                     data-slot="turn-work-header"
-                    className="text-xs text-muted-foreground"
+                    className="text-xs text-muted-foreground [overflow-wrap:anywhere]"
                   >
                     {label}
                   </p>
@@ -851,8 +854,11 @@ export function ChatExecution({
                 </Alert>
               )}
               {activity.state === "failed" && (
-                <p className="text-sm text-destructive">
-                  本轮未完成，已有过程与输出保留。
+                <p
+                  data-slot="turn-failure"
+                  className="text-sm text-destructive [overflow-wrap:anywhere]"
+                >
+                  {failure?.reason?.trim() || "执行端未提供具体失败原因。"}
                 </p>
               )}
               {activity.state === "unknown" && (

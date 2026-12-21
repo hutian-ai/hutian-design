@@ -216,6 +216,10 @@ function AssistantPreview() {
       <ChatExecution
         key={scene}
         runId={`design-showcase-${scene}`}
+        failure={{
+          runtimeLabel: "演示设备",
+          reason: "构建失败，无法解析组件导出。",
+        }}
         activity={activity}
         projection={projection}
         hasAnswer={Boolean(body)}
