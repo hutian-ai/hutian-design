@@ -89,7 +89,7 @@ function AssistantPreview() {
     finishedAt: running ? null : "2026-11-16T00:00:12Z",
     historyTruncated: false,
     outputsState:
-      scene === "unknown"
+      scene === "unknown" || scene === "failed"
         ? "unconfirmed"
         : scene === "completed"
           ? "available"

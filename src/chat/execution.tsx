@@ -18,6 +18,7 @@ import {
   FileArchive,
 } from "lucide-react";
 import { Button } from "../ui/button.js";
+import { Spinner } from "../ui/spinner.js";
 import { Input } from "../ui/input.js";
 import { Label } from "../ui/label.js";
 import {
@@ -892,11 +893,14 @@ export function ChatExecution({
                 </div>
               ))}
               {terminal && activity.outputsState === "unconfirmed" && (
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span>成果文件待核对</span>
                   <Button
-                    size="sm"
-                    variant="ghost"
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    className="text-foreground"
+                    aria-busy={busy === "outputs"}
                     disabled={Boolean(busy)}
                     onClick={async () => {
                       setBusy("outputs");
@@ -911,7 +915,17 @@ export function ChatExecution({
                       }
                     }}
                   >
-                    {busy === "outputs" ? "取回中" : "补取原成果"}
+                    {busy === "outputs" ? (
+                      <>
+                        <Spinner aria-hidden className="size-3" />
+                        取回中
+                      </>
+                    ) : (
+                      <>
+                        <Download aria-hidden />
+                        补取原成果
+                      </>
+                    )}
                   </Button>
                 </div>
               )}
