@@ -1,3 +1,73 @@
+/* The workbench and its document-level overlays use the same semantic palette. */
+.chat-surface {
+  --card: var(--chat-panel);
+  --popover: var(--chat-panel);
+  --popover-foreground: var(--foreground);
+  --brand: var(--chat-action);
+  --surface-raised: var(--chat-composer);
+  --surface-active: var(--chat-selected);
+  --line-strong: color-mix(in srgb, var(--foreground) 25%, var(--chat-panel));
+  --avatar-background: var(--chat-selected);
+  --avatar-foreground: var(--chat-label);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--chat-action);
+  --sidebar-primary-foreground: var(--button-primary-foreground);
+  --sidebar-accent-foreground: var(--heading);
+  --sidebar-ring: var(--ring);
+  --card-foreground: var(--foreground);
+  --faint: #adb2bc;
+  --muted: var(--chat-panel);
+  --secondary: var(--chat-composer);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--chat-selected);
+  --accent-foreground: var(--heading);
+  --primary: var(--chat-label);
+  --primary-text: var(--primary);
+  --primary-foreground: var(--chat-rail);
+  --button-primary: var(--chat-action);
+  --button-primary-active: color-mix(in srgb, var(--chat-action) 86%, black);
+  --chat-grid: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--foreground) 10%, transparent) 0.8px,
+      transparent 1px
+    )
+    0 0/19px 19px;
+  --chat-node: color-mix(in srgb, var(--chat-panel) 80%, var(--background));
+  --chat-highlight: color-mix(
+    in srgb,
+    var(--chat-action) 7%,
+    var(--chat-panel)
+  );
+  --border: var(--chat-separator);
+  --input: var(--chat-separator);
+  --ring: var(--chat-label);
+  --sidebar: var(--chat-rail);
+  --sidebar-accent: var(--chat-selected);
+  --sidebar-border: var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  color-scheme: dark;
+}
+.light .chat-surface {
+  --primary-foreground: #fff;
+  --part-stop-fill: var(--chat-selected);
+  --chat-panel: #f2f3f5;
+  --chat-rail: #e3e5e8;
+  --chat-selected: #e5e9e9;
+  --chat-composer: #f2f3f5;
+  --chat-action: #007254;
+  --button-primary-hover: #006447;
+  --button-primary-foreground: #fff;
+  --chat-label: #006a51;
+  --chat-member: #1a3231;
+  --chat-separator: #dcdfe4;
+  --background: #fff;
+  --foreground: #313338;
+  --heading: #17181c;
+  --muted-foreground: #565d69;
+  --faint: #616875;
+  color-scheme: light;
+}
 [data-slot="chat-face"] {
   display: inline-grid;
   max-width: 100%;

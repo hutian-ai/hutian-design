@@ -61,7 +61,9 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "penpot:sync": "node scripts/penpot-tokens.mjs",
+    "penpot:watch": "node scripts/penpot-tokens.mjs --watch",
+    "build": "node scripts/penpot-tokens.mjs && tsc -p tsconfig.build.json",
     "dev": "vite --config apps/docs/vite.config.ts",
     "build:showcase": "pnpm docs:build",
     "typecheck": "tsc -p tsconfig.build.json --noEmit && tsc -p apps/docs/tsconfig.json --noEmit",

@@ -1,0 +1,94 @@
+{
+  "width": 328,
+  "radius": 10,
+  "background": "#292A2B",
+  "border": "#424345",
+  "avatar": 48,
+  "header": 100,
+  "shelf": 288,
+  "rows": [
+    {
+      "key": "identity",
+      "height": 50,
+      "icon": true,
+      "symbol": 26,
+      "socket": 10,
+      "tone": "#F49CB8",
+      "font": 12,
+      "ink": "#E6E7E9"
+    },
+    {
+      "key": "soul",
+      "height": 50,
+      "icon": true,
+      "symbol": 26,
+      "socket": 10,
+      "tone": "#BE9BFF",
+      "font": 12,
+      "ink": "#E6E7E9"
+    },
+    {
+      "key": "job",
+      "height": 50,
+      "icon": true,
+      "symbol": 26,
+      "socket": 10,
+      "tone": "#F4BC74",
+      "font": 12,
+      "ink": "#E6E7E9"
+    },
+    {
+      "key": "runtime",
+      "height": 50,
+      "icon": true,
+      "symbol": 26,
+      "socket": 10,
+      "tone": "#03CE97",
+      "font": 12,
+      "ink": "#E6E7E9"
+    },
+    {
+      "key": "memory",
+      "height": 50,
+      "icon": true,
+      "symbol": 26,
+      "socket": 10,
+      "tone": "#7CDBEB",
+      "font": 12,
+      "ink": "#E6E7E9"
+    },
+    {
+      "key": "knowledge",
+      "height": 50,
+      "icon": true,
+      "symbol": 26,
+      "socket": 10,
+      "tone": "#83AFFF",
+      "font": 12,
+      "ink": "#E6E7E9"
+    }
+  ],
+  "actions": [
+    {
+      "key": "chat",
+      "size": 26,
+      "radius": 5,
+      "fill": "#111214",
+      "opacity": 0.6
+    },
+    {
+      "key": "menu",
+      "size": 26,
+      "radius": 5,
+      "fill": "#111214",
+      "opacity": 0.6
+    },
+    {
+      "key": "collapse",
+      "size": 26,
+      "radius": 5,
+      "fill": "#111214",
+      "opacity": 0.6
+    }
+  ]
+}

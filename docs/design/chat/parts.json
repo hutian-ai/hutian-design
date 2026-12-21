@@ -1,0 +1,222 @@
+{
+  "graphNode": {
+    "radius": [
+      10,
+      10,
+      10,
+      10
+    ],
+    "token": "ui-side",
+    "color": "#2B2D2F",
+    "opacity": 1
+  },
+  "graphTools": {
+    "radius": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "token": "ui-side",
+    "color": "#2B2D2F",
+    "opacity": 1
+  },
+  "queue": {
+    "radius": [
+      6,
+      6,
+      6,
+      6
+    ],
+    "token": "ui-side",
+    "color": "#2B2D2F",
+    "opacity": 1
+  },
+  "graphEvents": {
+    "radius": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "token": null,
+    "color": "#2A2E3F",
+    "opacity": 1
+  },
+  "graphDirectory": {
+    "radius": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "token": "ui-side",
+    "color": "#2B2D2F",
+    "opacity": 1
+  },
+  "file": {
+    "radius": [
+      6,
+      6,
+      6,
+      6
+    ],
+    "token": "ui-side",
+    "color": "#2B2D2F",
+    "opacity": 1
+  },
+  "graphSelected": {
+    "radius": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "token": "ui-tint",
+    "color": "#343537",
+    "opacity": 1
+  },
+  "bubble": {
+    "radius": [
+      14,
+      14,
+      14,
+      14
+    ],
+    "token": "ui-tint",
+    "color": "#343537",
+    "opacity": 1
+  },
+  "field": {
+    "radius": [
+      7,
+      7,
+      7,
+      7
+    ],
+    "token": "ui-tint",
+    "color": "#343537",
+    "opacity": 1
+  },
+  "enqueue": {
+    "radius": [
+      5,
+      5,
+      5,
+      5
+    ],
+    "token": "ui-accent",
+    "color": "#03CE97",
+    "opacity": 1
+  },
+  "steer": {
+    "radius": [
+      5,
+      5,
+      5,
+      5
+    ],
+    "token": "ui-tint",
+    "color": "#343537",
+    "opacity": 1
+  },
+  "allow": {
+    "radius": [
+      5,
+      5,
+      5,
+      5
+    ],
+    "token": "ui-accent",
+    "color": "#03CE97",
+    "opacity": 1
+  },
+  "stop": {
+    "radius": [
+      5,
+      5,
+      5,
+      5
+    ],
+    "token": "ui-mist",
+    "color": "#494C4E",
+    "opacity": 1
+  },
+  "composer": {
+    "radius": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "token": "ui-surface",
+    "color": "#2B2D2F",
+    "opacity": 1
+  },
+  "send": {
+    "radius": [
+      5,
+      5,
+      5,
+      5
+    ],
+    "token": "ui-accent",
+    "color": "#03CE97",
+    "opacity": 1
+  },
+  "deny": {
+    "radius": [
+      5,
+      5,
+      5,
+      5
+    ],
+    "token": "ui-tint",
+    "color": "#343537",
+    "opacity": 1
+  },
+  "selection": {
+    "radius": [
+      7,
+      7,
+      7,
+      7
+    ],
+    "token": "ui-tint",
+    "color": "#343537",
+    "opacity": 1
+  },
+  "surface": {
+    "radius": [
+      9,
+      9,
+      9,
+      9
+    ],
+    "token": "ui-side",
+    "color": "#2B2D2F",
+    "opacity": 1
+  },
+  "approval": {
+    "radius": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "token": "ui-side",
+    "color": "#2B2D2F",
+    "opacity": 1
+  },
+  "graphMain": {
+    "radius": [
+      10,
+      10,
+      10,
+      10
+    ],
+    "token": "ui-side",
+    "color": "#2B2D2F",
+    "opacity": 1
+  }
+}

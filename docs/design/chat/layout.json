@@ -1,0 +1,31 @@
+{
+  "rail": 48,
+  "directory": 226,
+  "profile": 254,
+  "header": 56,
+  "navGap": 4,
+  "toolsGap": 8,
+  "groupsGap": 4,
+  "body": [
+    "thread",
+    "profile"
+  ],
+  "nav": [
+    "inbox",
+    "chat",
+    "members",
+    "knowledge",
+    "memory",
+    "schedules",
+    "runtimes"
+  ],
+  "groups": [
+    "channel",
+    "group",
+    "direct"
+  ],
+  "tools": [
+    "search",
+    "appearance"
+  ]
+}
