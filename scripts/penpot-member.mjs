@@ -51,6 +51,8 @@ export function readMember(raw) {
         tone: color(key, row.tone),
         font: number(key, row.font, 10, 16),
         ink: color(key, row.ink),
+        labelLeft: number(key, row.labelLeft, 46, 80),
+        labelWidth: number(key, row.labelWidth, 48, 80),
       };
     }),
     actions: actions.map((key) => {
@@ -81,6 +83,7 @@ export function memberCss(card) {
   const height = c.header + 14 + c.rows.reduce((n, r) => n + r.height, 0);
   const names = (items) => items.map((r) => r.key).join(" ");
   return [
+    ":root {",
     `  --os-member-rows-slots: ${names(c.rows)};`,
     `  --os-member-actions-slots: ${names(c.actions)};`,
     `  --mc-geometry: ${c.width} ${height} ${c.header} ${c.rows.map((r) => r.height).join(" ")} ${names(c.rows)};`,
@@ -94,7 +97,8 @@ export function memberCss(card) {
     ...c.rows.flatMap((r) => [
       `.member-canvas .slot.${r.key} {`,
       `  --row-height: ${r.height}px; --row-symbol: ${r.symbol}px; --row-socket: ${r.socket + 2}px;`,
-      `  --row-icon: ${r.icon ? "inline-flex" : "none"}; --row-font: ${r.font}px; --row-ink: ${r.ink};`,
+      `  --row-label-left: ${r.labelLeft}px; --row-label-width: ${r.labelWidth}px;`,
+      `  --row-icon: ${r.icon ? "visible" : "hidden"}; --row-font: ${r.font}px; --row-ink: ${r.ink};`,
       "}",
     ]),
     ...c.actions.map(

@@ -15,7 +15,9 @@
       "socket": 10,
       "tone": "#F49CB8",
       "font": 12,
-      "ink": "#E6E7E9"
+      "ink": "#E6E7E9",
+      "labelLeft": 53,
+      "labelWidth": 63
     },
     {
       "key": "soul",
@@ -25,7 +27,9 @@
       "socket": 10,
       "tone": "#BE9BFF",
       "font": 12,
-      "ink": "#E6E7E9"
+      "ink": "#E6E7E9",
+      "labelLeft": 53,
+      "labelWidth": 63
     },
     {
       "key": "job",
@@ -35,7 +39,9 @@
       "socket": 10,
       "tone": "#F4BC74",
       "font": 12,
-      "ink": "#E6E7E9"
+      "ink": "#E6E7E9",
+      "labelLeft": 53,
+      "labelWidth": 63
     },
     {
       "key": "runtime",
@@ -45,7 +51,9 @@
       "socket": 10,
       "tone": "#03CE97",
       "font": 12,
-      "ink": "#E6E7E9"
+      "ink": "#E6E7E9",
+      "labelLeft": 53,
+      "labelWidth": 63
     },
     {
       "key": "memory",
@@ -55,7 +63,9 @@
       "socket": 10,
       "tone": "#7CDBEB",
       "font": 12,
-      "ink": "#E6E7E9"
+      "ink": "#E6E7E9",
+      "labelLeft": 53,
+      "labelWidth": 63
     },
     {
       "key": "knowledge",
@@ -65,7 +75,9 @@
       "socket": 10,
       "tone": "#83AFFF",
       "font": 12,
-      "ink": "#E6E7E9"
+      "ink": "#E6E7E9",
+      "labelLeft": 53,
+      "labelWidth": 63
     }
   ],
   "actions": [

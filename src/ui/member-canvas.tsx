@@ -210,17 +210,18 @@ export function useMemberGeometry() {
   return useLayoutVariable("--mc-geometry");
 }
 export function memberCardMetrics() {
-  const [width, height, , , , , , , , ...order] = (
+  const style =
     typeof document === "undefined"
-      ? ""
-      : getComputedStyle(document.documentElement)
-          .getPropertyValue("--mc-geometry")
-          .trim()
+      ? null
+      : getComputedStyle(document.documentElement);
+  const [width, height] = (
+    style?.getPropertyValue("--mc-geometry").trim() || ""
   ).split(/\s+/);
+  const order = style?.getPropertyValue("--os-member-rows-slots").trim();
   return {
     width: Number(width) || 328,
     height: Number(height) || memberCardHeights.default,
-    order,
+    order: order ? order.split(/\s+/) : memberRows,
   };
 }
 export const memberRows = [

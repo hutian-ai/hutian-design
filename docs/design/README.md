@@ -27,9 +27,15 @@
 
 ## 17 成员画布与节点模板
 
-在本机 Penpot 的 [组织整页稿](http://127.0.0.1:9001/?screen=workspace&team-id=3be54080-6d73-81ac-8009-20289eb689da&project-id=533cc303-cbfc-8030-8009-20346ca5f682&file-id=533cc303-cbfc-8030-8009-2034940a94df&page-id=dc76b2f3-0666-327c-9506-77027f455a28&layout=layers) 试用节点库、资源、拆分、聚合、菜单和六种配置。17 张画板包含 167 个组件实例和 410 个交互热点，当前版本为「17 · 温砚成员卡 · 工作台对照稿」。打开[交互预览](http://127.0.0.1:9001/?screen=viewer&file-id=533cc303-cbfc-8030-8009-2034940a94df&page-id=dc76b2f3-0666-327c-9506-77027f455a28&section=interactions&index=0)，首页对照工作台的温砚成员卡，Soul、Runtime 和记忆库已拆分，知识库待连接。人物图片只在私有整页稿中使用。点卡头的「更多」可预览成员菜单。点头像或姓名预览详情，点聊天图标预览私聊。这两张目标画板只演示入口和返回路径。
+在本机 Penpot 的 [组织整页稿](http://127.0.0.1:9001/?screen=workspace&team-id=3be54080-6d73-81ac-8009-20289eb689da&project-id=533cc303-cbfc-8030-8009-20346ca5f682&file-id=533cc303-cbfc-8030-8009-2034940a94df&page-id=dc76b2f3-0666-327c-9506-77027f455a28&layout=layers) 试用节点库、资源、拆分、聚合、菜单和六种配置。17 张画板包含 167 个组件实例和 410 个交互热点，当前版本为「17 · 成员卡分组 · 可调列表」。打开[交互预览](http://127.0.0.1:9001/?screen=viewer&file-id=533cc303-cbfc-8030-8009-2034940a94df&page-id=dc76b2f3-0666-327c-9506-77027f455a28&section=interactions&index=0)，首页对照工作台的温砚成员卡，Soul、Runtime 和记忆库已拆分，知识库待连接。人物图片只在私有整页稿中使用。点卡头的「更多」可预览成员菜单。点头像或姓名预览详情，点聊天图标预览私聊。这两张目标画板只演示入口和返回路径。
 
-[共享库](http://127.0.0.1:9001/?screen=workspace&team-id=3be54080-6d73-81ac-8009-20289eb689da&project-id=533cc303-cbfc-8030-8009-20346ca5f682&file-id=533cc303-cbfc-8030-8009-20371991ef6a&page-id=a1ad4fb7-98d0-3447-998e-e82d958a04a8&layout=layers) 的「成员画布 17」包含成员与接口、独立节点、节点库、配置面板、模板条目和节点菜单。前端通过 `@hutian-ai/design/ui/member-canvas` 使用 `MemberCanvas`、`MemberCardHeader`、`NodePalette` 和 `PanelToggle`。成员卡以最后一个模块收尾，不设底部操作栏。单人、多人和折叠高度由 `memberCardHeights` 提供。模板只传递类型。连线检查和成员授权由工作台处理。
+[共享库](http://127.0.0.1:9001/?screen=workspace&team-id=3be54080-6d73-81ac-8009-20289eb689da&project-id=533cc303-cbfc-8030-8009-20346ca5f682&file-id=533cc303-cbfc-8030-8009-20371991ef6a&page-id=a1ad4fb7-98d0-3447-998e-e82d958a04a8&layout=layers) 的「成员画布 17」包含成员与接口、独立节点、节点库、配置面板、模板条目和节点菜单。前端通过 `@hutian-ai/design/ui/member-canvas` 使用 `MemberCanvas`、`MemberCardHeader`、`NodePalette` 和 `PanelToggle`。成员卡以最后一个模块收尾，不设底部操作栏。展开单人卡的尺寸由 `memberCardMetrics()` 读取，多人和折叠高度由 `memberCardHeights` 提供。模板只传递类型。连线检查和成员授权由工作台处理。
+
+### 第 17 页的同步范围
+
+- 在共享库「成员画布 17 / 成员与接口」修改主组件。在原有画框内上下交换六个 `Row /` 组、左右交换三个 `Action /` 组的位置，即可改变 Web 的对应顺序。整页稿首张画板用于核对。仅改实例不会推给所有成员。跨文件库更新在 Penpot 中仍须应用。
+- [成员卡配置](chat/member-card.json)由本地同步服务生成，包含卡片宽度、底色、边线颜色、圆角、封面高度、头像尺寸、行高、标签字号、位置、宽度和颜色、图标显隐与尺寸、端口颜色与尺寸、按钮大小与底色等。列表默认宽度读取「成员画布 17 / 节点库」的宽度，本机手动调过的宽度优先。请保留分组与图层 ID。新增功能、事件、头像、封面图片、运行数据和权限由代码与工作台负责。
+- 到[组件预览](http://127.0.0.1:3342/?preview=member)看通用样式，到[工作台](http://127.0.0.1:3340/members)验证真实操作。预览使用示例内容。核对范围为深色桌面下的单人展开卡和默认列表宽度，检查绑定的布局和样式、行底色取样。没有逐像素比对人物图片、文案或其他状态。
 
 ## 16 输入框引用与独立侧边聊天
 

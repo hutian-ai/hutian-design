@@ -57,12 +57,13 @@
                  {:y (offset g :y) :height (:height g)
                   :valid (and (group? g children) (not-any? :hidden [label port bg]))
                   :icon (not (:hidden glyph)) :tone (stroke port) :symbol (:width bg)
+                  :label-left (offset label :x) :label-width (:width label)
                   :ink (or (fill text) (fill label)) :font (some-> text :font-size str parse-double)
                   :socket (:width port)})))
      :actions (update-vals (:actions mc)
                 (fn [[group rect]]
                   (let [g (find-shape group) bg (find-shape rect)]
-                    {:x (offset g :x) :valid (group? g [rect])
+                    {:x (offset g :x) :y (offset g :y) :valid (group? g [rect])
                      :size (:width bg) :radius (:r1 bg) :fill (fill bg)
                      :opacity (get-in bg [:fills 0 :fill-opacity])})))}))
 (defn preview-data [f]

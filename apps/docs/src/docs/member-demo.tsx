@@ -92,7 +92,7 @@ export default function MemberDemo() {
                         className={"slot " + k + (active ? " wired" : "")}
                         data-kind={k}
                       >
-                        <span className="socket react-flow__handle absolute -translate-x-1/2" />
+                        <span className="socket react-flow__handle absolute left-0 -translate-x-1/2" />
                         <button
                           className="slotMain"
                           onClick={() => setNote(label)}

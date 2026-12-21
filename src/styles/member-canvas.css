@@ -57,6 +57,7 @@
     --identity: #b84878;
     --soul: #8051c2;
     --job: #aa5800;
+    --runtime: var(--accent);
     --memory: #0f838f;
     --knowledge: #386ecc;
   }
@@ -504,7 +505,7 @@
   }
   .nodeTools {
     position: absolute;
-    top: 9px;
+    top: 8px;
     right: 9px;
     gap: 4px;
   }
@@ -571,13 +572,18 @@
     background: color-mix(in srgb, var(--tone) 11%, transparent);
   }
   .slot .symbol {
-    display: var(--row-icon, inline-flex);
+    visibility: var(--row-icon, visible);
     width: var(--row-symbol, 26px);
     height: var(--row-symbol, 26px);
   }
+  .member:not(.compact) .slot .symbol {
+    margin-right: calc(
+      var(--row-label-left, 53px) - var(--row-symbol, 26px) - 27px
+    );
+  }
   .slot .key {
     font-weight: 500;
-    width: 63px;
+    width: var(--row-label-width, 63px);
     flex: none;
     font-size: var(--row-font, 12px);
   }

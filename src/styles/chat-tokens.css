@@ -11,6 +11,8 @@
   --os-nav-slots: inbox chat members knowledge memory schedules runtimes;
   --os-groups-slots: channel group direct;
   --os-tools-slots: search appearance;
+}
+:root {
   --os-member-rows-slots: identity soul job runtime memory knowledge;
   --os-member-actions-slots: chat menu collapse;
   --mc-geometry: 328 414 100 50 50 50 50 50 50 identity soul job runtime memory knowledge;
@@ -29,27 +31,33 @@
 }
 .member-canvas .slot.identity {
   --row-height: 50px; --row-symbol: 26px; --row-socket: 12px;
-  --row-icon: inline-flex; --row-font: 12px; --row-ink: #E6E7E9;
+  --row-label-left: 53px; --row-label-width: 63px;
+  --row-icon: visible; --row-font: 12px; --row-ink: #E6E7E9;
 }
 .member-canvas .slot.soul {
   --row-height: 50px; --row-symbol: 26px; --row-socket: 12px;
-  --row-icon: inline-flex; --row-font: 12px; --row-ink: #E6E7E9;
+  --row-label-left: 53px; --row-label-width: 63px;
+  --row-icon: visible; --row-font: 12px; --row-ink: #E6E7E9;
 }
 .member-canvas .slot.job {
   --row-height: 50px; --row-symbol: 26px; --row-socket: 12px;
-  --row-icon: inline-flex; --row-font: 12px; --row-ink: #E6E7E9;
+  --row-label-left: 53px; --row-label-width: 63px;
+  --row-icon: visible; --row-font: 12px; --row-ink: #E6E7E9;
 }
 .member-canvas .slot.runtime {
   --row-height: 50px; --row-symbol: 26px; --row-socket: 12px;
-  --row-icon: inline-flex; --row-font: 12px; --row-ink: #E6E7E9;
+  --row-label-left: 53px; --row-label-width: 63px;
+  --row-icon: visible; --row-font: 12px; --row-ink: #E6E7E9;
 }
 .member-canvas .slot.memory {
   --row-height: 50px; --row-symbol: 26px; --row-socket: 12px;
-  --row-icon: inline-flex; --row-font: 12px; --row-ink: #E6E7E9;
+  --row-label-left: 53px; --row-label-width: 63px;
+  --row-icon: visible; --row-font: 12px; --row-ink: #E6E7E9;
 }
 .member-canvas .slot.knowledge {
   --row-height: 50px; --row-symbol: 26px; --row-socket: 12px;
-  --row-icon: inline-flex; --row-font: 12px; --row-ink: #E6E7E9;
+  --row-label-left: 53px; --row-label-width: 63px;
+  --row-icon: visible; --row-font: 12px; --row-ink: #E6E7E9;
 }
 .member-canvas [data-mc-action="chat"] { --action-size: 26px; --action-radius: 5px; --action-fill: #11121499; }
 .member-canvas [data-mc-action="menu"] { --action-size: 26px; --action-radius: 5px; --action-fill: #11121499; }
