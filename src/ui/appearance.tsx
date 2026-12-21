@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "./dropdown-menu.js";
 
-const choices = [
+export const appearanceChoices = [
   { value: "light", label: "浅色", icon: Sun },
   { value: "dark", label: "深色", icon: Moon },
   { value: "system", label: "跟随系统", icon: Monitor },
@@ -77,7 +77,8 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
 export function AppearanceMenu() {
   const { theme, setTheme } = useTheme();
   const current =
-    choices.find((choice) => choice.value === theme) ?? choices[2]!;
+    appearanceChoices.find((choice) => choice.value === theme) ??
+    appearanceChoices[2]!;
   const label = `外观（${current.label}）`;
 
   return (
@@ -95,7 +96,7 @@ export function AppearanceMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" aria-label="外观">
         <DropdownMenuRadioGroup value={current.value} onValueChange={setTheme}>
-          {choices.map(({ value, label, icon: Icon }) => (
+          {appearanceChoices.map(({ value, label, icon: Icon }) => (
             <DropdownMenuRadioItem key={value} value={value}>
               <Icon aria-hidden="true" />
               {label}

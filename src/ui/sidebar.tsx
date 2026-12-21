@@ -41,6 +41,7 @@ type SidebarContextProps = {
   setOpenMobile: (open: boolean) => void;
   isMobile: boolean;
   setLayoutCompact: (compact: boolean) => void;
+  afterMobileClose: React.RefObject<(() => void) | null>;
   mobileTriggerRef: React.RefObject<HTMLButtonElement | null>;
   toggleSidebar: () => void;
 };
@@ -78,6 +79,7 @@ function SidebarProvider({
   const setLayoutCompact = React.useCallback((compact: boolean) => {
     setCompactOpen((current) => (compact ? (current ?? false) : null));
   }, []);
+  const afterMobileClose = React.useRef<(() => void) | null>(null);
   const mobileTriggerRef = React.useRef<HTMLButtonElement>(null);
   const wasMobileOpen = React.useRef(false);
 
@@ -113,6 +115,13 @@ function SidebarProvider({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
         (isMobile || openProp === undefined || setOpenProp) &&
+        !event.defaultPrevented &&
+        !(
+          event.target instanceof Element &&
+          event.target.closest(
+            'input, textarea, [contenteditable], [role="dialog"]',
+          )
+        ) &&
         event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
         (event.metaKey || event.ctrlKey)
       ) {
@@ -146,6 +155,7 @@ function SidebarProvider({
       setOpenMobile,
       setLayoutCompact,
       mobileTriggerRef,
+      afterMobileClose,
       toggleSidebar,
     }),
     [
@@ -197,7 +207,8 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+  const { isMobile, state, openMobile, setOpenMobile, afterMobileClose } =
+    useSidebar();
 
   if (collapsible === "none") {
     return (
@@ -219,6 +230,14 @@ function Sidebar({
       <Drawer open={openMobile} onOpenChange={setOpenMobile} direction={side}>
         <DrawerContent
           {...props}
+          onCloseAutoFocus={(e) => {
+            // Open the next modal only once Vaul has released the document.
+            const action = afterMobileClose.current;
+            if (!action) return;
+            e.preventDefault();
+            afterMobileClose.current = null;
+            action();
+          }}
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"

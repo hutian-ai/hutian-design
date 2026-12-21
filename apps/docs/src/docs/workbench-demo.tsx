@@ -30,7 +30,11 @@ import {
   WorkbenchToolbar,
   WorkbenchSurface,
 } from "../../../../src/ui/workbench-page";
-import { Workbench, WorkbenchPage } from "../../../../src/ui/workbench";
+import {
+  Workbench,
+  WorkbenchAccount,
+  WorkbenchPage,
+} from "../../../../src/ui/workbench";
 
 const sections = [
   {
@@ -147,6 +151,20 @@ export default function WorkbenchDemo() {
         >
           hd
         </strong>
+      }
+      footer={
+        <WorkbenchAccount
+          name="演示用户"
+          items={sections.map(({ title, icon }) => ({
+            value: title,
+            label: title,
+            icon,
+          }))}
+          onSelect={(title) => {
+            select(title);
+            setQuery("");
+          }}
+        />
       }
       navigationLabel="设计基础"
       navigation={

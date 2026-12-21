@@ -42,7 +42,7 @@
 /* Compact workspaces keep the same rail and top bar across routes. */
 .workbench-compact {
   --workspace-rail-width: var(--os-rail);
-  --workspace-nav-width: var(--os-rail);
+  --workspace-nav-width: 208px;
   --workspace-topbar-height: var(--os-header);
   --rail-button-size: 36px;
   & .workbench-header {
@@ -64,59 +64,129 @@
 }
 @media (min-width: 821px) {
   .workbench-compact {
-    & [data-slot="sidebar-menu-item"] {
-      margin: 0;
-      padding: 0;
-      border: 0;
+    /* Preview overlays the directory. Only pinning changes the page width. */
+    &[data-rail-pinned="false"] [data-slot="sidebar-gap"] {
+      width: var(--workspace-rail-width);
     }
-    & [data-slot="sidebar-group"] {
-      padding-inline: 0;
+    &[data-rail-pinned="false"]
+      [data-state="expanded"]
+      > [data-slot="sidebar-container"] {
+      box-shadow: 6px 0 18px rgb(0 0 0 / 16%);
     }
-    & [data-slot="sidebar-menu-button"] {
-      transition:
-        background 0.15s,
-        border-radius 0.15s;
+    & [data-slot="sidebar-container"] {
+      overflow: hidden;
+      transition-duration: 150ms;
+    }
+    & [data-slot="sidebar-inner"] {
+      position: relative;
+      min-width: 100%;
     }
     & [data-slot="sidebar-header"] {
-      justify-content: center;
-      padding: 0;
+      padding: 0 8px 0 6px;
       border: 0;
-    }
-    & [data-slot="sidebar-header"] a > strong,
-    & [data-slot="sidebar-group-label"],
-    & [data-slot="sidebar-footer"] {
-      display: none;
+      flex: none;
     }
     & [data-slot="sidebar-header"] img {
       width: 28px;
       height: 28px;
       border-radius: 50%;
     }
+    & [data-slot="sidebar-header"] strong {
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+    & [data-slot="sidebar-content"] {
+      overflow: hidden auto;
+      scrollbar-width: none;
+    }
+    & [data-slot="sidebar-footer"] {
+      padding: 8px 5px;
+      flex: none;
+    }
+    & [data-rail-lock] {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+      color: var(--muted-foreground);
+      border-radius: 6px;
+    }
+    & [data-rail-lock]:is(:focus-visible, :hover) {
+      background: var(--chat-selected);
+      color: var(--foreground);
+    }
+    & [data-rail-lock][aria-pressed="true"] {
+      color: var(--chat-label);
+    }
+    & [data-rail-lock][aria-pressed="true"] svg rect {
+      fill: currentColor;
+    }
+    & [data-slot="sidebar-group"] {
+      padding-inline: 6px;
+    }
+    & [data-slot="sidebar-group-label"] {
+      display: none;
+    }
     & [data-slot="sidebar-menu"] {
       gap: var(--os-nav-gap);
-      align-items: center;
     }
     & [data-slot="sidebar-menu-item"] {
-      width: var(--rail-button-size);
+      margin: 0;
+      padding: 0;
+      border: 0;
     }
     & [data-slot="sidebar-menu-button"] {
+      height: var(--rail-button-size);
+      padding-inline: 9px;
+      gap: 12px;
       background: transparent;
-      justify-content: center;
       border-radius: 5px;
       color: var(--foreground);
       position: relative;
+      transition: background 0.15s;
     }
-    & [data-slot="sidebar-menu-button"] > span:first-of-type {
-      display: none;
+    & [data-state="collapsed"] {
+      & [data-slot="sidebar-header"] a > strong,
+      & [data-slot="sidebar-menu-button"] > span:first-of-type {
+        display: none;
+      }
+      & [data-slot="sidebar-header"] {
+        padding-inline: 6px;
+      }
+      & [data-slot="sidebar-content"] {
+        margin-bottom: 42px;
+      }
+      & [data-rail-lock] {
+        position: absolute;
+        bottom: 7px;
+        left: 50%;
+        translate: -50% 0;
+      }
+      &:has([data-slot="sidebar-footer"]) [data-rail-lock] {
+        bottom: 66px;
+      }
+      & [data-slot="sidebar-menu-button"] {
+        justify-content: center;
+      }
     }
     & [data-slot="sidebar-menu-button"] > span:nth-of-type(2) {
+      margin-inline-start: auto;
+      padding: 1px 6px;
+      font-weight: 600;
+      background: #d33d4d;
+      color: white;
+      border-radius: 10px;
+    }
+    &
+      [data-state="collapsed"]
+      [data-slot="sidebar-menu-button"]
+      > span:nth-of-type(2) {
       position: absolute;
       right: 2px;
       top: 1px;
       font-size: 10px;
-      background: #d33d4d;
-      color: white;
-      border-radius: 10px;
       padding: 0 3px;
     }
     & [data-slot="sidebar-menu-button"] svg {

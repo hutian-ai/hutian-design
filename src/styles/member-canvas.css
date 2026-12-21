@@ -176,8 +176,7 @@
   .popTitle,
   .popActions,
   .body,
-  .sub,
-  .shelfFoot {
+  .sub {
     display: flex;
     align-items: center;
   }
@@ -308,14 +307,6 @@
   }
   .directory-row .ib:hover {
     color: var(--accent);
-  }
-  .shelfFoot {
-    gap: 7px;
-    color: var(--faint);
-    font-size: 11px;
-    border-top: 1px solid var(--line);
-    padding: 13px 6px;
-    flex: none;
   }
   .kinds {
     display: flex;
