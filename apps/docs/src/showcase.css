@@ -662,3 +662,8 @@ body {
   font-size: 13px;
   line-height: 1.6;
 }
+
+main.chat-surface > .chat-preview {
+  min-height: 0;
+  flex: 1;
+}

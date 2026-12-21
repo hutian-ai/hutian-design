@@ -8,6 +8,22 @@
 
 `SelectionList` 在主输入框和侧聊使用同一个紧凑标签。单条显示一行原文，多条显示数量。悬停预览，点击固定，Esc 收起。展开后可以逐条编辑注释或移除，也可全部移除。移除后 6 秒内可撤销。刷新同一标签页可恢复未发引用。发送时先解析点名，再拼接引用和评论。应用确认消息保存后调用 `confirm()`，只清理这次提交的引用。选区、文字定位与编号适配自 [ZCode](../THIRD_PARTY_NOTICES.md#zcode-conversation-selections)。
 
+## 连续对话 · Penpot 第 07 页，版本 08
+
+`ChatMessageRoot` 标明消息角色。本人消息用 `UserMessageContent` 包裹引用、附件和正文，按内容宽度靠右，最多占阅读区的 80%，窄屏为 90%。重试、核对与讨论入口独立保留。成员消息用 `AssistantMessageBody`，头像和姓名之后直接排版正文、过程和文件。审批与文件有各自的操作区域。普通回复省去通栏背景、连线与完成标签。
+
+`ChatMessageActions` 复用 assistant-ui 的复制与反馈。时间和操作放在正文下方。最后一条成员回复的操作可直接使用。桌面端其余操作在悬停或聚焦时出现，触屏常显。引用目标由应用记录，输入框的 `ChatReplyPreview` 允许取消。输入法和点名菜单优先处理按键，Esc 先取消引用。引用和文件访问的权限由应用校验。
+
+文档站地址加 `?preview=chat` 可单独打开聊天演示，切换完成、运行、审批、提问、失败、停止等状态。示例只保留在当前页面。
+
+## Chat UI 03
+
+外层添加 `chat-surface` 启用新版消息流和输入框。hutianOS 各页面共用 `Workbench compactRail`。导航、会话分组、顶栏操作和成员资料的排列见[工作台布局](design/README.md)。头像用 `ChatFace`，未提供图片时取名称首字。消息通过 `AssistantMessageBody` 的 `portrait` 和 `showTime` 显示身份和时间。
+
+`ChatSendButton` 支持 `showLabel`。私聊输入内容后由应用区分排下一轮与补充当前。群聊在具体运行上提供 `ChatExecution.onSteer`，应用按运行标识提交，同一次重试复用操作标识。审批结果仍由执行端确认。
+
+[可编辑的 Penpot 组件稿](design/chat/components.penpot)与组件站的 Chat UI 示例可对照查看。站内审批、发送和停止使用示例数据。
+
 ## 右侧面板
 
 `OutputWorkspaceProvider` 在当前会话范围内管理资料、成员列表、摘要、文件、侧聊和讨论标签。摘要使用 `files`、`members` 和 `sources`，由应用传入已经授权的内容。可选 `imagePreview` 用于预览已授权的图片。切换会话或讨论时更换 Provider 的 key，避免跨会话带入资料。应用控制分享权限、响应式分栏和资料入口。新标签页显示搜索框和可用工具。输入时搜索本次对话中已加载的成果和附件，明确网址和本地端口可在浏览器新标签页打开。域名与文件名有歧义时，优先使用匹配文件。

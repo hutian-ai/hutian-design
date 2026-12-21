@@ -1,22 +1,30 @@
 "use client";
 import { useAui, useAuiState } from "@assistant-ui/react";
-import { ArrowUp, Square } from "lucide-react";
+import { ArrowUp, LoaderCircle, Settings2, Square } from "lucide-react";
 import { Button } from "../ui/button.js";
 
 export function ChatSendButton({
   busy,
+  submitting,
+  onConfigure,
   stopping,
   stop,
   label,
   attachments,
   selections = false,
+  showLabel = false,
+  queued = false,
 }: {
   busy: boolean;
+  submitting?: boolean;
+  onConfigure?: (() => void) | undefined;
   stopping: boolean;
   stop?: () => Promise<void>;
   label: string;
   attachments: boolean;
   selections?: boolean;
+  showLabel?: boolean;
+  queued?: boolean;
 }) {
   const aui = useAui();
   const empty = useAuiState((s) => s.composer.isEmpty);
@@ -24,16 +32,52 @@ export function ChatSendButton({
     (s) => s.composer.canSend && !s.thread.isDisabled,
   );
   const isStop = Boolean(stop && empty && !attachments && !selections);
+  if (submitting) {
+    return (
+      <span
+        role="status"
+        className="inline-flex h-8 shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
+      >
+        <LoaderCircle aria-hidden className="size-4 motion-safe:animate-spin" />
+        正在发送…
+      </span>
+    );
+  }
+  if (onConfigure && !isStop) {
+    return (
+      <Button
+        type="button"
+        size="sm"
+        variant="secondary"
+        className="shrink-0 text-primary"
+        onClick={onConfigure}
+        disabled={busy}
+      >
+        <Settings2 aria-hidden />
+        配置运行环境
+      </Button>
+    );
+  }
   return (
     <Button
       type="button"
-      size="icon-sm"
+      data-slot="chat-send"
+      data-action={isStop ? "stop" : queued ? "enqueue" : "send"}
+      size={
+        showLabel && (!empty || attachments || selections || isStop)
+          ? "sm"
+          : "icon-sm"
+      }
       aria-label={isStop ? (stopping ? "正在停止" : "停止当前工作") : label}
       title={isStop ? "停止当前工作" : label}
       disabled={
         isStop ? stopping : busy || (!canSend && !attachments && !selections)
       }
-      className="size-8 shrink-0 light:rounded-full light:disabled:bg-secondary light:disabled:text-faint light:disabled:opacity-100"
+      className={
+        showLabel
+          ? "shrink-0"
+          : "size-8 shrink-0 light:rounded-full light:disabled:bg-secondary light:disabled:text-faint light:disabled:opacity-100"
+      }
       onClick={() => {
         if (isStop) {
           void stop?.();
@@ -48,6 +92,9 @@ export function ChatSendButton({
         <Square className="size-3 fill-current" />
       ) : (
         <ArrowUp className="size-4 light:size-5" />
+      )}
+      {showLabel && (isStop || !empty || attachments || selections) && (
+        <span>{isStop ? (stopping ? "正在停止" : "停止") : label}</span>
       )}
     </Button>
   );

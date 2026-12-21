@@ -296,6 +296,7 @@ function PreviewComposerActions({ selections }: { selections: boolean }) {
       <ComposerAddAttachment />
       <ChatSendButton
         selections={selections}
+        showLabel
         busy={false}
         stopping={false}
         attachments={attachments}
