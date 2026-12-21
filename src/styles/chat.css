@@ -1,0 +1,32 @@
+[data-slot="chat-face"] {
+  display: inline-grid;
+  max-width: 100%;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  color: var(--button-primary-foreground);
+  background: var(--chat-action, var(--primary));
+  aspect-ratio: 1;
+  font-weight: 600;
+  line-height: 1;
+  vertical-align: middle;
+}
+[data-slot="chat-face"] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Keep ordinary clicks on links, but let a drag start on a link label. */
+[data-slot="aui_message-group"] {
+  position: relative;
+}
+[data-conversation-selectable] a {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-user-drag: none;
+}
+[data-conversation-selection-tooltip] button {
+  cursor: pointer;
+}

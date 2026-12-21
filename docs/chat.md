@@ -1,5 +1,23 @@
 # Chat UI
 
+## 选段与注释
+
+从 `@hutian-ai/design/chat/selection` 引入 `ChatSelectionTools`、`SelectionList`、`useChatSelections`。每个输入区使用独立的 `{ room, thread }`。消息通过 `metadata.custom.sourceEventId` 提供稳定标识，用 `data-conversation-selectable` 标注正文区域。控制按钮和引用预览放在正文区域之外。
+
+`onAskInSideChat` 交由消费应用打开独立的侧边聊天。省略此回调时只显示添加到对话和添加注释。跨会话带入时可以在选段上设置 `sourceLabel`，只用于预览。整条消息的讨论入口由消息操作单独处理。
+
+`SelectionList` 在主输入框和侧聊使用同一个紧凑标签。单条显示一行原文，多条显示数量。悬停预览，点击固定，Esc 收起。展开后可以逐条编辑注释或移除，也可全部移除。移除后 6 秒内可撤销。刷新同一标签页可恢复未发引用。发送时先解析点名，再拼接引用和评论。应用确认消息保存后调用 `confirm()`，只清理这次提交的引用。选区、文字定位与编号适配自 [ZCode](../THIRD_PARTY_NOTICES.md#zcode-conversation-selections)。
+
+## 右侧面板
+
+`OutputWorkspaceProvider` 在当前会话范围内管理资料、成员列表、摘要、文件、侧聊和讨论标签。摘要使用 `files`、`members` 和 `sources`，由应用传入已经授权的内容。可选 `imagePreview` 用于预览已授权的图片。切换会话或讨论时更换 Provider 的 key，避免跨会话带入资料。应用控制分享权限、响应式分栏和资料入口。新标签页显示搜索框和可用工具。输入时搜索本次对话中已加载的成果和附件，明确网址和本地端口可在浏览器新标签页打开。域名与文件名有歧义时，优先使用匹配文件。
+
+`OutputPreviewPanel` 通过 `toolbar` 插槽把标签栏放进桌面顶栏，窄屏保留在面板内。通过 `tools` 接收成员、可访问的侧聊和文件引用操作。标签按种类与资源标识复用。关闭当前标签时优先选右邻，末项关闭后收起面板。重新展开空面板时才创建新标签页。收起面板保留原标签。侧聊创建完成时仅更新对应的等待标签。桌面头像可用 `MemberHoverCard` 预览，按下后立即收起。
+
+标签总览按标题、文件名和类型过滤已打开与最近关闭的标签。最近关闭最多 8 项，排除新标签页及侧聊。摘要保留可访问的侧聊。允许水平拖动、Alt 加左右键排序、中键关闭、右键关闭当前或其他标签。桌面标签从 156px 等宽收缩到 60px 后横向滚动。
+
+`OutputWorkspaceMemory` 放在工作台外壳内。应用按工作区、用户、通信连接、房间和讨论传入 `scope`，通过 `WorkspaceStorage` 保存打开的标签、顺序、选中项、侧栏视图、各标签的阅读位置与文本字号。恢复时用当前文件列表重新绑定读取函数，通过 `resolveTitle` 核对其他资源。应用可通过 `recovery` 提供等待核对的文件和讨论标识及加载、重试内容。组件保留对应标签，授权数据返回后在原位置恢复。只有当前可用文件列表可以提供预览和下载入口。最近关闭项只留在内存中，内存最多记录 32 个会话范围。全视图借助 `FloatingControls` 移动已有主对话并保留唯一输入实例。见 [ZCode 改编说明](../THIRD_PARTY_NOTICES.md#zcode-side-pane)。
+
 ## 责任与入口
 
 - `src/assistant-ui/thread.aui.tsx`：消息流、组件 slots、输入框、发送/停止入口、底部锚点与滚动跟随。

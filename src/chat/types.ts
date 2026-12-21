@@ -30,6 +30,7 @@ export type ExecutionOutput = {
   name: string;
   href: string;
   loadPreview?: () => Promise<string>;
+  imagePreview?: string;
 };
 export type ExecutionView = {
   state: string;

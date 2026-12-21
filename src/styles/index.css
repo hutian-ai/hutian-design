@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 @import "tw-shimmer";
 @import "./workbench.css";
+@import "./chat.css";
+@import "./output-workspace.css";
 
 /* Include library utilities even when consumed from node_modules. */
 @source "../ui";

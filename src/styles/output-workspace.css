@@ -1,0 +1,235 @@
+/* Adapted from ZCode 82a618d, SidePaneTabTrigger and NewTabLauncher (Apache-2.0). */
+.workspace-tab-bar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-width: 0;
+  gap: 4px;
+  padding: 0 8px;
+  height: var(--workspace-topbar-height, 52px);
+  border-bottom: 1px solid var(--border);
+  background: var(--chat-rail, var(--background));
+}
+.workspace-tab-bar > button {
+  flex: none;
+  border-radius: 8px;
+}
+.workspace-tab-bar > button:not([data-expanded]) {
+  width: 28px;
+  height: 28px;
+}
+.workspace-tab-bar .workspace-tabs {
+  flex: 0 1 auto;
+  min-width: 0;
+  width: max-content;
+  padding: 0;
+  gap: 4px;
+  justify-content: flex-start;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.workspace-tab,
+.workspace-tab-bar .workspace-main-tab {
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: 156px;
+  flex: 1 1 156px;
+  min-width: 60px;
+  max-width: 156px;
+  height: 28px;
+  border-radius: 8px;
+}
+.workspace-tab-bar .workspace-main-tab {
+  flex: 0 0 auto;
+  width: auto;
+  padding-inline: 12px;
+  font-size: 13px;
+}
+.workspace-tab-bar .workspace-main-tab::after {
+  display: none;
+}
+.workspace-tab:hover,
+.workspace-tab-bar .workspace-main-tab:hover {
+  background: var(--accent);
+}
+.workspace-tab[data-selected],
+.workspace-tab-bar .workspace-main-tab[data-state="active"] {
+  background: var(--chat-selected, var(--secondary));
+  box-shadow: 0 1px 2px -1px #0001;
+}
+.workspace-tab[data-dragging] {
+  cursor: grabbing;
+  z-index: 1;
+  background: var(--chat-selected, var(--secondary));
+  box-shadow: 0 2px 8px #0002;
+}
+.workspace-tab [role="tab"] {
+  cursor: inherit;
+  user-select: none;
+  min-width: 0;
+  flex: auto;
+  justify-content: flex-start;
+  font-size: 13px;
+  padding: 0 7px;
+  border: 0;
+  color: var(--muted-foreground);
+  background: transparent;
+  box-shadow: none;
+}
+.workspace-tab[data-selected] [role="tab"] {
+  color: var(--heading, var(--foreground));
+  background: transparent;
+}
+.workspace-tab [role="tab"]::after {
+  display: none;
+}
+.workspace-tab-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  mask-image: linear-gradient(
+    to right,
+    black calc(100% - 9px),
+    transparent 100%
+  );
+  flex: 1;
+}
+.workspace-tab-label > * {
+  flex: none;
+}
+.workspace-tab:is([data-selected], :focus-within) .workspace-tab-label {
+  mask-image: linear-gradient(
+    to right,
+    black calc(100% - 29px),
+    transparent calc(100% - 16px)
+  );
+}
+.workspace-tab .workspace-tab-close {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  color: var(--muted-foreground);
+}
+.workspace-tab .workspace-tab-close svg {
+  width: 14px;
+}
+.workspace-tab:not([data-selected], :focus-within) .workspace-tab-close {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .workspace-tab:not([data-selected], :focus-within):hover
+    .workspace-tab-close {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .workspace-tab:hover .workspace-tab-label {
+    mask-image: linear-gradient(
+      to right,
+      black calc(100% - 29px),
+      transparent calc(100% - 16px)
+    );
+  }
+}
+.workspace-launcher {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  padding: 28px;
+  container-type: inline-size;
+}
+.workspace-file-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--chat-panel, var(--secondary));
+  border: 1px solid var(--border);
+}
+.workspace-file-search:focus-within {
+  border-color: var(--ring);
+}
+.workspace-launch-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px 32px;
+}
+.workspace-launch-grid > button {
+  min-width: 0;
+  justify-content: flex-start;
+  height: 68px;
+  gap: 12px;
+  border-radius: 12px;
+  padding: 8px;
+}
+.workspace-launch-grid > button:hover {
+  background: var(--chat-panel, var(--accent));
+}
+.workspace-tool-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--chat-panel, var(--secondary));
+}
+.workspace-launch-grid > button svg {
+  width: 24px;
+  height: 24px;
+  color: var(--muted-foreground);
+}
+@container (max-width:320px) {
+  .workspace-launch-grid > button {
+    gap: 8px;
+    height: auto;
+    min-height: 64px;
+  }
+  .workspace-tool-icon {
+    width: 38px;
+    height: 38px;
+  }
+  .workspace-launch-grid > button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .workspace-launch-grid [title] {
+    white-space: normal;
+  }
+}
+@container (min-width:36rem) {
+  .workspace-launch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 820px) {
+  .workspace-tab-bar > button:not([data-expanded]) {
+    width: 40px;
+    height: 40px;
+  }
+  .workspace-tab-bar .workspace-tabs {
+    height: 44px;
+  }
+  .workspace-tab {
+    height: 40px;
+    min-width: 84px;
+  }
+  .workspace-tab .workspace-tab-close {
+    width: 26px;
+    height: 36px;
+  }
+  .workspace-launcher {
+    padding: 20px;
+  }
+}

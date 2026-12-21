@@ -13,3 +13,11 @@ Hutian Design is distributed under the [MIT License](LICENSE). Third-party code 
 | [FullCalendar](https://github.com/fullcalendar/fullcalendar) | Forma calendar view composition and React integration | [MIT © 2026 Adam Shaw](notices/fullcalendar-LICENSE.txt) |
 
 Fixed source revisions and changes for Beautiful UI and Dice UI remain documented beside the adapted source. Other npm dependencies retain the licenses included in their distributions; see the package manifest and lockfile for the exact versions used.
+
+## ZCode conversation selections
+
+The files in `src/chat/selection/` adapt [zai-org/ZCode](https://github.com/zai-org/ZCode/tree/82a618d43999f50b22115cfba5d602ec2c6b9e8b/packages/ui/src) at 82a618d43999f50b22115cfba5d602ec2c6b9e8b under [Apache License 2.0](notices/ZCode-LICENSE.txt). See [upstream notice](notices/ZCode-NOTICE.md). Sources come from selection-comment, hooks/useTextSelection, lib/conversationSelection*, v4/ConversationSelectionTooltip, v4/SelectionActionMenu and i18n/locales/zh-CN. Changes include Matrix event anchors, separate quote and annotation commands, room and discussion scopes, shared controls, tokens and local messages. The original license continues to apply to these portions.
+
+## ZCode side pane
+
+The tab state transitions, overview, launcher and tab styles in `src/chat/workspace/`, `src/chat/output-workspace.tsx` and `src/styles/output-workspace.css` adapt [ZCode's UI](https://github.com/zai-org/ZCode/tree/82a618d43999f50b22115cfba5d602ec2c6b9e8b/packages/ui/src) at 82a618d under [Apache License 2.0](notices/ZCode-LICENSE.txt). See [upstream notice](notices/ZCode-NOTICE.md). Sources include app-shell/sidePaneTabSearch, SidePaneTabTrigger, SidePaneTabOverview, new-tab-launcher, plugin-ui/components/PluginUiLauncherItems, side-pane-full-view/model and ConversationHost, hooks/useAppPanels and lib/workspaceSidePane. Hutian uses room-scoped references, authorized files, browser navigation and persistent Matrix conversations.

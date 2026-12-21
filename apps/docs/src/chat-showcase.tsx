@@ -2,8 +2,9 @@ import {
   createContext,
   useContext,
   useMemo,
+  useRef,
+  useId,
   useState,
-  type ReactNode,
 } from "react";
 import {
   AssistantRuntimeProvider,
@@ -17,12 +18,20 @@ import { Thread } from "../../../src/assistant-ui/thread.aui";
 import {
   AssistantMessageBody,
   ChatMessageRoot,
-  UserMessageBubble,
+  ChatFace,
+  ChatMessageActions,
+  ChatReplyPreview,
+  UserMessageContent,
 } from "../../../src/chat/message";
 import {
   ComposerAddAttachment,
   UserMessageAttachments,
 } from "../../../src/assistant-ui/elements/attachment.aui";
+import {
+  ChatSelectionTools,
+  SelectionList,
+  useChatSelections,
+} from "../../../src/chat/selection";
 import { ChatSendButton } from "../../../src/chat/send-button";
 import {
   MarkdownText,
@@ -34,7 +43,6 @@ import type {
   ExecutionView,
 } from "../../../src/chat/types";
 import { Button } from "../../../src/ui/button";
-import { Badge } from "../../../src/ui/badge";
 import {
   Select,
   SelectTrigger,
@@ -65,15 +73,13 @@ const labels: Record<Scene, string> = {
 const SceneContext = createContext<{
   scene: Scene;
   setScene: (s: Scene) => void;
-}>({ scene: "completed", setScene: () => {} });
+  reply: (name: string, text: string) => void;
+}>({ scene: "completed", setScene: () => {}, reply: () => {} });
 const answer =
-  '基础 UI 和聊天 UI 已拆分。\n\n- 消息、输入框与工具过程使用同一套组件。\n- 业务数据和权限由调用方提供。\n\n```tsx\nimport { Button } from "@hutian-ai/design/ui/button";\n```'.replaceAll(
-    '\"',
-    '"',
-  );
+  '基础 UI 和聊天 UI 已拆分。\n\n- 消息、输入框与工具过程使用同一套组件。\n- 业务数据和权限由调用方提供。\n\n```tsx\nimport { Button } from "@hutian-ai/design/ui/button";\n```';
 
 function AssistantPreview() {
-  const { scene, setScene } = useContext(SceneContext);
+  const { scene, setScene, reply } = useContext(SceneContext);
   const running = ["waiting", "running", "approval", "question"].includes(
     scene,
   );
@@ -222,30 +228,74 @@ function AssistantPreview() {
           error: "这是成果未确认的演示状态，没有连接执行端。",
         })}
         renderBody={(content) => (
-          <AssistantMessageBody name="演示助手">{content}</AssistantMessageBody>
+          <AssistantMessageBody
+            name="演示助手"
+            actions={
+              scene === "completed" && (
+                <ChatMessageActions onReply={() => reply("演示助手", answer)} />
+              )
+            }
+            showTime={scene === "completed"}
+            portrait={<ChatFace name="演" />}
+          >
+            {content}
+          </AssistantMessageBody>
         )}
       >
-        {body && <ActivityMarkdown text={body} />}
+        {body && (
+          <div data-conversation-selectable="">
+            <ActivityMarkdown text={body} />
+          </div>
+        )}
       </ChatExecution>
     </ChatMessageRoot>
   );
 }
 function UserPreview() {
+  const { reply } = useContext(SceneContext);
+  const text = useAuiState((s) =>
+    s.message.content
+      .filter((c) => c.type === "text")
+      .map((c) => c.text)
+      .join(" "),
+  );
+  const excerpts = useAuiState(
+    (s) => s.message.metadata.custom.excerpts as string[] | undefined,
+  );
+  const quoted = useAuiState(
+    (s) => s.message.metadata.custom.quote as string | undefined,
+  );
   return (
     <ChatMessageRoot role="user">
-      <UserMessageBubble>
-        <MessagePrimitive.Parts components={{ Text: MarkdownText }} />
-      </UserMessageBubble>
-      <UserMessageAttachments />
+      <UserMessageContent onReply={() => reply("我", text)}>
+        {excerpts?.map((text, i) => (
+          <div
+            key={i}
+            className="border-l-2 border-ring px-2 text-sm whitespace-pre-wrap"
+          >
+            {text}
+          </div>
+        ))}
+        {quoted && (
+          <div className="truncate border-l-2 border-ring px-2 text-xs text-muted-foreground">
+            {quoted}
+          </div>
+        )}
+        <div data-conversation-selectable="">
+          <MessagePrimitive.Parts components={{ Text: MarkdownText }} />
+        </div>
+        <UserMessageAttachments />
+      </UserMessageContent>
     </ChatMessageRoot>
   );
 }
-function PreviewComposerActions() {
+function PreviewComposerActions({ selections }: { selections: boolean }) {
   const attachments = useAuiState((s) => s.composer.attachments.length > 0);
   return (
     <div className="flex items-center justify-between">
       <ComposerAddAttachment />
       <ChatSendButton
+        selections={selections}
         busy={false}
         stopping={false}
         attachments={attachments}
@@ -257,7 +307,23 @@ function PreviewComposerActions() {
 export function ChatShowcase({
   initialScene = "completed",
 }: { initialScene?: Scene } = {}) {
+  const root = useRef<HTMLDivElement>(null);
+  const scope = { room: "design-preview-" + useId() };
+  const selections = useChatSelections(scope);
+  const focus = () =>
+    root.current
+      ?.querySelector<HTMLElement>('[aria-label="消息输入框"]')
+      ?.focus();
   const [scene, setScene] = useState<Scene>(initialScene);
+  const [quote, setQuote] = useState<{ name: string; text: string } | null>(
+    null,
+  );
+  const reply = (name: string, text: string) => {
+    setQuote({ name, text });
+    document
+      .querySelector<HTMLElement>('.chat-preview [aria-label="消息输入框"]')
+      ?.focus();
+  };
   const [messages, setMessages] = useState<ThreadMessageLike[]>([
     {
       id: "demo-user",
@@ -267,24 +333,47 @@ export function ChatShowcase({
     {
       id: "demo-assistant",
       role: "assistant",
-      content: [{ type: "text", text: "展示回复" }],
+      content: [{ type: "text", text: answer }],
     },
   ]);
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
     messages,
-    convertMessage: (message) => message,
+    convertMessage: (message) => ({
+      ...message,
+      metadata: {
+        ...message.metadata,
+        custom: {
+          ...message.metadata?.custom,
+          sourceEventId: message.id,
+          name: message.role === "user" ? "我" : "演示助手",
+        },
+      },
+    }),
     isRunning: false,
     onNew: async (message) => {
       setMessages((previous) => [
         ...previous,
-        { ...message, id: crypto.randomUUID() },
+        {
+          ...message,
+          id: crypto.randomUUID(),
+          metadata: {
+            custom: {
+              quote: quote ? quote.name + " · " + quote.text : "",
+              excerpts: selections.references.map((r) =>
+                [r.text, r.comment].filter(Boolean).join("\n"),
+              ),
+            },
+          },
+        },
         {
           id: crypto.randomUUID(),
           role: "assistant",
-          content: [{ type: "text", text: "展示回复" }],
+          content: [{ type: "text", text: answer }],
         },
       ]);
+      selections.confirm();
       setScene("completed");
+      setQuote(null);
     },
     adapters: {
       attachments: {
@@ -317,12 +406,12 @@ export function ChatShowcase({
     [],
   );
   return (
-    <SceneContext.Provider value={{ scene, setScene }}>
+    <SceneContext.Provider value={{ scene, setScene, reply }}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
         <div>
           <h2 className="text-sm font-semibold">聊天工作面</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            可输入、附加文件、展开过程与审批；所有内容仅用于本页演示。
+            划选消息原文可引用或添加注释。发送、附件与审批仅用于本页演示。
           </p>
         </div>
         <Select
@@ -340,18 +429,46 @@ export function ChatShowcase({
             ))}
           </SelectContent>
         </Select>
-        <Button variant="outline" size="sm" onClick={() => setMessages([])}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setMessages([]);
+            setQuote(null);
+          }}
+        >
           空会话
         </Button>
       </div>
-      <div className="h-[min(760px,76dvh)] min-h-[500px]">
+      <div
+        ref={root}
+        className="chat-preview chat-surface h-[min(760px,76dvh)] min-h-[500px]"
+        style={{ background: "var(--chat-grid), var(--background)" }}
+      >
         <AssistantRuntimeProvider runtime={runtime}>
+          <ChatSelectionTools scope={scope} rootRef={root} focus={focus} />
           <Thread
             autoFocus={false}
             components={components}
             composer={{
               placeholder: "输入消息，体验同一套聊天组件…",
-              actions: <PreviewComposerActions />,
+              header: (
+                <>
+                  <SelectionList scope={scope} items={selections.references} />
+                  {quote && (
+                    <ChatReplyPreview
+                      {...quote}
+                      onCancel={() => setQuote(null)}
+                    />
+                  )}
+                </>
+              ),
+              onStopShortcut: quote ? () => setQuote(null) : undefined,
+              actions: (
+                <PreviewComposerActions
+                  selections={!!selections.references.length}
+                />
+              ),
             }}
           />
         </AssistantRuntimeProvider>

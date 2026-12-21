@@ -118,6 +118,8 @@ export type ThreadComposerConfiguration = {
   afterInput?: ReactNode;
   actions?: ReactNode;
   onStopShortcut?: () => void;
+  /** Replace plain Enter when the primary composer action is not send. */
+  onSendShortcut?: (() => void) | undefined;
   trigger?: ReactNode;
   placeholder?: string;
   formatter?: Unstable_DirectiveFormatter;
@@ -396,6 +398,7 @@ const Composer: FC<{
               directiveChip={configuration?.directiveChip}
               hasTrigger={Boolean(configuration?.trigger)}
               onStopShortcut={configuration?.onStopShortcut}
+              onSendShortcut={configuration?.onSendShortcut}
               autoFocus={autoFocus}
             />
             {configuration?.afterInput}
@@ -415,6 +418,7 @@ const ComposerLexicalInput: FC<{
   hasTrigger: boolean;
   placeholder: string;
   onStopShortcut?: () => void;
+  onSendShortcut?: (() => void) | undefined;
 }> = ({
   autoFocus,
   directiveChip,
@@ -422,6 +426,7 @@ const ComposerLexicalInput: FC<{
   hasTrigger,
   placeholder,
   onStopShortcut,
+  onSendShortcut,
 }) => {
   const aui = useAui();
   const editorRef = useRef<HTMLDivElement>(null);
@@ -473,14 +478,19 @@ const ComposerLexicalInput: FC<{
           return;
         }
         if (
-          !aui.thread.getState().isRunning ||
           event.key !== "Enter" ||
           event.shiftKey ||
-          event.altKey
+          event.altKey ||
+          (!onSendShortcut && !aui.thread.getState().isRunning)
         )
           return;
         event.preventDefault();
         event.stopPropagation();
+        if (onSendShortcut) {
+          if (!event.repeat && !aui.thread.getState().isDisabled)
+            onSendShortcut();
+          return;
+        }
         if (
           !aui.thread.getState().isDisabled &&
           aui.composer.getState().canSend
