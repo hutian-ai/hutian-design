@@ -112,6 +112,7 @@ function SidebarProvider({
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
+        (isMobile || openProp === undefined || setOpenProp) &&
         event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
         (event.metaKey || event.ctrlKey)
       ) {
@@ -122,7 +123,7 @@ function SidebarProvider({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [toggleSidebar]);
+  }, [isMobile, openProp, setOpenProp, toggleSidebar]);
 
   React.useEffect(() => {
     if (wasMobileOpen.current && !openMobile) {
@@ -229,9 +230,9 @@ function Sidebar({
           }
         >
           <DrawerHeader className="sr-only">
-            <DrawerTitle>世界导航</DrawerTitle>
+            <DrawerTitle>工作台导航</DrawerTitle>
             <DrawerDescription>
-              在移动设备上显示当前世界的主要入口。
+              在移动设备上显示工作台的主要入口。
             </DrawerDescription>
           </DrawerHeader>
           <DrawerClose asChild>
@@ -240,7 +241,7 @@ function Sidebar({
               variant="ghost"
               size="icon-sm"
               className="absolute top-2 right-2 z-10"
-              aria-label="关闭世界导航"
+              aria-label="关闭工作台导航"
             >
               <XIcon aria-hidden="true" />
             </Button>
@@ -309,8 +310,8 @@ function SidebarTrigger({
   const expanded = isMobile ? openMobile : state === "expanded";
   const label = isMobile
     ? expanded
-      ? "关闭世界导航"
-      : "打开世界导航"
+      ? "关闭工作台导航"
+      : "打开工作台导航"
     : expanded
       ? "收起侧栏"
       : "展开侧栏";
@@ -346,10 +347,10 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
     <button
       data-sidebar="rail"
       data-slot="sidebar-rail"
-      aria-label="打开或关闭世界导航"
+      aria-label="打开或关闭工作台导航"
       tabIndex={-1}
       onClick={toggleSidebar}
-      title="打开或关闭世界导航"
+      title="打开或关闭工作台导航"
       className={cn(
         "absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
@@ -534,7 +535,7 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
+  "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-[var(--rail-button-size,2rem)]! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
   {
     variants: {
       variant: {

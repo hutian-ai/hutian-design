@@ -4,9 +4,9 @@ export default {
   ...ui(
     "workbench",
     "Workbench 工作台",
-    "整页工作台的主导航、顶栏与阅读列。预览中的三个栏目可切换，右上角可切换外观。",
+    "工作台的主导航、顶栏、搜索与列表。切换布局、颜色和排版可查看当前规范，输入关键词可筛选，右上角可切换外观。",
     "Workbench, WorkbenchPage",
-    '<Workbench brand="hutian" navigationLabel="主导航" navigation={<a href="/">首页</a>} location={<nav aria-label="当前位置">工作台</nav>}>\n  <WorkbenchPage><h1>工作台</h1></WorkbenchPage>\n</Workbench>',
+    '<Workbench compactRail brand="hd" navigationLabel="主导航" navigation={<a href="/">首页</a>} location={<nav aria-label="当前位置">工作台</nav>}>\n  <WorkbenchPage><h1>工作台</h1></WorkbenchPage>\n</Workbench>',
     [
       prop(
         "brand / navigation / footer",
@@ -14,6 +14,12 @@ export default {
         "侧栏的品牌、可滚动导航与可选底部内容。",
       ),
       prop("location / actions", "ReactNode", "顶栏位置和可选的全局操作。"),
+      prop(
+        "compactRail",
+        "boolean",
+        "启用 hutianOS 主题和固定图标栏。尺寸来自 Penpot 共享库的 04 页。",
+        "false",
+      ),
       prop("defaultOpen", "boolean", "载入工作台时的侧栏状态。", "true"),
       prop(
         "persistPreference",
@@ -23,8 +29,11 @@ export default {
       ),
     ],
     [
-      "桌面展开时在品牌右侧收起，收起时在图标列顶端展开。图标可直接导航，悬停或键盘聚焦显示名称。",
-      "普通页面将正文放入 WorkbenchPage。顶栏与正文使用同一个最大宽度和边距。分栏页面通过 --workbench-heading-start 指定下方标题或首个页签的文字起点。",
+      "hutianOS 桌面使用 compactRail。图标可直接导航，悬停或键盘聚焦显示名称。布局预览列出当前生效的尺寸和组件顺序。",
+      "普通页面将正文放入 WorkbenchPage。标题、工具栏、搜索和列表容器从 @hutian-ai/design/ui/workbench-page 导入。",
+      "WorkbenchHeading 用 action 放页面操作。目录标题开启 compact，主区已有一级标题时使用 level={2}。",
+      "WorkbenchToolbar 允许换行。WorkbenchSearch 接收 label、value 和 onValueChange。Esc 清空并保留焦点，中文选词时忽略快捷键。应用按需通过 onClear 重置已提交的查询。",
+      "WorkbenchSurface 用 label 标识列表区域。表格、空状态与加载反馈由调用方提供。",
       "手机在顶栏打开导航抽屉，关闭后焦点返回开关。",
     ],
   ),

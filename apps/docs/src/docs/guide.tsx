@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { layoutChange } from "../../../../src/hooks/use-workbench-layout";
 import { useTheme } from "next-themes";
 import {
   Table,
@@ -31,8 +32,8 @@ const swatches = [
   ["foreground", "正文"],
   ["muted-foreground", "次要正文"],
   ["faint", "元数据"],
-  ["brand", "Logo 品牌绿"],
-  ["primary", "主操作底色"],
+  ["brand", "工作台强调色"],
+  ["button-primary", "主操作底色"],
   ["primary-text", "交互文字"],
   ["warning", "等待"],
   ["destructive", "失败"],
@@ -42,8 +43,8 @@ function ColorSwatches() {
   const { resolvedTheme } = useTheme();
   const [values, setValues] = useState<Record<string, string>>({});
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const styles = getComputedStyle(document.documentElement);
+    const update = () => {
+      const styles = getComputedStyle(document.body);
       setValues(
         Object.fromEntries(
           swatches.map(([token]) => [
@@ -52,8 +53,13 @@ function ColorSwatches() {
           ]),
         ),
       );
-    });
-    return () => cancelAnimationFrame(frame);
+    };
+    const frame = requestAnimationFrame(update);
+    window.addEventListener(layoutChange, update);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener(layoutChange, update);
+    };
   }, [resolvedTheme]);
   return (
     <div className="docs-swatches">
@@ -257,7 +263,7 @@ export default function Guide({ page }: { page: DocPage }) {
                 ],
                 [
                   "单一强调色",
-                  "浅色以黑色突出主操作，品牌绿点缀导航标记与状态。深色主操作使用品牌绿。",
+                  "主操作和当前入口使用蓝紫色。状态同时提供文字，标识保留青绿色。",
                 ],
                 [
                   "组合已有组件",
@@ -427,7 +433,7 @@ export default function Guide({ page }: { page: DocPage }) {
                     ["面板内容边距", "14–18px"],
                     ["同类内容间距", "10–12px"],
                     ["工作台桌面横向留白", "20–36px"],
-                    ["聊天阅读列", "52rem 上限"],
+                    ["聊天阅读列", "64rem 上限"],
                     ["过程图标 / 图文间距", "16px / 8px"],
                     ["常用圆角", "6–8px"],
                   ].map((r) => (

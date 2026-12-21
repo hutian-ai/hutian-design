@@ -5,6 +5,8 @@
 @import "./chat-tokens.css";
 @import "./chat.css";
 @import "./output-workspace.css";
+@import "./workbench-page.css";
+@import "./directory-sidebar.css";
 
 /* Include library utilities even when consumed from node_modules. */
 @source "../ui";
