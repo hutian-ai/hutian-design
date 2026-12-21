@@ -186,7 +186,11 @@ Drawer 打开时锁住背景滚动，支持遮罩和 `Escape` 关闭，关闭后
 
 ## 工作台布局（Workbench）
 
-沟通和成员画布使用 `@hutian-ai/design/ui/directory-sidebar`。由 `DirectorySidebar` 固定标题区，`DirectorySearch` 接受受控搜索值，`DirectoryList` 独立滚动。`DirectoryRow` 接收一个链接或按钮，行尾操作通过 `action` 单独传入。普通行高 54px，头像 32px，间距 11px。单行名称居中，双行显示名称和摘要。频道采用 36px 紧凑行。沟通目录使用布局令牌，成员画布的 `MemberShelf` 保留个人宽度和拖动操作。
+沟通和成员画布使用 `@hutian-ai/design/ui/directory-sidebar`。由 `DirectorySidebar` 固定标题区，`DirectorySearch` 接受受控搜索值，`DirectoryList` 独立滚动。`DirectoryRow` 接收一个链接或按钮，行尾操作通过 `action` 单独传入。普通行高 54px，头像 32px，间距 11px。单行名称居中，双行显示名称和摘要。频道采用 36px 紧凑行。
+
+沟通目录和成员画布的 `MemberShelf` 通过 `useDirectoryResize` 分别记忆宽度。每页传入独立的 `storageKey`、布局令牌给出的 `defaultWidth`、最小宽度 `minWidth` 和随可用空间变化的 `maxWidth`。把返回值传给 `DirectorySidebar` 的 `resize` 属性，顶栏和内容区使用同一个 `resize.width`。窗口临时收窄时保留用户的宽度偏好。
+
+拖动目录右边缘可调整宽度，双击恢复默认值。分隔线获得焦点后，用左右方向键每次调整 8px，按住 Shift 每次调整 32px，按 Home 复位。
 
 VoltAgent 的公开设计稿提供近黑画布、单一绿色强调、细边线以及无衬线正文与等宽代码的搭配。VoltOps 桌面演示提供紧凑工作台的结构参考。hutian 保留自身品牌绿和浅色主题，两种主题共用布局尺寸。[VoltAgent 视觉规范](https://github.com/VoltAgent/voltagent/blob/44b4c8e4998ce56095b2f0e4eaf1a988f5e6d0de/DESIGN.md) · [VoltOps 演示](https://console.voltagent.dev/demo)
 
