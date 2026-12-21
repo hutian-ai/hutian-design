@@ -11,6 +11,7 @@ Hutian Design is distributed under the [MIT License](LICENSE). Third-party code 
 | Beautiful UI ContextCards | Adapted citation components | [MIT and adaptation notes](src/beautiful-ui/NOTICE-context-cards.md) |
 | [Dice UI](https://github.com/sadmann7/diceui) | FileUpload and supporting hooks | [MIT © 2024 Sadman Sakib](src/ui/NOTICE-dice-ui.md) |
 | [FullCalendar](https://github.com/fullcalendar/fullcalendar) | Forma calendar view composition and React integration | [MIT © 2026 Adam Shaw](notices/fullcalendar-LICENSE.txt) |
+| [React Flow](https://github.com/xyflow/xyflow) | Member and runtime relationship canvas | [MIT © 2019-2025 webkid GmbH](notices/react-flow-LICENSE.txt) |
 
 Fixed source revisions and changes for Beautiful UI and Dice UI remain documented beside the adapted source. Other npm dependencies retain the licenses included in their distributions; see the package manifest and lockfile for the exact versions used.
 

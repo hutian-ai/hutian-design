@@ -1,3 +1,7 @@
+import {
+  ConnectionCanvas,
+  ConnectionPort,
+} from "../../../../src/ui/connection-canvas";
 import { MultiSelect } from "../../../../src/ui/multi-select";
 import { MarkdownEditor } from "../../../../src/ui/markdown-editor";
 import { useState } from "react";
@@ -756,6 +760,8 @@ export default function UiDemo({ id }: { id: string }) {
           </BreadcrumbList>
         </Breadcrumb>
       );
+    case "connection-canvas":
+      return <ConnectionDemo />;
     case "workbench":
       return (
         <div className="w-full">
@@ -1190,5 +1196,102 @@ function MultiSelectDemo() {
       />
       <p role="status">已选择 {selected.length} 位演示成员</p>
     </div>
+  );
+}
+
+function ConnectionDemo() {
+  const [saved, save] = useState("入口甲");
+  const [next, choose] = useState(saved);
+  const [hint, showHint] = useState(false);
+  const changed = saved !== next;
+  function pick(target: string) {
+    choose(target);
+    showHint(false);
+  }
+  return (
+    <section className="w-full">
+      <div className="h-96 rounded-md border">
+        <ConnectionCanvas
+          sceneKey="example"
+          left={[
+            <article key="source" className="rounded-lg border bg-card">
+              <h3 className="connection-drag border-b px-4 py-3 font-medium">
+                成员示例
+              </h3>
+              <div className="relative px-4 py-3">
+                {saved}
+                {changed && " → " + next}
+                <ConnectionPort
+                  id="member"
+                  side="right"
+                  label="选择示例入口"
+                  active
+                />
+              </div>
+            </article>,
+          ]}
+          right={[
+            <article key="entry" className="rounded-lg border bg-card">
+              <h3 className="connection-drag border-b px-4 py-3 font-medium">
+                运行环境示例
+              </h3>
+              {["入口甲", "入口乙"].map((item) => (
+                <div
+                  key={item}
+                  className="relative"
+                  data-connection-target={item}
+                >
+                  <ConnectionPort
+                    id={item}
+                    side="left"
+                    active={next === item}
+                    label={item}
+                  />
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start px-4"
+                    aria-pressed={item === next}
+                    onClick={() => pick(item)}
+                  >
+                    {item}
+                    {saved === item
+                      ? " · 已连接"
+                      : next === item
+                        ? " · 待确认"
+                        : ""}
+                  </Button>
+                </div>
+              ))}
+            </article>,
+          ]}
+          links={
+            changed
+              ? [
+                  { source: "member", target: saved, state: "removed" },
+                  { source: "member", target: next, state: "pending" },
+                ]
+              : [{ source: "member", target: saved, state: "active" }]
+          }
+          onConnect={(_, target) => pick(target)}
+          onDropEmpty={() => showHint(true)}
+        />
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+        <span role="status" className="mr-auto">
+          {hint ? "请选择入口甲或入口乙" : "仅在示例内生效"}
+        </span>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!changed}
+          onClick={() => pick(saved)}
+        >
+          取消
+        </Button>
+        <Button size="sm" disabled={!changed} onClick={() => save(next)}>
+          应用示例
+        </Button>
+      </div>
+    </section>
   );
 }

@@ -6,6 +6,9 @@
 @import "./chat.css";
 @import "./output-workspace.css";
 @import "./workbench-page.css";
+@import "@xyflow/react/dist/base.css";
+@import "./relationship-canvas.css";
+@import "./connection-canvas.css";
 @import "./directory-sidebar.css";
 
 /* Include library utilities even when consumed from node_modules. */
