@@ -2,6 +2,24 @@
 
 从原 Hutian DESIGN.md 迁入，保留既有选型。本文件中的 Core / Docs Hub 为原产品语境；本项目只实现 UI，不读取业务 API、鉴权或扩展未实现能力。当前实现目录为 src/ui、src/assistant-ui、src/beautiful-ui。
 
+## 工作台页面
+
+组织和运行环境的连接编辑沿用 Penpot 12，使用 `@hutian-ai/design/ui/connection-canvas` 中的 `ConnectionCanvas` 和 `ConnectionPort`。来源端口朝右，目标端口朝左，目标行设置与端口一致的 `data-connection-target`。组件负责连线、卡片布局及缩放，入口选择、能力校验和保存由调用方处理。窄屏按列顺序堆叠，保留可点选操作。示例见组件站「Connection Canvas 连线画布」。
+
+只读关系与时间线沿用 Penpot 11，在 Workbench 启用 `expandableRail`，从 `@hutian-ai/design/ui/relationship-canvas` 导入 `RelationshipCanvas`。传入的第一张卡片是当前对象，其余卡片连接到它。卡片 ID 在画布内唯一，事件通过节点 ID 指定高亮位置。组件负责排布、视图、锁定和按时间浏览。工作台负责查询、鉴权、绑定和跳转。锁定后仍可使用卡片内的操作，窄屏从顶部按需打开目录和时间线。
+
+Penpot 第 09 页与组件站 Workbench 演示共用同一套规则。页面在 Workbench 上使用 `workbench-console`，聊天保留独立阅读样式。以下控件从 `@hutian-ai/design/ui/workbench-page` 导入。
+
+| 控件 | 使用方式 |
+| --- | --- |
+| WorkbenchHeading | 标题靠左，动作靠右。目录使用 compact，内容区按文档层级指定 level。 |
+| WorkbenchToolbar | 搜索在前，范围和状态随后，数量与刷新靠右。空间不足时允许换行。 |
+| WorkbenchSearch | label 说明搜索范围。页面控制 value 和 onValueChange，保留各自的即时过滤或提交逻辑。需要同时重置已提交的查询时提供 onClear。清空后焦点留在输入框，中文选词期间不处理 Enter 和 Esc。 |
+| WorkbenchSurface | 用 label 标识区域，表格复用 Table。整行可进入详情时，行内操作有独立焦点且只执行自身动作。 |
+| Empty | 图标、标题和一句说明。首次进入提供可用的下一步，筛选无结果可清除条件。读取失败保留错误和重试入口。 |
+
+目录使用 `data-workbench-directory` 标识范围。导航当前位置用 `aria-current`，筛选按钮用 `aria-pressed`，互斥页签使用 Tabs。悬停不改变当前项，键盘焦点可见，选中和状态要有文字或语义标识。应用自行处理路由、提交状态与权限。
+
 ## 6. 组件规则
 
 ### 6.0 组件来源顺序
