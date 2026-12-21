@@ -38,6 +38,8 @@ export type ExecutionView = {
   lastEventAt?: string;
   finishedAt: string | null;
   historyTruncated: boolean;
+  historyPending?: boolean;
+  historyError?: string;
   interactions: ExecutionInteraction[];
   commands: Array<{ id: string; kind: string; result?: unknown }>;
   outputs: ExecutionOutput[];
@@ -54,9 +56,13 @@ export type ChatExecutionProps = {
   activity: ExecutionView;
   projection: ExecutionProjection;
   runId: string;
+  onProcessVisibilityChange?: (open: boolean) => void;
   onControl(command: ExecutionControl): Promise<ExecutionActionResult>;
   onRetrieveOutputs(): Promise<ExecutionActionResult>;
   showStop?: boolean;
+  onSteer?:
+    | ((text: string, operationId: string) => Promise<ExecutionActionResult>)
+    | undefined;
   children?: ReactNode;
   hasAnswer?: boolean;
   waitingFor?: string;

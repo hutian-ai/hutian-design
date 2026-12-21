@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   supportsOutputPreview,
   useOutputWorkspace,
@@ -10,6 +10,8 @@ import type { ExecutionView, ChatExecutionProps } from "./types.js";
 import {
   Brain,
   ChevronDown,
+  Download,
+  ShieldAlert,
   FileText,
   Square,
   LoaderCircle,
@@ -42,8 +44,8 @@ import {
 import ToolChips, { type ToolStep } from "../beautiful-ui/tool-chips.js";
 import ThinkingState from "../beautiful-ui/thinking-state.js";
 import { ActivityMarkdown } from "../assistant-ui/markdown-text.js";
-const record = (value: unknown): Record<string, any> =>
-  value && typeof value === "object" ? (value as Record<string, any>) : {};
+const record = (value: unknown): Record<string, unknown> =>
+  value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 function commandText(value: unknown): string {
   const text = String(value ?? "");
   try {
@@ -148,6 +150,8 @@ function NativeQuestion({
     >
       {properties.map(([key, raw]) => {
         const field = record(raw);
+        const choices = Array.isArray(field.enum) ? field.enum : undefined;
+        const numeric = field.type === "integer" || field.type === "number";
         const id = `${prefix}-${key}`;
         return (
           <div key={key} className="space-y-1">
@@ -155,18 +159,18 @@ function NativeQuestion({
               {String(field.title ?? key)}
               {required.includes(key) ? " *" : ""}
             </Label>
-            {field.description && (
+            {Boolean(field.description) && (
               <p className="text-xs text-muted-foreground">
                 {String(field.description)}
               </p>
             )}
-            {field.enum ? (
+            {choices ? (
               <Select
                 value={String(values[key] ?? "")}
                 onValueChange={(v) =>
                   setValues((p) => ({
                     ...p,
-                    [key]: field.enum.find(
+                    [key]: choices.find(
                       (entry: unknown) => String(entry) === v,
                     ),
                   }))
@@ -177,7 +181,7 @@ function NativeQuestion({
                   <SelectValue placeholder="请选择" />
                 </SelectTrigger>
                 <SelectContent>
-                  {field.enum.map((v: unknown) => (
+                  {choices.map((v: unknown) => (
                     <SelectItem key={String(v)} value={String(v)}>
                       {String(v)}
                     </SelectItem>
@@ -205,20 +209,28 @@ function NativeQuestion({
                 id={id}
                 required={required.includes(key)}
                 disabled={disabled}
-                type={
-                  ["integer", "number"].includes(field.type) ? "number" : "text"
+                type={numeric ? "number" : "text"}
+                min={
+                  typeof field.minimum === "number" ? field.minimum : undefined
                 }
-                min={field.minimum}
-                max={field.maximum}
-                minLength={field.minLength}
-                maxLength={field.maxLength}
+                max={
+                  typeof field.maximum === "number" ? field.maximum : undefined
+                }
+                minLength={
+                  typeof field.minLength === "number"
+                    ? field.minLength
+                    : undefined
+                }
+                maxLength={
+                  typeof field.maxLength === "number"
+                    ? field.maxLength
+                    : undefined
+                }
                 value={String(values[key] ?? "")}
                 onChange={(e) =>
                   setValues((p) => ({
                     ...p,
-                    [key]: ["integer", "number"].includes(field.type)
-                      ? Number(e.target.value)
-                      : e.target.value,
+                    [key]: numeric ? Number(e.target.value) : e.target.value,
                   }))
                 }
               />
@@ -245,10 +257,12 @@ function ThinkingStatus({
   thinking: { startedAt?: string; completedAt?: string; summary?: string };
   activity: ExecutionView;
 }) {
+  // An empty timestamp means a recorded completion with no clock data.
+  const completed = thinking.completedAt !== undefined;
   const interrupted =
-    ["cancelled", "failed"].includes(activity.state) && !thinking.completedAt;
+    ["cancelled", "failed"].includes(activity.state) && !completed;
   const active =
-    !thinking.completedAt &&
+    !completed &&
     !["completed", "cancelled", "failed", "unknown"].includes(activity.state);
   const elapsed =
     thinking.startedAt && thinking.completedAt
@@ -263,7 +277,7 @@ function ThinkingStatus({
     ? "思考中"
     : interrupted
       ? "思考已中断"
-      : !thinking.completedAt
+      : !completed
         ? "思考状态待核对"
         : seconds === undefined
           ? "思考已结束"
@@ -272,7 +286,7 @@ function ThinkingStatus({
     ? "running"
     : interrupted
       ? "interrupted"
-      : thinking.completedAt
+      : completed
         ? "completed"
         : "unknown";
   if (active && !thinking.summary?.trim()) return null;
@@ -300,13 +314,102 @@ function ThinkingStatus({
   );
 }
 
+function SteerAction({
+  onSteer,
+  member,
+}: {
+  onSteer: NonNullable<ChatExecutionProps["onSteer"]>;
+  member?: string | undefined;
+}) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const retry = useRef<{ text: string; id: string } | null>(null);
+  async function send() {
+    const value = text.trim();
+    if (!value || saving) return;
+    if (retry.current?.text !== value)
+      retry.current = { text: value, id: crypto.randomUUID() };
+    setSaving(true);
+    setError("");
+    try {
+      const result = await onSteer(value, retry.current.id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      retry.current = null;
+      setText("");
+      setOpen(false);
+    } catch {
+      setError("补充结果未确认，请重试核对。");
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        if (!saving) setOpen(v);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button
+          data-action="steer"
+          variant="secondary"
+          size="sm"
+          className="ml-auto"
+        >
+          补充指令
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>补充当前工作</DialogTitle>
+          <DialogDescription>
+            仅发给{member || "这位成员"}，其他成员的工作不变。
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send();
+          }}
+        >
+          <Input
+            autoFocus
+            value={text}
+            disabled={saving}
+            onChange={(e) => setText(e.target.value)}
+            aria-label="补充指令"
+            placeholder="补充当前工作要求"
+          />
+          {error && (
+            <p role="alert" className="text-destructive">
+              {error}
+            </p>
+          )}
+          <Button type="submit" disabled={!text.trim() || saving}>
+            {saving ? "发送中…" : "发送补充"}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function ChatExecution({
   activity,
   projection,
   runId,
   onControl,
   onRetrieveOutputs,
+  onProcessVisibilityChange,
   showStop = true,
+  onSteer,
   children,
   hasAnswer = false,
   waitingFor,
@@ -326,7 +429,9 @@ export function ChatExecution({
     try {
       const value = localStorage.getItem(`hutian:run-open:${runId}`);
       setManual(value === null ? null : value === "true");
-    } catch {}
+    } catch {
+      // Storage can be disabled. Keep the default expansion state.
+    }
   }, [runId]);
   const [clock, setClock] = useState(Date.now());
   useEffect(() => {
@@ -334,19 +439,19 @@ export function ChatExecution({
     const timer = setInterval(() => setClock(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [terminal]);
-  // Match the recorded ZCode turn boundary: final text may stream before the
-  // turn completes. Interrupted/empty turns keep their only useful content open.
-  const open =
-    !terminal || (manual ?? !(activity.state === "completed" && hasAnswer));
   const interactions = activity.interactions.filter(
     (r) => !["expired", "delivered", "resolved"].includes(r.status),
   );
+  const hasHistory =
+    activity.historyTruncated ||
+    activity.historyPending ||
+    Boolean(activity.historyError);
   const hasContent =
     terminal ||
     hasAnswer ||
     projection.blocks.length > 0 ||
     interactions.length > 0 ||
-    activity.historyTruncated ||
+    hasHistory ||
     activity.outputs.length > 0 ||
     activity.state === "unknown" ||
     Boolean(error) ||
@@ -409,6 +514,19 @@ export function ChatExecution({
   const quietMinutes = activity.lastEventAt
     ? Math.floor((clock - Date.parse(activity.lastEventAt)) / 60_000)
     : 0;
+  // A completed reply may have only a pair of timing events, with no public
+  // steps to inspect. Keep all evidence for interrupted or empty turns.
+  const answered = activity.state === "completed" && hasAnswer;
+  const hasSteps =
+    hasHistory ||
+    projection.blocks.some(
+      (block) => !block.thinking || Boolean(block.thinking.summary?.trim()),
+    );
+  const showProcess = !answered || hasSteps;
+  const open = !terminal || (showProcess && (manual ?? !answered));
+  useEffect(() => {
+    onProcessVisibilityChange?.(open);
+  }, [onProcessVisibilityChange, open, runId]);
   const label =
     activity.state === "completed"
       ? `已工作 ${seconds} 秒`
@@ -423,99 +541,107 @@ export function ChatExecution({
       data-state={activity.state}
     >
       <Collapsible
-        open={Boolean(open)}
+        open={open}
         onOpenChange={(value) => {
           lockScroll();
           setManual(value);
           try {
             localStorage.setItem(`hutian:run-open:${runId}`, String(value));
-          } catch {}
+          } catch {
+            // The in-memory selection still applies to this view.
+          }
         }}
       >
-        {terminal &&
-          (projection.blocks.length > 0 ? (
-            <CollapsibleTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                data-slot="turn-work-header"
-                className="mb-5 h-auto min-h-7 w-full justify-start rounded-none border-b border-border/50 px-0 pb-2 text-sm font-normal text-muted-foreground has-[>svg]:px-0 hover:bg-transparent dark:hover:bg-transparent"
-              >
-                {label}
-                <ChevronDown
-                  className={`size-4 transition-transform ${open ? "" : "-rotate-90"}`}
-                />
-              </Button>
-            </CollapsibleTrigger>
-          ) : (
-            <p
-              data-slot="turn-work-header"
-              className="mb-5 border-b border-border/50 pb-2 text-sm text-muted-foreground"
-            >
-              {label}
-            </p>
-          ))}
         {hasContent &&
           renderBody(
-            <div className="space-y-5">
-              <CollapsibleContent
-                forceMount
-                hidden={
-                  !open ||
-                  (projection.blocks.length === 0 && !activity.historyTruncated)
-                }
-                className="space-y-5"
-              >
-                {groups.map((block) =>
-                  "steps" in block ? (
-                    <ToolChips
-                      key={block.id}
-                      steps={block.steps}
-                      inProgress={!terminal && groups.at(-1) === block}
-                    />
-                  ) : block.thinking ? (
-                    <ThinkingStatus
-                      key={block.id}
-                      thinking={block.thinking}
-                      activity={activity}
-                    />
-                  ) : block.diagnostic ? (
-                    <details
-                      key={block.id}
-                      className="text-xs text-muted-foreground"
+            <div data-slot="turn-execution-body" className="space-y-2">
+              {terminal &&
+                showProcess &&
+                (projection.blocks.length > 0 || hasHistory ? (
+                  <CollapsibleTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      data-slot="turn-work-header"
+                      className="h-auto min-h-6 gap-1 px-0 text-xs font-normal text-muted-foreground has-[>svg]:px-0 hover:bg-transparent hover:text-foreground dark:hover:bg-transparent"
                     >
-                      <summary className="cursor-pointer">
-                        {block.diagnostic.kind === "compaction" && (
-                          <FileArchive
-                            aria-hidden="true"
-                            className="mr-2 inline-block size-4 align-middle"
-                          />
-                        )}
-                        {block.diagnostic.label}
-                      </summary>
-                      <pre className="mt-2 whitespace-pre-wrap break-all">
-                        {block.diagnostic.detail}
-                      </pre>
-                    </details>
-                  ) : block.diff ? (
-                    <details key={block.id}>
-                      <summary className="cursor-pointer text-xs text-muted-foreground">
-                        查看本轮代码差异
-                      </summary>
-                      <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-all font-mono text-xs">
-                        {block.diff}
-                      </pre>
-                    </details>
-                  ) : (
-                    <ActivityMarkdown key={block.id} text={block.text ?? ""} />
-                  ),
-                )}
-                {activity.historyTruncated && (
-                  <p className="text-xs text-muted-foreground">
-                    较早过程已超出保留范围，正式回复仍保留。
+                      {label}
+                      <ChevronDown
+                        className={`size-4 transition-transform ${open ? "" : "-rotate-90"}`}
+                      />
+                    </Button>
+                  </CollapsibleTrigger>
+                ) : (
+                  <p
+                    data-slot="turn-work-header"
+                    className="text-xs text-muted-foreground"
+                  >
+                    {label}
                   </p>
-                )}
-              </CollapsibleContent>
+                ))}
+              {showProcess && (
+                <CollapsibleContent
+                  forceMount
+                  hidden={
+                    !open || (projection.blocks.length === 0 && !hasHistory)
+                  }
+                  className="space-y-5"
+                >
+                  {groups.map((block) =>
+                    "steps" in block ? (
+                      <ToolChips
+                        key={block.id}
+                        steps={block.steps}
+                        inProgress={!terminal && groups.at(-1) === block}
+                      />
+                    ) : block.thinking ? (
+                      <ThinkingStatus
+                        key={block.id}
+                        thinking={block.thinking}
+                        activity={activity}
+                      />
+                    ) : block.diagnostic ? (
+                      <details
+                        key={block.id}
+                        className="text-xs text-muted-foreground"
+                      >
+                        <summary className="cursor-pointer">
+                          {block.diagnostic.kind === "compaction" && (
+                            <FileArchive
+                              aria-hidden="true"
+                              className="mr-2 inline-block size-4 align-middle"
+                            />
+                          )}
+                          {block.diagnostic.label}
+                        </summary>
+                        <pre className="mt-2 whitespace-pre-wrap break-all">
+                          {block.diagnostic.detail}
+                        </pre>
+                      </details>
+                    ) : block.diff ? (
+                      <details key={block.id}>
+                        <summary className="cursor-pointer text-xs text-muted-foreground">
+                          查看本轮代码差异
+                        </summary>
+                        <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-all font-mono text-xs">
+                          {block.diff}
+                        </pre>
+                      </details>
+                    ) : (
+                      <ActivityMarkdown
+                        key={block.id}
+                        text={block.text ?? ""}
+                      />
+                    ),
+                  )}
+                  {(activity.historyTruncated || activity.historyError) && (
+                    <p className="text-xs text-muted-foreground">
+                      {activity.historyError ||
+                        "较早过程已超出保留范围，正式回复仍保留。"}
+                    </p>
+                  )}
+                </CollapsibleContent>
+              )}
               {interactions.map((request) => {
                 const details = record(request.details);
                 const input = record(details.rawInput);
@@ -544,9 +670,13 @@ export function ChatExecution({
                 return (
                   <div
                     key={request.id}
+                    data-slot={request.form ? "chat-question" : "chat-approval"}
                     className="space-y-2 rounded-md border p-3"
                   >
                     <p className="text-sm font-medium">
+                      {!request.form && (
+                        <ShieldAlert aria-hidden className="hidden" />
+                      )}
                       {toolName || request.title}
                     </p>
                     {preview && (
@@ -573,7 +703,10 @@ export function ChatExecution({
                           : "已提交，等待执行端确认"}
                       </p>
                     ) : (
-                      <div className="flex flex-wrap gap-2">
+                      <div
+                        data-slot="request-actions"
+                        className="flex flex-wrap gap-2"
+                      >
                         {request.form?.mode === "form" ? (
                           <>
                             <NativeQuestion
@@ -732,7 +865,18 @@ export function ChatExecution({
                   </p>
                 ))}
               {activity.outputs.map((file) => (
-                <OutputPreview key={file.id} {...file} />
+                <div data-slot="chat-file" key={file.id}>
+                  <OutputPreview {...file} />
+                  <a
+                    className="hidden"
+                    href={file.href}
+                    download={file.name}
+                    aria-label={`下载 ${file.name}`}
+                    title="下载原件"
+                  >
+                    <Download size={17} />
+                  </a>
+                </div>
               ))}
               {terminal && activity.outputsState === "unconfirmed" && (
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -780,6 +924,17 @@ export function ChatExecution({
                 <span className="ml-2">已 {quietMinutes} 分钟未收到新进展</span>
               )}
             </span>
+            {showStop &&
+              activity.state === "running" &&
+              onSteer &&
+              !busy &&
+              !pending.stop && (
+                <SteerAction
+                  key={runId}
+                  onSteer={onSteer}
+                  member={waitingFor}
+                />
+              )}
             {showStop && activity.state === "running" && (
               <Button
                 variant="ghost"
@@ -787,6 +942,7 @@ export function ChatExecution({
                 className="ml-auto h-7 text-xs"
                 disabled={Boolean(busy) || Boolean(pending.stop)}
                 onClick={() => void act("stop")}
+                data-action="stop"
               >
                 <Square className="size-3" />
                 {pending.stop ? "停止结果待确认" : "停止"}
