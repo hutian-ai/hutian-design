@@ -61,7 +61,8 @@
     --memory: #0f838f;
     --knowledge: #386ecc;
   }
-  button,
+  /* The shared checkbox owns its button reset and icon visibility. */
+  button:where(:not([data-slot="checkbox"])),
   input,
   select,
   textarea {
@@ -74,7 +75,7 @@
     margin: 0;
     min-width: 0;
   }
-  button {
+  button:where(:not([data-slot="checkbox"])) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -87,7 +88,7 @@
       background 0.13s,
       color 0.13s;
   }
-  button:enabled:hover {
+  button:where(:not([data-slot="checkbox"])):enabled:hover {
     background: var(--hover);
     color: var(--text);
   }
@@ -122,7 +123,7 @@
     flex: none;
     color: var(--muted);
   }
-  svg,
+  svg:where(:not([data-slot="checkbox"] svg)),
   img {
     flex: none;
     display: block;
