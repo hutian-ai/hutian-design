@@ -4,9 +4,11 @@
 
 ## 工作台页面
 
+`Workbench` 的 `compactRail` 支持悬停预览、键盘聚焦展开和锁定。应用可通过 `railPinned`、`onRailPinnedChange` 控制固定偏好，通过 `expandOnHover` 单独控制预览。将同模块的 `WorkbenchAccount` 放入 `footer`，传入名称、菜单项和选择回调。手机在抽屉内展开菜单，等抽屉关闭后再执行回调。
+
 组织和运行环境的连接编辑沿用 Penpot 12，使用 `@hutian-ai/design/ui/connection-canvas` 中的 `ConnectionCanvas` 和 `ConnectionPort`。来源端口朝右，目标端口朝左，目标行设置与端口一致的 `data-connection-target`。组件负责连线、卡片布局及缩放，入口选择、能力校验和保存由调用方处理。窄屏按列顺序堆叠，保留可点选操作。示例见组件站「Connection Canvas 连线画布」。
 
-只读关系与时间线沿用 Penpot 11，在 Workbench 使用与其他页面相同的 `compactRail` 固定图标栏，从 `@hutian-ai/design/ui/relationship-canvas` 导入 `RelationshipCanvas`。传入的第一张卡片是当前对象，其余卡片连接到它。卡片 ID 在画布内唯一，事件通过节点 ID 指定高亮位置。组件负责排布、视图、锁定和按时间浏览。工作台负责查询、鉴权、绑定和跳转。锁定后仍可使用卡片内的操作，窄屏从顶部按需打开目录和时间线。
+只读关系与时间线沿用 Penpot 11，在 Workbench 使用与其他页面相同的 `compactRail` 主导航，从 `@hutian-ai/design/ui/relationship-canvas` 导入 `RelationshipCanvas`。传入的第一张卡片是当前对象，其余卡片连接到它。卡片 ID 在画布内唯一，事件通过节点 ID 指定高亮位置。组件负责排布、视图、锁定和按时间浏览。工作台负责查询、鉴权、绑定和跳转。锁定后仍可使用卡片内的操作，窄屏从顶部按需打开目录和时间线。
 
 Penpot 第 09 页与组件站 Workbench 演示共用同一套规则。页面在 Workbench 上使用 `workbench-console`，聊天保留独立阅读样式。以下控件从 `@hutian-ai/design/ui/workbench-page` 导入。
 
