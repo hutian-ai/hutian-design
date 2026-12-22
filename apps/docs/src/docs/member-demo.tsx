@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   BookOpenText,
+  Blocks,
   UserRound,
   Fingerprint,
   Brain,
@@ -13,6 +14,7 @@ import {
 import {
   MemberCardHeader,
   MemberCardRows,
+  MemberReferenceRow,
   MemberShelf,
   PanelToggle,
   memberCardMetrics,
@@ -85,10 +87,21 @@ export default function MemberDemo() {
                   className="miniSummary"
                   onClick={() => setCollapsed(false)}
                 >
-                  6 个模块
+                  6 个模块 · 1 项技能
                 </button>
               ) : (
-                <MemberCardRows>
+                <MemberCardRows
+                  reference={
+                    <MemberReferenceRow
+                      person="demo"
+                      kind="skills"
+                      label="技能"
+                      icon={<Blocks size={15} />}
+                      values={["示例技能"]}
+                      onClick={() => setNote("选择技能（演示）")}
+                    />
+                  }
+                >
                   {(k) => {
                     const [Icon, label, value] = fields[k],
                       active = opened.includes(k);

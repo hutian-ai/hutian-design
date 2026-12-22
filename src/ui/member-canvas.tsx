@@ -7,6 +7,7 @@ import {
 } from "@xyflow/react";
 import {
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   GripVertical,
   PanelRightClose,
@@ -76,6 +77,8 @@ export const memberCardHeights = {
   default: 414,
   compact: 294,
   collapsed: 116,
+  reference: 50,
+  compactReference: 37,
 } as const;
 
 export function MemberShelf({
@@ -158,7 +161,9 @@ export const memberRows = [
 const memberActions = ["chat", "menu", "collapse"] as const;
 export function MemberCardRows({
   children,
+  reference,
 }: {
+  reference?: ReactNode;
   children: (key: (typeof memberRows)[number]) => ReactNode;
 }) {
   const rows = useWorkbenchSlots("member-rows", memberRows);
@@ -167,6 +172,53 @@ export function MemberCardRows({
       {rows.map((key) => (
         <Fragment key={key}>{children(key)}</Fragment>
       ))}
+      {reference}
+    </div>
+  );
+}
+
+/** Assigned references open their picker directly and have no drag handle. */
+export function MemberReferenceRow({
+  person,
+  kind,
+  label,
+  icon,
+  values,
+  active,
+  onClick,
+}: {
+  person: string;
+  kind: string;
+  label: string;
+  icon: ReactNode;
+  values: string[];
+  active?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <div
+      data-person={person}
+      data-kind={kind}
+      className={"slot reference" + (active ? " inspecting" : "")}
+    >
+      <button
+        type="button"
+        className="slotMain nodrag nopan"
+        onClick={onClick}
+        aria-expanded={!!active}
+        aria-haspopup="dialog"
+        title={values.join("、") || "选择" + label}
+      >
+        <span className="symbol">{icon}</span>
+        <span className="key">{label}</span>
+        <span className={"value ell" + (values.length ? "" : " blank")}>
+          {values[0] || "选择" + label}
+        </span>
+        {values.length > 1 && (
+          <span className="count">+{values.length - 1}</span>
+        )}
+        <ChevronRight size={15} />
+      </button>
     </div>
   );
 }

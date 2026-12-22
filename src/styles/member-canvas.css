@@ -399,6 +399,19 @@
   .knowledge {
     --tone: var(--knowledge);
   }
+  .reference,
+  .node-editor.skills {
+    --tone: var(--accent);
+  }
+  .slot.reference .slotMain {
+    cursor: pointer;
+    padding-right: 6px;
+  }
+  .slot.reference .slotMain > svg {
+    flex: none;
+    color: var(--muted);
+    margin-left: auto;
+  }
   &:not(.light) .member.node {
     --panel: var(--mc-background, #292a2b);
     --border: var(--mc-border, #424345);
