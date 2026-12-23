@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -28,6 +29,8 @@ import {
   ReactLinkPlugin,
   ReactListPlugin,
   ReactTablePlugin,
+  ReactToolbarPlugin,
+  HIDE_TOOLBAR_COMMAND,
 } from "@lobehub/editor";
 import { MotionProvider } from "@lobehub/ui";
 import { motion } from "motion/react";
@@ -41,6 +44,7 @@ import {
   Heading2,
   Heading3,
   Italic,
+  Ellipsis,
   Link as LinkIcon,
   List,
   ListOrdered,
@@ -55,7 +59,6 @@ import { Button } from "./button.js";
 import { Input } from "./input.js";
 import { Popover, PopoverAnchor, PopoverContent } from "./popover.js";
 import { useWikiTableAlignment } from "../hooks/use-wiki-table-alignment.js";
-import { WikiSelectionTools } from "./wiki-selection-tools.js";
 
 const emptyDocument = {
   root: {
@@ -89,6 +92,30 @@ export type WikiEditorFeature =
   | "collapsible"
   | "alert"
   | "footnote";
+const tableLocale = {
+  "table.align": "对齐方式",
+  "table.alignCenter": "居中",
+  "table.alignLeft": "左对齐",
+  "table.alignRight": "右对齐",
+  "table.autoFitWidth": "自动适应",
+  "table.columnWidth": "列宽",
+  "table.delete": "删除表格",
+  "table.deleteColumn": "删除当前列",
+  "table.deleteColumns": "删除 {{count}} 列",
+  "table.deleteRow": "删除当前行",
+  "table.deleteRows": "删除 {{count}} 行",
+  "table.distributeWidth": "平均分配列宽",
+  "table.gripColumn": "第 {{index}} 列",
+  "table.gripRow": "第 {{index}} 行",
+  "table.gripTable": "表格",
+  "table.insertColumn": "插入列",
+  "table.insertColumnLeft": "在左侧插入列",
+  "table.insertColumnRight": "在右侧插入列",
+  "table.insertRow": "插入行",
+  "table.insertRowAbove": "在上方插入行",
+  "table.insertRowBelow": "在下方插入行",
+  "table.syncWidth": "同步到全部列",
+};
 const featurePlugins: Record<Exclude<WikiEditorFeature, "core">, FC> = {
   inlineCode: ReactCodePlugin,
   codeBlock: ReactCodemirrorPlugin,
@@ -96,7 +123,7 @@ const featurePlugins: Record<Exclude<WikiEditorFeature, "core">, FC> = {
   list: ReactListPlugin,
   image: ReactImagePlugin,
   rule: ReactHRPlugin,
-  table: ReactTablePlugin,
+  table: () => <ReactTablePlugin locale={tableLocale} />,
   collapsible: ReactCollapsiblePlugin,
   alert: ReactAlertPlugin,
   footnote: ReactFootnotePlugin,
@@ -146,6 +173,38 @@ export function WikiEditor({
   const [linkOpen, setLinkOpen] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   useWikiTableAlignment(host);
+  // Touch sends pointerleave on release. Keep Lobe's row/column grips
+  // available for a second tap, then dismiss them on the next outside tap.
+  useEffect(() => {
+    const root = host.current;
+    if (!root || disabled || !features.includes("table")) return;
+    let touched: Element | undefined;
+    function keepGrips(event: PointerEvent) {
+      if (
+        event.pointerType !== "touch" ||
+        !(event.target instanceof Element) ||
+        !event.target.matches(".editor_table_scrollable_wrapper")
+      )
+        return;
+      touched = event.target;
+      event.stopPropagation();
+    }
+    function dismiss(event: PointerEvent) {
+      if (
+        !touched ||
+        (event.target instanceof Node && touched.contains(event.target))
+      )
+        return;
+      touched.dispatchEvent(new PointerEvent("pointerleave"));
+      touched = undefined;
+    }
+    root.addEventListener("pointerleave", keepGrips, true);
+    document.addEventListener("pointerdown", dismiss, true);
+    return () => {
+      root.removeEventListener("pointerleave", keepGrips, true);
+      document.removeEventListener("pointerdown", dismiss, true);
+    };
+  }, [disabled, features]);
   const virtualAnchor = useRef({ getBoundingClientRect: () => new DOMRect() });
   const savedSelection = useRef<ReturnType<typeof editor.getSelection>>(null);
   const rememberSelection = useCallback(() => {
@@ -156,6 +215,8 @@ export function WikiEditor({
     (anchor?: HTMLElement) => {
       const root = editor.getRootElement();
       if (disabled || !root) return;
+      rememberSelection();
+      editor.dispatchCommand(HIDE_TOOLBAR_COMMAND, undefined);
       const range = window.getSelection();
       const rect =
         range?.rangeCount && root.contains(range.anchorNode)
@@ -180,7 +241,7 @@ export function WikiEditor({
       setLinkOpen(false);
       setFormatOpen(true);
     },
-    [editor, disabled],
+    [editor, disabled, rememberSelection],
   );
   async function applyFormat(run: () => void) {
     setFormatOpen(false);
@@ -221,6 +282,20 @@ export function WikiEditor({
     saveChange.current(data, !hasContent(data.root));
   }, [read]);
 
+  const quickFormats = [
+    [
+      "core",
+      "粗体",
+      Bold,
+      () => editor.dispatchCommand(FORMAT_TEXT_COMMAND, "bold"),
+    ],
+    [
+      "core",
+      "斜体",
+      Italic,
+      () => editor.dispatchCommand(FORMAT_TEXT_COMMAND, "italic"),
+    ],
+  ] as const;
   const actions = [
     [
       "core",
@@ -234,18 +309,7 @@ export function WikiEditor({
       Heading3,
       () => editor.dispatchCommand(INSERT_HEADING_COMMAND, { tag: "h3" }),
     ],
-    [
-      "core",
-      "粗体",
-      Bold,
-      () => editor.dispatchCommand(FORMAT_TEXT_COMMAND, "bold"),
-    ],
-    [
-      "core",
-      "斜体",
-      Italic,
-      () => editor.dispatchCommand(FORMAT_TEXT_COMMAND, "italic"),
-    ],
+    ...quickFormats,
     [
       "inlineCode",
       "行内代码",
@@ -405,14 +469,6 @@ export function WikiEditor({
           )}
         </PopoverContent>
       </Popover>
-      {!disabled && !formatOpen && (
-        <WikiSelectionTools
-          editor={editor}
-          host={host}
-          onFormat={openTools}
-          onSelection={rememberSelection}
-        />
-      )}
       <div className="hutian-wiki-body hutian-wiki-edit" aria-label="资料正文">
         <MotionProvider motion={motion}>
           <Editor
@@ -426,7 +482,44 @@ export function WikiEditor({
             enableHeadingFold={false}
             enableHeadingAnchor={false}
             placeholder="开始填写正文…"
-          />
+          >
+            {!disabled && !formatOpen && (
+              <ReactToolbarPlugin className="hutian-wiki-text-tools">
+                <div
+                  role="toolbar"
+                  aria-label="选中文字的格式"
+                  className="flex items-center gap-0.5"
+                  onMouseDown={(e) => e.preventDefault()}
+                >
+                  {quickFormats.map(([, label, Icon, run]) => (
+                    <Button
+                      key={label}
+                      aria-label={label}
+                      title={label}
+                      tabIndex={-1}
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      onClick={() => run()}
+                    >
+                      <Icon />
+                    </Button>
+                  ))}
+                  <Button
+                    aria-label="更多格式"
+                    title="更多格式"
+                    tabIndex={-1}
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => openTools()}
+                  >
+                    <Ellipsis />
+                  </Button>
+                </div>
+              </ReactToolbarPlugin>
+            )}
+          </Editor>
         </MotionProvider>
       </div>
     </div>

@@ -59,7 +59,7 @@ Select、Dialog、Sheet、Table、Tabs、Tooltip、Slider 等基础交互。原�
 | 轻量说明、日期与搜索选择 | shadcn/ui `Tooltip`、`Popover + Calendar`、`Popover + Command` |
 | 表单结构 | shadcn/ui `FieldGroup + Field`；相关选项使用 `FieldSet + FieldLegend` |
 | 文本和输入内动作 | shadcn/ui `Input`、`Textarea`、`InputGroup + InputGroupAddon` |
-| 知识正文编辑 | Tiptap 3 开源编辑器及 Markdown、普通表格、列表扩展；工具栏组合现有 shadcn/ui primitive，源码模式使用 Textarea |
+| 知识正文编辑 | Wiki 正文使用 Lobe Editor 与 Lexical，表格及选区使用 Lobe 插件，工作台的 Markdown 源码使用 CodeMirror 6。独立的 MarkdownEditor 仍使用 Tiptap。 |
 | 固定单选 | shadcn/ui `Select + SelectGroup`；只有极简无搜索表单才使用 `NativeSelect` |
 | 搜索单选和多选 | 默认 `Popover + Command`；独立 `Combobox` 必须先用 CLI 验证当前 Radix 产物 |
 | 布尔、互斥、多选和范围 | shadcn/ui `Switch`、`RadioGroup`、`Checkbox`、`ToggleGroup`、`Slider` |

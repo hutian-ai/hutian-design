@@ -198,7 +198,7 @@ export function SearchSelect({
   label,
   disabled = false,
 }: {
-  options: FilterOption[];
+  options: (FilterOption & { disabled?: boolean })[];
   value: string;
   onChange: (value: string) => void;
   label: string;
@@ -234,6 +234,7 @@ export function SearchSelect({
             {options.map((o) => (
               <CommandItem
                 key={o.value}
+                disabled={o.disabled}
                 value={o.value + " " + o.label}
                 onSelect={() => {
                   onChange(o.value);

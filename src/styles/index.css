@@ -394,23 +394,25 @@
   min-height: 12rem;
   outline: none;
 }
-.hutian-wiki-selection-tools {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 6;
-  visibility: hidden;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  width: max-content;
-  max-width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--popover);
+@media (pointer: coarse) {
+  .hutian-wiki-edit .editor_table_scrollable_wrapper button[aria-label]::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+}
+/* Lobe portals use the workspace theme even outside the editor subtree. */
+body:has(.hutian-wiki-edit) > [role="menu"][contenteditable="false"],
+body .hutian-wiki-text-tools {
   color: var(--popover-foreground);
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.09);
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+body:has(.hutian-wiki-edit)
+  > [role="menu"][contenteditable="false"]
+  button:hover {
+  background: var(--accent);
 }
 .hutian-wiki-shell {
   position: relative;
@@ -422,12 +424,6 @@
   right: 0.25rem;
   background: var(--background);
 }
-.hutian-wiki-edit :is(td, th)[data-wiki-active-cell] {
-  outline: 1.5px solid var(--positive-text);
-  outline-offset: -1.5px;
-  background-color: color-mix(in srgb, var(--brand) 9%, var(--background));
-}
-
 .hutian-wiki-body table.editor_table .editor_table_cell[data-wiki-numeric] {
   text-align: right;
 }
