@@ -10,7 +10,14 @@ export type ExecutionBlock = {
   diagnostic?: { label: string; detail: string; kind?: "compaction" };
   thinking?: { startedAt?: string; completedAt?: string; summary?: string };
 };
-export type ExecutionProjection = { final: string; blocks: ExecutionBlock[] };
+export type ExecutionProjection = {
+  final: string;
+  blocks: ExecutionBlock[];
+  wait?: {
+    label: string;
+    detail: string;
+  };
+};
 export type ExecutionInteraction = {
   id: string;
   title: string;
@@ -57,6 +64,11 @@ export type ChatExecutionProps = {
   projection: ExecutionProjection;
   failure?: { reason: string | null; runtimeLabel?: string | null };
   runId: string;
+  stopReceipt?: {
+    detail?: string;
+    renderDownloadCard?: (waitLabel: string) => ReactNode;
+    runDetails?: string;
+  };
   onProcessVisibilityChange?: (open: boolean) => void;
   onControl(command: ExecutionControl): Promise<ExecutionActionResult>;
   onRetrieveOutputs(): Promise<ExecutionActionResult>;

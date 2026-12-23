@@ -14,7 +14,6 @@ import {
   ShieldAlert,
   FileText,
   Square,
-  LoaderCircle,
   FileArchive,
 } from "lucide-react";
 import { Button } from "../ui/button.js";
@@ -45,6 +44,7 @@ import {
 import ToolChips, { type ToolStep } from "../beautiful-ui/tool-chips.js";
 import ThinkingState from "../beautiful-ui/thinking-state.js";
 import { ActivityMarkdown } from "../assistant-ui/markdown-text.js";
+import { ExecutionStatus, WaitRunDetails } from "./execution-status.js";
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 function commandText(value: unknown): string {
@@ -251,6 +251,16 @@ function NativeQuestion({
     </form>
   );
 }
+function duration(seconds: number) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  const parts = [];
+  if (hours) parts.push(`${hours} 小时`);
+  if (minutes) parts.push(`${minutes} 分`);
+  if (seconds % 60 || !seconds) parts.push(`${seconds % 60} 秒`);
+  return parts.join(" ");
+}
+
 function ThinkingStatus({
   thinking,
   activity,
@@ -407,6 +417,7 @@ export function ChatExecution({
   projection,
   failure,
   runId,
+  stopReceipt,
   onControl,
   onRetrieveOutputs,
   onProcessVisibilityChange,
@@ -422,6 +433,13 @@ export function ChatExecution({
   const terminal = ["completed", "failed", "cancelled"].includes(
     activity.state,
   );
+  const stoppedWait =
+    activity.state === "cancelled" ? projection.wait : undefined;
+  const waitLabel = stopReceipt?.detail
+    ? `已停止等待 · ${stopReceipt.detail}`
+    : "已停止等待";
+  const waitDetails =
+    stoppedWait && !stopReceipt?.renderDownloadCard && stopReceipt?.runDetails;
   const [manual, setManual] = useState<boolean | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -540,7 +558,9 @@ export function ChatExecution({
         ? "已完成"
         : `已工作 ${seconds} 秒`
       : activity.state === "cancelled"
-        ? "已停止"
+        ? stoppedWait
+          ? "执行过程"
+          : "已停止"
         : failure?.runtimeLabel
           ? `未完成 · ${failure.runtimeLabel}`
           : "未完成";
@@ -582,7 +602,7 @@ export function ChatExecution({
                       />
                     </Button>
                   </CollapsibleTrigger>
-                ) : (
+                ) : stoppedWait ? null : (
                   <p
                     data-slot="turn-work-header"
                     className="text-xs text-muted-foreground [overflow-wrap:anywhere]"
@@ -932,25 +952,38 @@ export function ChatExecution({
             </div>,
           )}
       </Collapsible>
+      {stoppedWait &&
+        (stopReceipt?.renderDownloadCard ? (
+          <div data-slot="turn-stop-receipt" className="mt-2 min-w-0">
+            {stopReceipt.renderDownloadCard(waitLabel)}
+          </div>
+        ) : (
+          <ExecutionStatus stopped afterContent={hasContent} label={waitLabel}>
+            {waitDetails && (
+              <WaitRunDetails reason={stoppedWait.label}>
+                <p>{waitDetails}</p>
+              </WaitRunDetails>
+            )}
+          </ExecutionStatus>
+        ))}
       {!terminal &&
         activity.state !== "unknown" &&
         interactions.length === 0 && (
-          <div
-            data-slot="turn-working"
-            className={`flex items-center gap-2 text-sm leading-5 text-muted-foreground ${hasContent ? "mt-5" : ""}`}
-            role="status"
+          <ExecutionStatus
+            afterContent={hasContent}
+            label={`${!hasContent && waitingFor ? `${waitingFor} · ` : ""}${projection.wait?.label ?? "工作中"}`}
+            detail={
+              projection.wait?.detail ??
+              (quietMinutes >= 1
+                ? `已 ${quietMinutes} 分钟未收到新进展`
+                : undefined)
+            }
+            elapsed={
+              seconds !== undefined && seconds >= 1
+                ? duration(seconds)
+                : undefined
+            }
           >
-            <LoaderCircle
-              aria-hidden="true"
-              className="size-4 shrink-0 motion-safe:animate-spin"
-            />
-            <span>
-              {!hasContent && waitingFor && `${waitingFor} · `}工作中
-              {seconds !== undefined && seconds >= 1 ? ` · ${seconds} 秒` : ""}
-              {quietMinutes >= 1 && (
-                <span className="ml-2">已 {quietMinutes} 分钟未收到新进展</span>
-              )}
-            </span>
             {showStop &&
               activity.state === "running" &&
               onSteer &&
@@ -975,7 +1008,7 @@ export function ChatExecution({
                 {pending.stop ? "停止结果待确认" : "停止"}
               </Button>
             )}
-          </div>
+          </ExecutionStatus>
         )}
     </div>
   );
