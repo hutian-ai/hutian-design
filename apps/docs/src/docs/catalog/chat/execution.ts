@@ -15,6 +15,11 @@ export default {
         "失败时直接显示调用方提供的安全说明和执行环境，收起过程后仍可见。",
       ),
       prop("projection", "ExecutionProjection", "已映射为 UI 的有序过程块。"),
+      prop(
+        "stopReceipt",
+        "ChatExecutionProps['stopReceipt']",
+        "renderDownloadCard 接收含 detail 的等待回执，传给 DownloadCard 的 waitLabel 后，回执显示在卡片标题行。下载状态随进度更新。没有卡片时，runDetails 提供独立的「运行详情」。",
+      ),
       prop("runId", "string", "隔离展开偏好的运行标识。"),
       prop(
         "onControl / onRetrieveOutputs",
