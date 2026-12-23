@@ -225,7 +225,7 @@ export default function ChatDemo({ id }: { id: string }) {
           id === "approval"
             ? "approval"
             : id === "questions"
-              ? "question"
+              ? "questionGroups"
               : id === "states"
                 ? "waiting"
                 : id === "execution"

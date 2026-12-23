@@ -23,6 +23,15 @@ export type ExecutionInteraction = {
   title: string;
   status: string;
   canAllow: boolean;
+  /** Choices already quoted in the reply, presented with the question once. */
+  summaryOptions?: string[];
+  /** Confirmed result for a question retained in the reply. */
+  receiptLabel?: string;
+  /** Zero-based index into summaryOptions, only for a confirmed choice. */
+  selectedOptionIndex?: number;
+  /** Individual prompts in a grouped request. Answers are confirmed public labels only. */
+  questionItems?: Array<{ title: string; answer?: string }>;
+  continuation?: "waiting" | "answered" | "syncing" | "closed";
   details?: unknown;
   options?: Array<{ optionId: string; name: string; kind: string }>;
   form?: {

@@ -38,6 +38,7 @@ import {
   ActivityMarkdown,
 } from "../../../src/assistant-ui/markdown-text";
 import { ChatExecution } from "../../../src/chat/execution";
+import { DownloadCard } from "../../../src/chat/download-details";
 import type {
   ExecutionProjection,
   ExecutionView,
@@ -56,7 +57,9 @@ type Scene =
   | "running"
   | "approval"
   | "question"
+  | "questionGroups"
   | "completed"
+  | "download"
   | "failed"
   | "cancelled"
   | "unknown";
@@ -65,7 +68,9 @@ const labels: Record<Scene, string> = {
   running: "流式回复与工具",
   approval: "原生审批",
   question: "结构化提问",
+  questionGroups: "多组提问",
   completed: "完成与过程折叠",
+  download: "停止等待下载",
   failed: "失败",
   cancelled: "停止",
   unknown: "结果待核对",
@@ -79,12 +84,55 @@ const answer =
   '基础 UI 和聊天 UI 已拆分。\n\n- 消息、输入框与工具过程使用同一套组件。\n- 业务数据和权限由调用方提供。\n\n```tsx\nimport { Button } from "@hutian-ai/design/ui/button";\n```';
 
 function AssistantPreview() {
+  const { scene } = useContext(SceneContext);
+  return <AssistantScene key={scene} />;
+}
+
+const scopeQuestion = {
+  key: "scope",
+  title: "选择展示范围",
+  choices: ["基础组件", "聊天组件"],
+};
+const demoGroups = [
+  [
+    scopeQuestion,
+    {
+      key: "detail",
+      title: "每个组件需要展示哪些内容？",
+      choices: ["仅展示交互效果", "附上用法和代码"],
+    },
+  ],
+  [
+    {
+      key: "theme",
+      title: "用哪种主题演示？",
+      choices: ["跟随系统", "浅色", "深色"],
+    },
+  ],
+];
+
+function AssistantScene() {
   const { scene, setScene, reply } = useContext(SceneContext);
-  const running = ["waiting", "running", "approval", "question"].includes(
-    scene,
-  );
+  const [responses, setResponses] = useState<
+    Record<
+      string,
+      {
+        action: string;
+        content?: Record<string, string>;
+      }
+    >
+  >({});
+  const questions =
+    scene === "questionGroups"
+      ? demoGroups
+      : scene === "question"
+        ? [[scopeQuestion]]
+        : [];
+  const running =
+    ["waiting", "running", "approval"].includes(scene) ||
+    questions.some((_, i) => !responses["demo-question-" + i]);
   const activity: ExecutionView = {
-    state: running ? "running" : scene,
+    state: running ? "running" : scene === "download" ? "cancelled" : scene,
     startedAt: "2026-11-16T00:00:00Z",
     finishedAt: running ? null : "2026-11-16T00:00:12Z",
     historyTruncated: false,
@@ -122,37 +170,80 @@ function AssistantPreview() {
               ],
             },
           ]
-        : scene === "question"
-          ? [
-              {
-                id: "demo-question",
-                title: "选择展示范围",
-                status: "pending",
-                canAllow: false,
-                form: {
-                  mode: "form",
-                  message: "演示结构化问答，不会保存业务配置。",
-                  requestedSchema: {
-                    type: "object",
-                    required: ["scope"],
-                    properties: {
-                      scope: {
-                        type: "string",
-                        title: "展示范围",
-                        enum: ["基础组件", "聊天组件"],
-                      },
-                    },
-                  },
+        : questions.map((group, i) => {
+            const id = "demo-question-" + i;
+            const response = responses[id];
+            const accepted = response?.action === "accept";
+            const title = group[0].title;
+            const fields: Record<string, unknown> = {};
+            for (const { key, title, choices } of group) {
+              fields[key] = {
+                type: "string",
+                title,
+                customValue: "custom",
+                oneOf: [
+                  ...choices.map((label) => ({ const: label, title: label })),
+                  { const: "custom", title: "其他" },
+                ],
+              };
+              fields[key + "Note"] = { type: "string", noteFor: key };
+            }
+            const labels = [...group[0].choices, "其他回答"];
+            return {
+              id,
+              title,
+              canAllow: false,
+              status: response ? "delivered" : "pending",
+              receiptLabel: response
+                ? accepted
+                  ? "已回答"
+                  : "已拒绝回答"
+                : undefined,
+              ...(group.length > 1
+                ? {
+                    questionItems: group.map(({ key, title, choices }) => {
+                      const value = accepted && response.content?.[key];
+                      return {
+                        title,
+                        answer:
+                          value && choices.includes(value)
+                            ? value
+                            : value === "custom"
+                              ? "其他回答"
+                              : undefined,
+                      };
+                    }),
+                  }
+                : {
+                    summaryOptions: labels,
+                    selectedOptionIndex: accepted
+                      ? [...group[0].choices, "custom"].indexOf(
+                          response.content?.[group[0].key] ?? "",
+                        )
+                      : undefined,
+                  }),
+              form: {
+                mode: "form",
+                message: title,
+                requestedSchema: {
+                  type: "object",
+                  requireAnswers: true,
+                  required: group.map((q) => q.key),
+                  properties: fields,
                 },
               },
-            ]
-          : [],
+            };
+          }),
   };
   // Running scenes show elapsed time from opening this preview, not a fabricated result.
   const [openedAt] = useState(() => new Date().toISOString());
   if (running) activity.startedAt = openedAt;
   const projection: ExecutionProjection = {
     final: scene === "completed" ? answer : "",
+    wait:
+      scene === "download"
+        ? { label: "等待封面设计.png 下载", detail: "" }
+        : undefined,
     blocks:
       scene === "waiting"
         ? []
@@ -168,7 +259,10 @@ function AssistantPreview() {
             },
             {
               id: "commentary",
-              text: "我正在核对组件依赖，并检查聊天输入与执行过程。",
+              text:
+                scene === "download"
+                  ? "正在等待封面设计.png 下载。"
+                  : "我正在核对组件依赖，并检查聊天输入与执行过程。",
             },
             ...[1, 2].map((n) => ({
               id: `tool-${n}`,
@@ -214,7 +308,6 @@ function AssistantPreview() {
   return (
     <ChatMessageRoot role="assistant">
       <ChatExecution
-        key={scene}
         runId={`design-showcase-${scene}`}
         failure={{
           runtimeLabel: "演示设备",
@@ -222,9 +315,32 @@ function AssistantPreview() {
         }}
         activity={activity}
         projection={projection}
+        stopReceipt={
+          scene === "download"
+            ? {
+                renderDownloadCard: (waitLabel) => (
+                  <DownloadCard
+                    waitLabel={waitLabel}
+                    progress={{
+                      name: "封面设计.png",
+                      status: "暂无新进展",
+                      received: 15 * 1024 * 1024,
+                      total: 40 * 1024 * 1024,
+                      updated: "演示数据",
+                    }}
+                  />
+                ),
+              }
+            : undefined
+        }
         hasAnswer={Boolean(body)}
         onControl={async (command) => {
           if (command.kind === "stop") setScene("cancelled");
+          const id = command.requestId;
+          if (id?.startsWith("demo-question-")) {
+            const response = command.response as (typeof responses)[string];
+            setResponses((previous) => ({ ...previous, [id]: response }));
+          }
           return { ok: true };
         }}
         onRetrieveOutputs={async () => ({

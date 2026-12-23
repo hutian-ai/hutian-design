@@ -243,6 +243,26 @@
     padding: 15px 18px;
     overflow-wrap: anywhere;
   }
+  & [data-slot="chat-question"] {
+    max-width: 42rem;
+    background: var(--chat-panel);
+    border-radius: var(--part-approval-radius);
+    overflow-wrap: anywhere;
+  }
+  & [data-slot="question-dock"] > [data-slot="chat-question"] {
+    max-width: none;
+    border-radius: var(--part-composer-radius);
+    & [data-slot="question-actions"] {
+      position: sticky;
+      bottom: 0;
+      background: var(--chat-panel);
+      padding-top: 8px;
+      margin-top: 4px;
+    }
+    & [data-question-body] {
+      scroll-padding-block: 4px 52px;
+    }
+  }
   & [data-slot="chat-approval"] {
     background: var(--part-approval-fill);
     border-radius: var(--part-approval-radius);
