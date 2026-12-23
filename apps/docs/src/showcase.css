@@ -193,7 +193,7 @@ body {
   font-size: 13px;
   line-height: 1.9;
 }
-.docs-article section {
+.docs-article > section {
   scroll-margin-top: 86px;
   margin-bottom: 38px;
 }
@@ -285,7 +285,7 @@ body {
 .docs-preview-full {
   min-width: 0;
 }
-.docs-preview-full > div > div:last-child {
+.docs-preview-full > div:not(.chat-preview) > div:last-child {
   height: 600px;
   min-height: 400px;
 }

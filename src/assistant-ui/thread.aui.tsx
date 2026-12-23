@@ -5,6 +5,7 @@ import {
   ComposerAttachments,
   UserMessageAttachments,
 } from "./elements/attachment.aui.js";
+import { QuestionDockScope, QuestionDockSlot } from "../chat/question-dock.js";
 import { File } from "./file.js";
 import { ThreadFollowupSuggestions } from "./elements/follow-up-suggestions.aui.js";
 import { Image as MessageImage } from "./image.js";
@@ -182,12 +183,14 @@ export const Thread: FC<ThreadProps> = ({
 }) => {
   return (
     <ThreadComponentsContext.Provider value={components}>
-      <ThreadRoot
-        autoFocus={autoFocus}
-        composer={composer}
-        beforeMessages={beforeMessages}
-        historyError={historyError}
-      />
+      <QuestionDockScope>
+        <ThreadRoot
+          autoFocus={autoFocus}
+          composer={composer}
+          beforeMessages={beforeMessages}
+          historyError={historyError}
+        />
+      </QuestionDockScope>
     </ThreadComponentsContext.Provider>
   );
 };
@@ -239,6 +242,7 @@ const ThreadRoot: FC<{
           <ThreadScrollToBottom />
           <ThreadFollowupSuggestions />
           {composer?.before}
+          <QuestionDockSlot />
           <ThreadComposer autoFocus={autoFocus} configuration={composer} />
           <AuiIf condition={(s) => isNewChatView(s) && s.composer.isEmpty}>
             <ThreadSuggestions />

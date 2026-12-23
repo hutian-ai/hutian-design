@@ -8,6 +8,8 @@ import type { ExecutionOutput } from "./types.js";
 import { useScrollLock } from "@assistant-ui/react";
 import type { ExecutionView, ChatExecutionProps } from "./types.js";
 import {
+  CornerDownRight,
+  Plus,
   Brain,
   ChevronDown,
   Download,
@@ -45,6 +47,9 @@ import ToolChips, { type ToolStep } from "../beautiful-ui/tool-chips.js";
 import ThinkingState from "../beautiful-ui/thinking-state.js";
 import { ActivityMarkdown } from "../assistant-ui/markdown-text.js";
 import { ExecutionStatus, WaitRunDetails } from "./execution-status.js";
+import { Textarea } from "../ui/textarea.js";
+import type { ExecutionInteraction } from "./types.js";
+import { PendingQuestion } from "./question-dock.js";
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 function commandText(value: unknown): string {
@@ -119,45 +124,341 @@ function OutputPreview(file: ExecutionOutput) {
     </Dialog>
   );
 }
+// Keep inline identifiers readable without turning form text into links or images.
+function QuestionText({ text }: { text: string }) {
+  return text.split(/(`[^`\n]+`)/g).map((part, index) =>
+    index % 2 ? (
+      <code
+        key={index}
+        className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em] font-normal"
+      >
+        {part.slice(1, -1)}
+      </code>
+    ) : (
+      part
+    ),
+  );
+}
+
+function QuestionReceipt({ request }: { request: ExecutionInteraction }) {
+  const { form, receiptLabel, selectedOptionIndex, summaryOptions } = request;
+  const answer =
+    selectedOptionIndex === undefined
+      ? undefined
+      : summaryOptions?.[selectedOptionIndex];
+  const items = request.questionItems ?? [
+    { title: form?.message.trim() || request.title, answer },
+  ];
+  const ref = useRef<HTMLDivElement>(null);
+  const lockScroll = useScrollLock(ref, 200);
+  const [open, setOpen] = useState(false);
+  const hasAnswer = items.some((item) => item.answer);
+  const multiple = items.length > 1;
+  return (
+    <Collapsible
+      ref={ref}
+      open={open}
+      onOpenChange={(next) => {
+        lockScroll();
+        setOpen(next);
+      }}
+      data-slot="question-receipt"
+      className={`relative w-fit min-w-0 max-w-full rounded-r-lg bg-card [overflow-wrap:anywhere] before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:rounded-full data-[state=open]:max-w-[min(100%,42rem)] ${hasAnswer ? "before:bg-primary/75" : "before:bg-muted-foreground/50"}`}
+    >
+      <CollapsibleTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          title={open ? "收起原题" : "查看原题"}
+          className="h-auto min-h-9 w-full min-w-0 items-start justify-start gap-2.5 rounded-l-none rounded-r-lg px-3 py-2 text-left text-[13px] leading-5 font-normal whitespace-normal text-muted-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70 has-[>svg]:px-3"
+        >
+          <span className="shrink-0">
+            {hasAnswer ? "你的回答" : receiptLabel}
+          </span>
+          {!open && hasAnswer ? (
+            <span className="min-w-0 space-y-1 text-sm font-medium text-foreground">
+              {items.map((item, index) =>
+                item.answer ? (
+                  <span className="line-clamp-2" key={index}>
+                    {multiple && (
+                      <span className="mr-1.5 font-normal text-muted-foreground">
+                        {index + 1}.
+                      </span>
+                    )}
+                    <QuestionText text={item.answer} />
+                  </span>
+                ) : null,
+              )}
+            </span>
+          ) : multiple ? (
+            <span>{items.length} 个问题</span>
+          ) : null}
+          <ChevronDown
+            aria-hidden
+            className={`ml-auto size-3.5 self-center transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+          />
+          <span className="sr-only">{open ? "收起原题" : "查看原题"}</span>
+        </Button>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div
+          data-conversation-selectable=""
+          className="mx-3 divide-y text-sm leading-relaxed whitespace-pre-wrap"
+        >
+          {items.map((item, index) => (
+            <div key={index} className="space-y-1.5 py-2.5 first:pt-1">
+              <p className="text-muted-foreground">
+                {multiple && `${index + 1}. `}
+                <QuestionText text={item.title} />
+              </p>
+              {item.answer && (
+                <p className="flex items-start gap-2 text-[15px] leading-6 font-medium text-foreground">
+                  <CornerDownRight
+                    aria-hidden
+                    className="mt-1 size-4 shrink-0 text-primary"
+                  />
+                  <span className="min-w-0">
+                    <QuestionText text={item.answer} />
+                  </span>
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
 function NativeQuestion({
+  continuation,
+  decline,
+  heading,
+  message,
   schema,
   disabled,
   submit,
 }: {
+  continuation: boolean;
+  decline(): void;
+  heading: string;
+  message: string;
   schema: Record<string, unknown>;
   disabled: boolean;
   submit(value: Record<string, unknown>): void;
 }) {
   const [values, setValues] = useState<Record<string, unknown>>({});
+  const [openNotes, setOpenNotes] = useState<Record<string, boolean>>({});
   const prefix = useId();
   const properties = Object.entries(record(schema.properties));
+  // A note is part of its owning question. Leave ordinary MCP forms intact.
+  const pages = properties.filter(([, raw]) => !record(raw).noteFor);
+  const paged =
+    (continuation || schema.requireAnswers === true) && pages.length > 1;
+  const [page, setPage] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!paged) return;
+    const panel = formRef.current?.closest("[data-question-body]");
+    if (panel) panel.scrollTop = 0;
+  }, [page, paged]);
+  const current = Math.min(page, pages.length - 1);
+  const pageKey = pages[current]?.[0];
+  const last = !paged || current === pages.length - 1;
+  const visible = paged
+    ? properties.filter(
+        ([key, raw]) => key === pageKey || record(raw).noteFor === pageKey,
+      )
+    : properties;
   const required = Array.isArray(schema.required) ? schema.required : [];
-  const supported = properties.every(([, f]) =>
-    ["string", "integer", "number", "boolean"].includes(String(record(f).type)),
+  const supported = properties.every(([, raw]) => {
+    const field = record(raw);
+    if (field.oneOf !== undefined)
+      return (
+        field.type === "string" &&
+        Array.isArray(field.oneOf) &&
+        field.oneOf.length > 0 &&
+        field.oneOf.every(
+          (item: unknown) => typeof record(item).const === "string",
+        )
+      );
+    return ["string", "integer", "number", "boolean"].includes(
+      String(field.type),
+    );
+  });
+  function incomplete(fields: typeof properties) {
+    return fields.some(([key, raw]) => {
+      const field = record(raw);
+      const value = String(values[key] ?? "").trim();
+      if (required.includes(key) && !value) return true;
+      if (field.noteFor || (!continuation && schema.requireAnswers !== true))
+        return false;
+      if (value && value !== field.customValue) return false;
+      return !fields.some(
+        ([name, item]) =>
+          record(item).noteFor === key && String(values[name] ?? "").trim(),
+      );
+    });
+  }
+  const blocked = disabled || incomplete(last ? properties : visible);
+  const declineButton = (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      disabled={disabled}
+      onClick={decline}
+    >
+      {paged
+        ? "拒绝整组"
+        : continuation || schema.requireAnswers === true
+          ? "拒绝回答"
+          : "拒绝"}
+    </Button>
   );
   if (!supported)
     return (
-      <p className="text-sm text-muted-foreground">
-        这份原生表单暂不支持在当前页面回答，请在执行端处理。
-      </p>
+      <>
+        <p className="text-sm text-muted-foreground">
+          这份原生表单暂不支持在当前页面回答，请在执行端处理。
+        </p>
+        {declineButton}
+      </>
     );
   return (
     <form
-      className="w-full space-y-3"
+      ref={formRef}
+      className="w-full min-w-0 space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
-        submit(values);
+        if (blocked) return;
+        if (!last) setPage(current + 1);
+        else submit(values);
       }}
     >
-      {properties.map(([key, raw]) => {
+      {visible.map(([key, raw]) => {
         const field = record(raw);
         const choices = Array.isArray(field.enum) ? field.enum : undefined;
         const numeric = field.type === "integer" || field.type === "number";
         const id = `${prefix}-${key}`;
+        const title = String(field.title ?? key).trim();
+        const repeated = !paged && (title === heading || title === message);
+        if (typeof field.noteFor === "string" && field.type === "string") {
+          const question = record(record(schema.properties)[field.noteFor]);
+          const choice = values[field.noteFor];
+          const custom =
+            typeof question.customValue === "string" &&
+            choice === question.customValue;
+          const mustFill = custom || required.includes(key);
+          if (
+            Array.isArray(question.oneOf) &&
+            !mustFill &&
+            !openNotes[key] &&
+            !values[key]
+          ) {
+            if (choice === undefined) return null;
+            return (
+              <Button
+                key={key}
+                type="button"
+                variant="ghost"
+                size="xs"
+                disabled={disabled}
+                className="text-muted-foreground"
+                onClick={() =>
+                  setOpenNotes((prev) => ({ ...prev, [key]: true }))
+                }
+              >
+                <Plus aria-hidden className="size-3.5" />
+                补充说明
+              </Button>
+            );
+          }
+          return (
+            <div key={key} className="space-y-1.5">
+              <Label
+                htmlFor={id}
+                className="text-xs leading-5 text-muted-foreground"
+              >
+                {custom ? "其他回答" : "补充说明"}
+                {mustFill ? "（必填）" : "（选填）"}
+              </Label>
+              <Textarea
+                id={id}
+                disabled={disabled}
+                required={mustFill}
+                minLength={
+                  typeof field.minLength === "number"
+                    ? field.minLength
+                    : undefined
+                }
+                maxLength={
+                  typeof field.maxLength === "number"
+                    ? field.maxLength
+                    : undefined
+                }
+                value={String(values[key] ?? "")}
+                onChange={(event) =>
+                  setValues((prev) => ({ ...prev, [key]: event.target.value }))
+                }
+              />
+            </div>
+          );
+        }
+        if (Array.isArray(field.oneOf))
+          return (
+            <fieldset
+              key={key}
+              disabled={disabled}
+              className="min-w-0 space-y-1"
+            >
+              <legend
+                className={repeated ? "sr-only" : "mb-1 text-sm font-medium"}
+              >
+                <QuestionText text={title} />
+                {required.includes(key) ? " *" : ""}
+              </legend>
+              {typeof field.description === "string" && (
+                <p className="text-xs text-muted-foreground">
+                  {field.description}
+                </p>
+              )}
+              {field.oneOf.map((rawChoice: unknown) => {
+                const choice = record(rawChoice);
+                const value = String(choice.const);
+                return (
+                  <label
+                    key={value}
+                    className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-sm leading-5 hover:bg-accent has-checked:bg-accent"
+                  >
+                    <input
+                      type="radio"
+                      name={id}
+                      value={value}
+                      required={required.includes(key)}
+                      className="mt-1 shrink-0 accent-primary"
+                      checked={values[key] === value}
+                      onChange={() =>
+                        setValues((prev) => ({ ...prev, [key]: value }))
+                      }
+                    />
+                    <span className="min-w-0">
+                      <QuestionText text={String(choice.title ?? value)} />
+                      {typeof choice.description === "string" && (
+                        <span className="block text-xs text-muted-foreground">
+                          {choice.description}
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                );
+              })}
+            </fieldset>
+          );
         return (
           <div key={key} className="space-y-1">
-            <Label htmlFor={id}>
-              {String(field.title ?? key)}
+            <Label htmlFor={id} className={repeated ? "sr-only" : undefined}>
+              {title}
               {required.includes(key) ? " *" : ""}
             </Label>
             {Boolean(field.description) && (
@@ -239,15 +540,39 @@ function NativeQuestion({
           </div>
         );
       })}
-      <Button
-        size="sm"
-        disabled={
-          disabled || required.some((key) => values[String(key)] === undefined)
-        }
-        type="submit"
+      {continuation && last && (
+        <p className="text-xs leading-5 text-muted-foreground">
+          回答将发到当前会话，原成员会继续处理。请勿填写密码或令牌。
+        </p>
+      )}
+      <div
+        data-slot="question-actions"
+        className="flex flex-wrap items-center justify-end gap-2"
       >
-        提交回答
-      </Button>
+        {paged && (
+          <span
+            aria-live="polite"
+            className="mr-auto text-xs text-muted-foreground"
+          >
+            第 {current + 1} / {pages.length} 题
+          </span>
+        )}
+        {declineButton}
+        {paged && current > 0 && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => setPage(current - 1)}
+          >
+            上一题
+          </Button>
+        )}
+        <Button size="sm" disabled={blocked} type="submit">
+          {!last ? "下一题" : continuation ? "回答并继续" : "提交回答"}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -443,6 +768,7 @@ export function ChatExecution({
   const [manual, setManual] = useState<boolean | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [errorRequest, setErrorRequest] = useState<string>();
   const [pending, setPending] = useState<Record<string, string>>({});
   const operationIds = useRef<Record<string, string>>({});
   useEffect(() => {
@@ -460,8 +786,19 @@ export function ChatExecution({
     return () => clearInterval(timer);
   }, [terminal]);
   const interactions = activity.interactions.filter(
-    (r) => !["expired", "delivered", "resolved"].includes(r.status),
+    (r) =>
+      r.receiptLabel ||
+      !["expired", "delivered", "resolved"].includes(r.status),
   );
+  const hasActiveInteraction = interactions.some((r) => !r.receiptLabel);
+  const failedQuestion =
+    error &&
+    interactions.find(
+      (r) =>
+        r.id === errorRequest &&
+        r.status === "pending" &&
+        r.form?.mode === "form",
+    );
   const hasHistory =
     activity.historyTruncated ||
     activity.historyPending ||
@@ -497,6 +834,7 @@ export function ChatExecution({
     ] ??= crypto.randomUUID());
     setPending((p) => ({ ...p, [key]: id }));
     setBusy(key);
+    setErrorRequest(requestId);
     setError("");
     try {
       const result = await onControl({
@@ -674,6 +1012,8 @@ export function ChatExecution({
                 </CollapsibleContent>
               )}
               {interactions.map((request) => {
+                if (request.form?.mode === "form" && request.receiptLabel)
+                  return <QuestionReceipt key={request.id} request={request} />;
                 const details = record(request.details);
                 const input = record(details.rawInput);
                 const nativeTool = record(details.nativeMcpToolCall);
@@ -684,6 +1024,17 @@ export function ChatExecution({
                   (typeof input.serverName === "string"
                     ? input.serverName
                     : "");
+                const question = request.form?.mode === "form";
+                const submitting = Boolean(pending[request.id]);
+                const readOnly =
+                  request.status !== "pending" || (!question && submitting);
+                const grouped = request.questionItems && !readOnly;
+                const message = grouped ? "" : request.form?.message.trim();
+                const heading =
+                  toolName || (grouped ? "" : request.title.trim());
+                const summaryOptions = readOnly
+                  ? request.summaryOptions
+                  : undefined;
                 const preview =
                   typeof input.command === "string"
                     ? commandText(input.command)
@@ -698,18 +1049,20 @@ export function ChatExecution({
                           .map((part: Record<string, unknown>) => part.text)
                           .join("\n\n")
                       : "";
-                return (
-                  <div
-                    key={request.id}
-                    data-slot={request.form ? "chat-question" : "chat-approval"}
-                    className="space-y-2 rounded-md border p-3"
-                  >
-                    <p className="text-sm font-medium">
-                      {!request.form && (
-                        <ShieldAlert aria-hidden className="hidden" />
-                      )}
-                      {toolName || request.title}
-                    </p>
+                const content = (
+                  <>
+                    {heading && (
+                      <p className="text-sm font-medium leading-relaxed text-foreground">
+                        {!request.form && (
+                          <ShieldAlert aria-hidden className="hidden" />
+                        )}
+                        {request.form?.mode === "form" ? (
+                          <QuestionText text={heading} />
+                        ) : (
+                          heading
+                        )}
+                      </p>
+                    )}
                     {preview && (
                       <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs">
                         {preview}
@@ -724,14 +1077,35 @@ export function ChatExecution({
                       input.description !== preview && (
                         <p className="text-sm">{input.description}</p>
                       )}
-                    {request.form?.message && (
-                      <p className="text-sm">{request.form.message}</p>
+                    {message && message !== heading && (
+                      <p className="text-sm leading-relaxed">
+                        <QuestionText text={message} />
+                      </p>
                     )}
-                    {request.status !== "pending" || pending[request.id] ? (
+                    {summaryOptions?.length ? (
+                      <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed marker:text-muted-foreground">
+                        {summaryOptions.map((option, index) => (
+                          <li key={index}>
+                            <QuestionText text={option} />
+                          </li>
+                        ))}
+                      </ol>
+                    ) : null}
+                    {readOnly ? (
                       <p className="text-xs text-muted-foreground">
-                        {request.status === "unknown"
-                          ? "决定送达结果待核对"
-                          : "已提交，等待执行端确认"}
+                        {request.continuation === "closed"
+                          ? "原提问已结束，未提交回答"
+                          : request.continuation === "answered"
+                            ? "已回答"
+                            : request.continuation === "waiting"
+                              ? "正在发送回答…"
+                              : request.status === "unknown"
+                                ? request.form?.mode === "form"
+                                  ? terminal
+                                    ? "本轮已结束，无法确认回答是否送达"
+                                    : "无法确认回答是否送达"
+                                  : "决定送达结果待核对"
+                                : "已提交，等待执行端确认"}
                       </p>
                     ) : (
                       <div
@@ -739,29 +1113,28 @@ export function ChatExecution({
                         className="flex flex-wrap gap-2"
                       >
                         {request.form?.mode === "form" ? (
-                          <>
-                            <NativeQuestion
-                              schema={request.form.requestedSchema ?? {}}
-                              disabled={Boolean(busy)}
-                              submit={(content) =>
-                                void act("respond", request.id, {
-                                  action: "accept",
-                                  content,
-                                })
-                              }
-                            />
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() =>
-                                void act("respond", request.id, {
-                                  action: "decline",
-                                })
-                              }
-                            >
-                              拒绝
-                            </Button>
-                          </>
+                          <NativeQuestion
+                            continuation={request.continuation === "waiting"}
+                            heading={heading}
+                            message={message ?? ""}
+                            schema={request.form.requestedSchema ?? {}}
+                            disabled={
+                              Boolean(busy) ||
+                              submitting ||
+                              request.continuation === "syncing"
+                            }
+                            submit={(content) =>
+                              void act("respond", request.id, {
+                                action: "accept",
+                                content,
+                              })
+                            }
+                            decline={() =>
+                              void act("respond", request.id, {
+                                action: "decline",
+                              })
+                            }
+                          />
                         ) : request.form?.mode === "url" ? (
                           <>
                             {/^https?:\/\//.test(request.form.url ?? "") && (
@@ -850,12 +1223,55 @@ export function ChatExecution({
                         )}
                       </div>
                     )}
+                  </>
+                );
+                if (
+                  request.form?.mode === "form" &&
+                  request.status === "pending"
+                ) {
+                  return (
+                    <PendingQuestion
+                      key={JSON.stringify([runId, request.id])}
+                      member={waitingFor}
+                      title={
+                        request.questionItems
+                          ? `共 ${request.questionItems.length} 个问题`
+                          : message || heading
+                      }
+                    >
+                      {failedQuestion && failedQuestion.id === request.id && (
+                        <Alert variant="destructive">
+                          <AlertDescription>{error}</AlertDescription>
+                        </Alert>
+                      )}
+                      {content}
+                      {submitting && (
+                        <p
+                          role="status"
+                          className="text-xs text-muted-foreground"
+                        >
+                          正在确认回答是否送达…
+                        </p>
+                      )}
+                    </PendingQuestion>
+                  );
+                }
+                return (
+                  <div
+                    key={request.id}
+                    data-slot={request.form ? "chat-question" : "chat-approval"}
+                    data-conversation-selectable={
+                      summaryOptions ? "" : undefined
+                    }
+                    className="min-w-0 space-y-2 rounded-md border p-3"
+                  >
+                    {content}
                   </div>
                 );
               })}
               {children}
               {!terminal &&
-                interactions.length > 0 &&
+                hasActiveInteraction &&
                 showStop &&
                 activity.state === "running" && (
                   <Button
@@ -869,7 +1285,7 @@ export function ChatExecution({
                     {pending.stop ? "停止结果待确认" : "停止"}
                   </Button>
                 )}
-              {error && (
+              {error && !failedQuestion && (
                 <Alert variant="destructive">
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
@@ -924,6 +1340,7 @@ export function ChatExecution({
                     disabled={Boolean(busy)}
                     onClick={async () => {
                       setBusy("outputs");
+                      setErrorRequest(undefined);
                       setError("");
                       try {
                         const result = await onRetrieveOutputs();
@@ -966,50 +1383,44 @@ export function ChatExecution({
             )}
           </ExecutionStatus>
         ))}
-      {!terminal &&
-        activity.state !== "unknown" &&
-        interactions.length === 0 && (
-          <ExecutionStatus
-            afterContent={hasContent}
-            label={`${!hasContent && waitingFor ? `${waitingFor} · ` : ""}${projection.wait?.label ?? "工作中"}`}
-            detail={
-              projection.wait?.detail ??
-              (quietMinutes >= 1
-                ? `已 ${quietMinutes} 分钟未收到新进展`
-                : undefined)
-            }
-            elapsed={
-              seconds !== undefined && seconds >= 1
-                ? duration(seconds)
-                : undefined
-            }
-          >
-            {showStop &&
-              activity.state === "running" &&
-              onSteer &&
-              !busy &&
-              !pending.stop && (
-                <SteerAction
-                  key={runId}
-                  onSteer={onSteer}
-                  member={waitingFor}
-                />
-              )}
-            {showStop && activity.state === "running" && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="ml-auto h-7 text-xs"
-                disabled={Boolean(busy) || Boolean(pending.stop)}
-                onClick={() => void act("stop")}
-                data-action="stop"
-              >
-                <Square className="size-3" />
-                {pending.stop ? "停止结果待确认" : "停止"}
-              </Button>
+      {!terminal && activity.state !== "unknown" && !hasActiveInteraction && (
+        <ExecutionStatus
+          afterContent={hasContent}
+          label={`${!hasContent && waitingFor ? `${waitingFor} · ` : ""}${projection.wait?.label ?? "工作中"}`}
+          detail={
+            projection.wait?.detail ??
+            (quietMinutes >= 1
+              ? `已 ${quietMinutes} 分钟未收到新进展`
+              : undefined)
+          }
+          elapsed={
+            seconds !== undefined && seconds >= 1
+              ? duration(seconds)
+              : undefined
+          }
+        >
+          {showStop &&
+            activity.state === "running" &&
+            onSteer &&
+            !busy &&
+            !pending.stop && (
+              <SteerAction key={runId} onSteer={onSteer} member={waitingFor} />
             )}
-          </ExecutionStatus>
-        )}
+          {showStop && activity.state === "running" && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto h-7 text-xs"
+              disabled={Boolean(busy) || Boolean(pending.stop)}
+              onClick={() => void act("stop")}
+              data-action="stop"
+            >
+              <Square className="size-3" />
+              {pending.stop ? "停止结果待确认" : "停止"}
+            </Button>
+          )}
+        </ExecutionStatus>
+      )}
     </div>
   );
 }

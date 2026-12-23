@@ -19,12 +19,14 @@ import { useCopyToClipboard } from "./use-copy-to-clipboard.js";
 import { cn } from "../lib/utils.js";
 
 type MarkdownTextProps = Partial<TextMessagePartProps> & {
+  preprocess?: (text: string) => string;
   components?: Parameters<typeof memoizeMarkdownComponents>[0];
   remarkPlugins?: ComponentProps<typeof MarkdownTextPrimitive>["remarkPlugins"];
 };
 
 const MarkdownTextImpl: FC<MarkdownTextProps> = ({
   components,
+  preprocess,
   remarkPlugins,
 }) => {
   const plugins = useMemo(
@@ -41,6 +43,7 @@ const MarkdownTextImpl: FC<MarkdownTextProps> = ({
 
   return (
     <MarkdownTextPrimitive
+      preprocess={preprocess}
       remarkPlugins={plugins}
       className="aui-md"
       components={markdownComponents}
