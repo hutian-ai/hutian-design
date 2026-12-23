@@ -230,9 +230,13 @@
     line-height: inherit;
   }
   & [data-slot="turn-working"],
+  & [data-slot="turn-stop-receipt"],
   & [data-slot="turn-pending"] {
     color: var(--chat-label);
     flex-wrap: wrap;
+  }
+  & [data-slot="turn-stop-receipt"] [data-variant="link"] {
+    text-decoration-line: underline;
   }
   & :is([data-slot="chat-approval"], [data-slot="chat-file"]) {
     border: 1px solid var(--border);
