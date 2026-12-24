@@ -7,6 +7,7 @@ import { useScrollLock } from "@assistant-ui/react";
 import {
   ChevronDown,
   CircleAlert,
+  CircleCheck,
   LoaderCircle,
   Search,
   Wrench,
@@ -37,7 +38,14 @@ export type ToolStep = {
   chip: string;
   mono: boolean;
   hideChipWhenOpen?: boolean;
-  status: "running" | "complete" | "neutral" | "failed" | "unconfirmed";
+  status:
+    | "running"
+    | "complete"
+    | "probe"
+    | "recovered"
+    | "neutral"
+    | "failed"
+    | "unconfirmed";
   statusLabel: string;
   detail: ReactNode;
 };
@@ -111,7 +119,9 @@ function ToolChipRow({
       {row.status !== "complete" && (
         <span
           className={cn(
-            "inline-flex min-w-0 max-w-[45%] items-center gap-1 text-xs font-normal text-muted-foreground",
+            "inline-flex min-w-0 shrink-0 max-w-[48%] items-center gap-1 text-xs font-normal text-muted-foreground",
+            open &&
+              "max-w-none shrink whitespace-normal [overflow-wrap:anywhere]",
             row.status === "failed" && "text-destructive",
           )}
         >
@@ -120,11 +130,16 @@ function ToolChipRow({
               aria-hidden="true"
               className="size-3 shrink-0 motion-safe:animate-spin"
             />
+          ) : row.status === "recovered" ? (
+            <CircleCheck aria-hidden="true" className="size-3 shrink-0" />
           ) : row.status === "failed" || row.status === "unconfirmed" ? (
             <CircleAlert aria-hidden="true" className="size-3 shrink-0" />
           ) : null}
           <span
-            className={cn("truncate", row.status === "running" && "sr-only")}
+            className={cn(
+              !open && "truncate",
+              row.status === "running" && "sr-only",
+            )}
             title={row.statusLabel}
           >
             {row.statusLabel}
@@ -181,13 +196,14 @@ export default function ToolChips({
   const following = useRef(true);
   const lockScroll = useScrollLock(groupRef, 200);
   const active = steps.some((step) => step.status === "running");
-  const failed = steps.some((step) => step.status === "failed");
+  const failed = steps.filter((step) => step.status === "failed").length;
+  const recovered = steps.filter((step) => step.status === "recovered");
   const unconfirmed = steps.some((step) => step.status === "unconfirmed");
   const neutral = steps.some((step) => step.status === "neutral");
   const label =
     groupLabel ?? (steps.length > 1 ? toolGroupLabel(steps) : undefined);
   const open =
-    !label || (userOpen ?? (inProgress || active || failed || unconfirmed));
+    !label || (userOpen ?? (inProgress || active || failed > 0 || unconfirmed));
   const GroupIcon = steps.every(isLookup) ? Search : Wrench;
   useLayoutEffect(() => {
     const node = contentRef.current;
@@ -224,7 +240,9 @@ export default function ToolChips({
               )}
             />
             {failed ? (
-              <span className="shrink-0 text-destructive">有未完成项</span>
+              <span className="shrink-0 text-xs text-destructive">
+                {failed} 项失败
+              </span>
             ) : unconfirmed ? (
               <span className="shrink-0">结果待核对</span>
             ) : active ? (
@@ -232,6 +250,12 @@ export default function ToolChips({
                 aria-hidden="true"
                 className="size-3 motion-safe:animate-spin"
               />
+            ) : recovered.length ? (
+              <span className="shrink-0 text-xs">
+                {recovered.length === 1
+                  ? recovered[0]!.statusLabel
+                  : `${recovered.length} 项已恢复`}
+              </span>
             ) : neutral ? (
               <span className="shrink-0 text-xs">
                 {steps
