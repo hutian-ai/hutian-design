@@ -131,6 +131,8 @@ export type ThreadProps = {
   components?: ThreadComponents | undefined;
   beforeMessages?: ReactNode;
   historyError?: string;
+  /** Disable the top sentinel when an inline control owns a gap in history. */
+  autoLoadEarlier?: boolean;
   composer?: ThreadComposerConfiguration | undefined;
   autoFocus?: boolean | undefined;
 };
@@ -178,6 +180,7 @@ export const Thread: FC<ThreadProps> = ({
   components = EMPTY_COMPONENTS,
   beforeMessages,
   historyError,
+  autoLoadEarlier = true,
   composer,
   autoFocus = true,
 }) => {
@@ -189,6 +192,7 @@ export const Thread: FC<ThreadProps> = ({
           composer={composer}
           beforeMessages={beforeMessages}
           historyError={historyError}
+          autoLoadEarlier={autoLoadEarlier}
         />
       </QuestionDockScope>
     </ThreadComponentsContext.Provider>
@@ -200,7 +204,14 @@ const ThreadRoot: FC<{
   composer?: ThreadComposerConfiguration;
   beforeMessages?: ReactNode;
   historyError?: string;
-}> = ({ autoFocus, composer, beforeMessages, historyError }) => {
+  autoLoadEarlier: boolean;
+}> = ({
+  autoFocus,
+  composer,
+  beforeMessages,
+  historyError,
+  autoLoadEarlier,
+}) => {
   const { Welcome = ThreadWelcome } = useContext(ThreadComponentsContext);
 
   return (
@@ -231,7 +242,9 @@ const ThreadRoot: FC<{
             data-slot="aui_message-group"
             className="mb-10 flex flex-col gap-y-4 empty:hidden"
           >
-            <ThreadHistory error={historyError} />
+            {(autoLoadEarlier || historyError) && (
+              <ThreadHistory error={historyError} />
+            )}
             {beforeMessages}
             <ThreadPrimitive.Messages>
               {() => <ThreadMessage />}

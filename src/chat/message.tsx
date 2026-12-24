@@ -203,20 +203,54 @@ export function UserMessageContent({
   );
 }
 
+export function ChatMemberName({
+  name,
+  jobTitle,
+  renderText,
+}: {
+  name: string;
+  jobTitle?: string;
+  renderText?: (text: string) => ReactNode;
+}) {
+  return (
+    <span
+      data-slot="chat-member-name"
+      className="flex min-w-0 items-center gap-1.5"
+    >
+      <span className="max-w-full shrink-0 truncate">
+        {renderText ? renderText(name) : name}
+      </span>
+      {jobTitle && jobTitle !== name && (
+        <span
+          data-slot="member-job-title"
+          className="truncate"
+          title={jobTitle}
+        >
+          {renderText ? renderText(jobTitle) : jobTitle}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function AssistantMessageBody({
+  controls,
   portrait,
   showTime,
   actions,
   name,
+  jobTitle,
   status,
   children,
   memberPreview,
   onOpenMember,
 }: {
+  controls?: ReactNode;
   portrait?: ReactNode;
   showTime?: boolean;
   actions?: ReactNode;
   name?: string;
+  jobTitle?: string;
   status?: string;
   children: ReactNode;
   memberPreview?: ReactNode;
@@ -257,13 +291,14 @@ export function AssistantMessageBody({
             className="flex min-h-7 min-w-0 items-center rounded text-left text-xs font-medium hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={(event) => onOpenMember(event.currentTarget)}
           >
-            {name || "助手"}
+            <ChatMemberName name={name || "助手"} jobTitle={jobTitle} />
           </button>
         ) : (
           <div className="flex min-h-7 min-w-0 items-center text-xs font-medium">
-            {name || "助手"}
+            <ChatMemberName name={name || "助手"} jobTitle={jobTitle} />
           </div>
         )}
+        {controls}
       </div>
       <div data-slot="message-body" className="col-start-2 mt-2 min-w-0">
         {status && (

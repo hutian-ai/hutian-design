@@ -1,3 +1,21 @@
+@import "./execution-flow.css";
+[data-slot="member-job-title"] {
+  color: light-dark(#505860, #c0c4c9);
+  background: light-dark(rgb(20 28 36 / 6%), rgb(255 255 255 / 7%));
+  border-radius: 4px;
+  padding-inline: 5px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.directory-row
+  [data-slot="chat-member-name"]:has([data-slot="member-job-title"]) {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 21px;
+}
+
 /* The workbench and its document-level overlays use the same semantic palette. */
 .chat-surface {
   --card: var(--chat-panel);
@@ -105,6 +123,8 @@
     display: none;
   }
   & [data-slot="chat-turn"] {
+    --message-avatar-size: 28px;
+    --message-avatar-gap: 11px;
     position: relative;
     min-width: 0;
     max-width: none;
@@ -130,12 +150,12 @@
     margin-top: 6px;
   }
   & [data-slot="turn-member-content"] {
-    grid-template-columns: 28px minmax(0, 1fr);
-    column-gap: 11px;
+    grid-template-columns: var(--message-avatar-size) minmax(0, 1fr);
+    column-gap: var(--message-avatar-gap);
   }
   & [data-slot="turn-member-content"] [data-slot="chat-face"] {
-    width: 28px !important;
-    height: 28px !important;
+    width: var(--message-avatar-size) !important;
+    height: var(--message-avatar-size) !important;
     font-size: 13px !important;
   }
   & [data-slot="turn-byline"] {
@@ -237,6 +257,15 @@
   }
   & [data-slot="turn-stop-receipt"] [data-variant="link"] {
     text-decoration-line: underline;
+  }
+  @container (width > 500px) {
+    &
+      [data-slot="chat-execution"]:has([data-slot="turn-member-content"])
+      > :is([data-slot="turn-working"], [data-slot="turn-stop-receipt"]) {
+      padding-inline-start: calc(
+        var(--message-avatar-size) + var(--message-avatar-gap)
+      );
+    }
   }
   & :is([data-slot="chat-approval"], [data-slot="chat-file"]) {
     border: 1px solid var(--border);

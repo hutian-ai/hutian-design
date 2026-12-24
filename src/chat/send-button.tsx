@@ -4,6 +4,7 @@ import { ArrowUp, LoaderCircle, Settings2, Square } from "lucide-react";
 import { Button } from "../ui/button.js";
 
 export function ChatSendButton({
+  onSteer,
   busy,
   submitting,
   onConfigure,
@@ -15,6 +16,7 @@ export function ChatSendButton({
   showLabel = false,
   queued = false,
 }: {
+  onSteer?: (() => void) | undefined;
   busy: boolean;
   submitting?: boolean;
   onConfigure?: (() => void) | undefined;
@@ -62,7 +64,9 @@ export function ChatSendButton({
     <Button
       type="button"
       data-slot="chat-send"
-      data-action={isStop ? "stop" : queued ? "enqueue" : "send"}
+      data-action={
+        isStop ? "stop" : onSteer ? "steer" : queued ? "enqueue" : "send"
+      }
       size={
         showLabel && (!empty || attachments || selections || isStop)
           ? "sm"
@@ -81,6 +85,10 @@ export function ChatSendButton({
       onClick={() => {
         if (isStop) {
           void stop?.();
+          return;
+        }
+        if (onSteer) {
+          onSteer();
           return;
         }
         if (empty && selections) aui.composer.setText("请查看所引内容。");
