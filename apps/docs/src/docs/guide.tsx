@@ -9,17 +9,8 @@ import {
   TableHead,
   TableCell,
 } from "../../../../src/ui/table";
-import {
-  ArrowRight,
-  Layers,
-  MessageSquare,
-  Palette,
-  Check,
-  CircleAlert,
-  Keyboard,
-} from "lucide-react";
+import { ArrowRight, Layers, MessageSquare, Palette } from "lucide-react";
 import { componentPages, chatPages, type DocPage } from "./catalog";
-import { Button } from "../../../../src/ui/button";
 import { Badge } from "../../../../src/ui/badge";
 import { Alert, AlertDescription } from "../../../../src/ui/alert";
 import { CodeBlock } from "./parts";

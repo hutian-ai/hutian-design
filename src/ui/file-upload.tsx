@@ -1,7 +1,7 @@
 "use client";
 
 // Dice UI (MIT), adapted for hutian. See NOTICE-dice-ui.md.
-/* eslint-disable react-hooks/immutability -- Upstream useSyncExternalStore owns a mutable store; drop/paste handlers mutate the native FileList through a DOM ref, not React state. */
+/* Upstream useSyncExternalStore owns a mutable store; drop/paste handlers mutate the native FileList through a DOM ref, not React state. */
 
 import { cn } from "../lib/utils.js";
 import {

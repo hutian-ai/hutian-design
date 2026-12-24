@@ -12,7 +12,6 @@ const useFileSrc = (file: File | undefined) => {
   useEffect(() => {
     if (!file) {
       // The object URL is external browser state; this effect mirrors its lifecycle.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEntry(undefined);
       return;
     }

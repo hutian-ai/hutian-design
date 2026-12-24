@@ -94,7 +94,7 @@ export function isKnowledgeLink(value: string): boolean {
   const href = value.trim();
   return (
     Boolean(href) &&
-    !/[\u0000-\u0020\u007f]/u.test(href) &&
+    ![...href].some((char) => char <= " " || char === "\u007f") &&
     (!/^[a-z][a-z\d+.-]*:/iu.test(href) ||
       /^https?:\/\//iu.test(href) ||
       /^mailto:/iu.test(href))

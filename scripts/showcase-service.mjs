@@ -44,7 +44,9 @@ if (command === "start") {
   );
   try {
     launchctl("bootout", `${domain}/${label}`);
-  } catch {}
+  } catch {
+    // The service may already be unloaded.
+  }
   // launchd removes an existing service asynchronously after bootout.
   for (let attempt = 0; ; attempt++) {
     try {
@@ -58,14 +60,18 @@ if (command === "start") {
 } else if (command === "stop") {
   try {
     launchctl("bootout", `${domain}/${label}`);
-  } catch {}
+  } catch {
+    // The service may already be unloaded.
+  }
 } else if (command !== "status")
   throw new Error("Usage: pnpm showcase:start|status|stop");
 let running = false;
 try {
   launchctl("print", `${domain}/${label}`);
   running = true;
-} catch {}
+} catch {
+  // A missing service is reported as stopped below.
+}
 console.log(
   running
     ? "Documentation service registered: http://127.0.0.1:3342"

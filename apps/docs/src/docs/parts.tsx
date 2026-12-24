@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useState, type ReactNode } from "react";
-import { Check, Copy, ChevronDown, Code2, ExternalLink } from "lucide-react";
+import { Check, Copy, ChevronDown, Code2 } from "lucide-react";
 import { Button } from "../../../../src/ui/button";
 import {
   Tabs,

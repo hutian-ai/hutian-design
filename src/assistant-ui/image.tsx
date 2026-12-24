@@ -448,6 +448,7 @@ function RegenerateButton({
         try {
           await onRegenerate();
         } catch {
+          // Keep the current image available for another attempt.
         } finally {
           setIsRegenerating(false);
         }

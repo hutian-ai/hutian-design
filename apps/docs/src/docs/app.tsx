@@ -5,7 +5,6 @@ import {
   Search,
   Menu,
   ChevronRight,
-  Layers,
 } from "lucide-react";
 import { Button } from "../../../../src/ui/button";
 import { AppearanceMenu } from "../../../../src/ui/appearance";
