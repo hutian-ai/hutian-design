@@ -19,6 +19,7 @@ import {
   CollapsibleTrigger,
 } from "../ui/collapsible.js";
 import { cn } from "../lib/utils.js";
+import { auxiliaryStatus } from "./auxiliary-status.js";
 
 export type ToolStep = {
   id: string;
@@ -50,6 +51,8 @@ export type ToolStep = {
   detail: ReactNode;
   /** Structured display facts supplied by the application, never parsed from a chip. */
   service?: string;
+  /** The primary's review belongs to the timeline, not the delegated work. */
+  primaryReview?: boolean;
   /** Opaque reference for a completed call that can be reviewed individually. */
   reviewReceiptId?: string;
   auxiliary?: {
@@ -63,10 +66,22 @@ export type ToolStep = {
       modelLabel?: string;
       provider?: string;
       transportLabel?: string;
-      source?: { id?: string; version?: number };
+      source?: {
+        id?: string;
+        version?: number;
+        kind?: "message" | "web";
+        url?: string;
+        truncated?: boolean;
+      };
       evidence?: { quote: string; line: number }[];
       result: string;
       missing: string[];
+      /** Display outcome of this call. Keep the gateway's raw checks intact. */
+      outcome?:
+        | { kind: "complete" }
+        | { kind: "undisclosed"; fields: string[] }
+        | { kind: "review"; fields: string[] }
+        | { kind: "needsInput"; fields: string[] };
       needsReview: boolean;
       unsupportedNumbers: string[];
     };
@@ -106,6 +121,7 @@ function ToolChipRow({
   const [open, setOpen] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
   const lockScroll = useScrollLock(rowRef, 200);
+  const status = auxiliaryStatus(row);
   const summaryClassName =
     "group/row flex h-auto min-h-7 max-w-full min-w-0 items-center justify-start gap-2 px-0 py-1 text-left text-muted-foreground has-[>svg]:px-0 hover:bg-transparent dark:hover:bg-transparent hover:text-foreground";
   const summary = (
@@ -139,8 +155,9 @@ function ToolChipRow({
           )}
         />
       )}
-      {row.status !== "complete" && (
+      {(row.status !== "complete" || row.auxiliary) && (
         <span
+          data-outcome={status.tone}
           className={cn(
             "inline-flex min-w-0 shrink-0 max-w-[48%] items-center gap-1 text-xs font-normal text-muted-foreground",
             open &&
@@ -163,9 +180,9 @@ function ToolChipRow({
               !open && "truncate",
               row.status === "running" && "sr-only",
             )}
-            title={row.statusLabel}
+            title={status.label}
           >
-            {row.statusLabel}
+            {status.label}
           </span>
         </span>
       )}

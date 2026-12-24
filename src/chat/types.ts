@@ -117,6 +117,8 @@ export type ChatExecutionProps = {
         model?: string | null;
         modelLabel?: string;
         effort?: string | undefined;
+        /** Application-supplied scope and receipt facts for this turn only. */
+        assistance?: { label: string; detail: string };
       }
     | undefined;
   renderBody?: (content: ReactNode, controls?: ReactNode) => ReactNode;

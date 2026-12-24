@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   Brain,
   Check,
+  CircleAlert,
   FileCheck,
   GitBranch,
   Globe,
@@ -23,6 +24,7 @@ import {
   DialogTrigger,
 } from "../ui/dialog.js";
 import type { ChatExecutionProps, ExecutionBlock } from "./types.js";
+import { auxiliaryStatus } from "../beautiful-ui/auxiliary-status.js";
 
 type RecordProps = {
   configuration: ChatExecutionProps["configuration"];
@@ -32,12 +34,14 @@ type RecordProps = {
   onOpenChange: (value: boolean) => void;
   label: string;
   answered: boolean;
+  hasCitation: boolean;
   children: ReactNode;
 };
 
 function facts(t: ToolStep) {
   const call = t.auxiliary;
   const receipt = call?.receipt;
+  const status = auxiliaryStatus(t);
   const title = receipt?.title || call?.title || call?.task || t.label;
   const via = call
     ? [
@@ -51,6 +55,8 @@ function facts(t: ToolStep) {
   const web = t.kind === "web" || t.kind === "fetch";
   return {
     title,
+    status,
+    notice: status.tone && status.tone !== "success" ? status.label : undefined,
     path: via.filter(Boolean).join(" → "),
     who:
       receipt?.modelLabel ||
@@ -60,7 +66,15 @@ function facts(t: ToolStep) {
       t.service ||
       t.label,
     color: call ? "violet" : web ? "blue" : "muted",
-    icon: call ? <GitBranch /> : web ? <Globe /> : t.icon || <Plug />,
+    icon: t.primaryReview ? (
+      <Brain />
+    ) : call ? (
+      <GitBranch />
+    ) : web ? (
+      <Globe />
+    ) : (
+      t.icon || <Plug />
+    ),
   };
 }
 
@@ -159,10 +173,27 @@ function Assignments({
                 <span>
                   <strong>{meta.title}</strong>
                   <small>
-                    {meta.who === meta.title ? t.statusLabel : meta.who}
+                    {meta.who === meta.title ? (
+                      <span data-outcome={meta.status.tone}>
+                        {meta.status.label}
+                      </span>
+                    ) : (
+                      <>
+                        {(meta.notice || meta.status.badge) && (
+                          <span data-outcome={meta.status.tone}>
+                            {meta.notice || meta.status.badge} ·{" "}
+                          </span>
+                        )}
+                        {meta.who}
+                      </>
+                    )}
                   </small>
                 </span>
-                {t.status === "complete" && <Check aria-label="已完成" />}
+                {meta.notice ? (
+                  <CircleAlert data-outcome={meta.status.tone} aria-hidden />
+                ) : (
+                  t.status === "complete" && <Check aria-label="已完成" />
+                )}
                 {t.status === "running" && (
                   <span className="flow-pulse" role="img" aria-label="处理中" />
                 )}
@@ -180,10 +211,15 @@ function Assignments({
       <div className="flow-inspector" data-color={item.color}>
         <header>
           <strong>{item.title}</strong>
-          <span>{step.statusLabel}</span>
+          <span data-outcome={item.status.tone}>{item.status.label}</span>
           {time && <time dateTime={at}>{time}</time>}
         </header>
         <p>{item.path}</p>
+        {item.status.note && (
+          <p data-outcome={item.notice ? item.status.tone : undefined}>
+            {item.status.note}
+          </p>
+        )}
         {step.auxiliary?.receipt?.result ? (
           <p className="line-clamp-3">{step.auxiliary.receipt.result}</p>
         ) : (
@@ -238,8 +274,13 @@ function Assignments({
 
 function RecordBody(props: RecordProps) {
   const { configuration, tools, children, answered } = props;
+  const assignments = tools.filter((t) => !t.primaryReview);
   const [tab, setTab] = useState(
-    tools.some((t) => t.auxiliary) ? "分工" : "按时间",
+    tools.some((t) => t.auxiliary)
+      ? "分工"
+      : configuration?.assistance
+        ? "调用链"
+        : "按时间",
   );
   const model = [
     configuration?.modelLabel || configuration?.model,
@@ -250,7 +291,7 @@ function RecordBody(props: RecordProps) {
   return (
     <>
       <div className="flow-tabs">
-        {(tools.length
+        {(assignments.length
           ? ["分工", "调用链", "按时间"]
           : ["调用链", "按时间"]
         ).map((text) => (
@@ -267,9 +308,9 @@ function RecordBody(props: RecordProps) {
       <div className="flow-log" hidden={tab !== "按时间"}>
         {children}
       </div>
-      {tab === "分工" && tools.length > 0 && (
+      {tab === "分工" && assignments.length > 0 && (
         <div className="flow-log">
-          <Assignments {...props} />
+          <Assignments {...props} tools={assignments} />
         </div>
       )}
       {tab === "调用链" && (
@@ -296,6 +337,28 @@ function RecordBody(props: RecordProps) {
               </div>
             </div>
           )}
+          {configuration?.assistance && (
+            <div className="flow-hop" data-color="violet">
+              <GitBranch />
+              <div>
+                <strong>模型网关</strong>
+                <span>{configuration.assistance.label}</span>
+                <p>
+                  {configuration.assistance.detail}
+                  {answered &&
+                    tools.some(
+                      (t) =>
+                        t.reviewReceiptId &&
+                        t.auxiliary?.receipt &&
+                        t.status === "complete",
+                    ) &&
+                    (props.hasCitation
+                      ? " · 回答引用了原句"
+                      : " · 尚未确认引用")}
+                </p>
+              </div>
+            </div>
+          )}
           {tools.map((t) => {
             const meta = facts(t);
             return (
@@ -305,7 +368,10 @@ function RecordBody(props: RecordProps) {
                   <strong>{meta.title}</strong>
                   <span>{meta.path}</span>
                   <p>
-                    {t.statusLabel} · {t.auxiliary?.receipt?.result || t.chip}
+                    <span data-outcome={meta.status.tone}>
+                      {meta.status.label}
+                    </span>{" "}
+                    · {t.auxiliary?.receipt?.result || t.chip}
                   </p>
                 </div>
               </div>

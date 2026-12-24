@@ -76,7 +76,7 @@ export default function ThinkingState({
         <Button
           variant="ghost"
           size="sm"
-          className="group h-auto min-h-6 w-fit max-w-full justify-start gap-2 rounded-none p-0 text-sm font-medium leading-5 text-muted-foreground has-[>svg]:px-0 hover:bg-transparent dark:hover:bg-transparent"
+          className="group h-auto min-h-6 w-fit max-w-full justify-start gap-2 rounded-none p-0 text-[13px] font-medium leading-5 text-muted-foreground has-[>svg]:px-0 hover:bg-transparent dark:hover:bg-transparent"
         >
           <Brain aria-hidden="true" className="size-4 shrink-0" />
           <span

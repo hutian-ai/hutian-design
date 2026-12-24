@@ -15,6 +15,11 @@ export default {
       ),
       prop("role", "user | assistant", "ChatMessageRoot 的消息角色。"),
       prop(
+        "jobTitle",
+        "string",
+        "可选岗位，显示在姓名旁。目录与成员列表可复用 ChatMemberName。",
+      ),
+      prop(
         "name / status",
         "string",
         "AssistantMessageBody 的成员名称和局部状态。",

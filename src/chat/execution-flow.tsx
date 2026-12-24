@@ -13,6 +13,7 @@ import {
   Wrench,
 } from "lucide-react";
 import type { ToolStep } from "../beautiful-ui/tool-chips.js";
+import { auxiliaryStatus } from "../beautiful-ui/auxiliary-status.js";
 import {
   Collapsible,
   CollapsibleContent,
@@ -217,22 +218,15 @@ type FollowProps = {
 function reviewFacts(step: ToolStep) {
   const call = step.auxiliary!;
   const receipt = call.receipt;
-  const missing = receipt?.missing ?? [];
-  const problem =
-    step.status !== "complete" && step.status !== "running"
-      ? step.statusLabel
-      : undefined;
+  const status = auxiliaryStatus(step);
+  const missing =
+    receipt?.outcome && receipt.outcome.kind !== "complete"
+      ? receipt.outcome.fields
+      : [];
   const warning =
-    problem ||
-    (missing.length
-      ? "缺少资料 · " + missing.join("、")
-      : receipt?.unsupportedNumbers.length
-        ? "有数字未匹配原文"
-        : receipt?.needsReview
-          ? "待核对原文"
-          : step.status !== "running" && !receipt
-            ? "未记录完整回执"
-            : "");
+    status.tone && status.tone !== "success"
+      ? [status.label, status.note].filter(Boolean).join(" · ")
+      : "";
   // Only short labels are allowed in the editable follow-up. Never interpolate
   // arbitrary tool output, web snippets or a tool's instruction into a request.
   const gap =
@@ -246,7 +240,7 @@ function reviewFacts(step: ToolStep) {
   const subject = [title, gap, display].filter(Boolean).join(" · ");
   return {
     receipt,
-    problem,
+    status,
     warning,
     title,
     model,
@@ -262,29 +256,27 @@ export function FollowRow({
   reviews,
   compact,
 }: FollowProps & { compact?: boolean }) {
-  const { warning, title, receipt, subject, action } = reviewFacts(step);
+  const { warning, title, status, subject, action } = reviewFacts(step);
   const linked = step.reviewReceiptId
     ? reviews?.filter((r) => r.receiptId === step.reviewReceiptId)
     : undefined;
   const assigned = linked?.some((r) => !r.retryable);
-  // The folded reply reports only explicit gaps in the assistant's receipt.
-  // Do not treat a model's generic "needs review" flag as a gap in the answer.
+  // Only interrupt the folded reply for a question still awaiting the user.
   const showWarning =
-    warning &&
-    (!compact ||
-      (!assigned &&
-        (receipt?.missing.length || receipt?.unsupportedNumbers.length)));
+    warning && (!compact || (!assigned && status.tone === "input"));
   if (!showWarning && !linked?.length) return null;
   return (
     <div data-flow={compact ? "follow" : undefined}>
       {showWarning && (
-        <div className="flow-warning">
+        <div className="flow-warning" data-outcome={status.tone}>
           <AlertCircle />
           <span>
             {compact ? title + " · " : ""}
             {warning}
           </span>
-          {!assigned && follow?.(subject, step.reviewReceiptId, false, action)}
+          {!assigned &&
+            status.tone !== "input" &&
+            follow?.(subject, step.reviewReceiptId, false, action)}
         </div>
       )}
       {linked
@@ -302,7 +294,7 @@ export function FollowRow({
 
 function ModelRow({ step, follow, reviews }: FollowProps) {
   const call = step.auxiliary!;
-  const { receipt, title, model, display, warning, problem, subject } =
+  const { receipt, title, model, display, warning, status, subject } =
     reviewFacts(step);
   const running = step.status === "running";
   const Icon = receipt?.evidence?.length ? ChartColumn : FileSearch;
@@ -316,7 +308,11 @@ function ModelRow({ step, follow, reviews }: FollowProps) {
         {!receipt && display && !running ? "请求 " : ""}
         {display || (running ? "选择模型中" : "未记录型号")}
       </span>
-      <BranchState running={running} problem={problem} />
+      {warning ? (
+        <AlertCircle aria-label={status.label} data-outcome={status.tone} />
+      ) : (
+        <BranchState running={running} />
+      )}
       {step.detail != null && <ChevronRight className="flow-chevron" />}
     </>
   );
@@ -335,6 +331,11 @@ function ModelRow({ step, follow, reviews }: FollowProps) {
         <div className="flow-trigger">{row}</div>
       )}
       {receipt?.result && <Result text={receipt.result} />}
+      {status.badge && (
+        <div className="flow-review">
+          <span data-outcome={status.tone}>{status.label}</span>
+        </div>
+      )}
       <FollowRow step={step} follow={follow} reviews={reviews} />
       {step.detail != null && (
         <CollapsibleContent className="flow-detail">
@@ -370,8 +371,12 @@ export function ExecutionSignature({
       }),
     ),
   ];
+  const failures = tools.filter((t) => t.auxiliary && t.status === "failed");
   const issues = tools.filter(
-    (t) => t.auxiliary && (!t.auxiliary.receipt || t.status !== "complete"),
+    (t) =>
+      t.auxiliary &&
+      t.status !== "failed" &&
+      (!t.auxiliary.receipt || t.status !== "complete"),
   );
   const models = assistants.join(" / ");
   return (
@@ -398,6 +403,11 @@ export function ExecutionSignature({
       {models && (
         <span className="flow-assistants" title={models}>
           {models} 辅助
+        </span>
+      )}
+      {failures.length > 0 && (
+        <span className="flow-issue" data-outcome="error">
+          {failures.length} 项调用失败
         </span>
       )}
       {issues.length > 0 && (

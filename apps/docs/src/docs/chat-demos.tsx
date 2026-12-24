@@ -251,7 +251,7 @@ export default function ChatDemo({ id }: { id: string }) {
               帮我整理这份资料，并保留引用来源。
             </UserMessageBubble>
           </div>
-          <AssistantMessageBody name="林">
+          <AssistantMessageBody name="林" jobTitle="产品设计师">
             <ActivityMarkdown text="已整理为三部分：背景、已经确认的约束和下一步行动。\n\n- 核对事实与原始来源。\n- 将待确认项单独说明。\n- 保留后续可执行的动作。" />
           </AssistantMessageBody>
         </div>

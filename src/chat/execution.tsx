@@ -1030,6 +1030,15 @@ export function ChatExecution({
   ).length;
   const [drawer, setDrawer] = useState<string | null>(null);
   const viewing = drawer === runId;
+  const [hasCitation, setHasCitation] = useState(false);
+  useEffect(() => {
+    // Count actual links in the rendered reply. A matching substring in
+    // raw Markdown (e.g. a URL or a partial number) isn't a citation.
+    if (viewing && configuration?.assistance)
+      setHasCitation(
+        !!rootRef.current?.querySelector('button[data-flow="citation"]'),
+      );
+  }, [viewing, configuration?.assistance, children, tools]);
   const hasContent =
     Boolean(activity.outputProgress) ||
     terminal ||
@@ -1228,7 +1237,7 @@ export function ChatExecution({
     !lastNotice &&
     !tools.some((t) => t.status === "failed" || t.status === "unconfirmed");
   const controls =
-    showProcess && hasProcessDetails ? (
+    (showProcess && hasProcessDetails) || configuration?.assistance ? (
       <div data-slot="execution-actions">
         {canFoldLive && (
           <CollapsibleTrigger
@@ -1241,6 +1250,7 @@ export function ChatExecution({
         )}
         <ExecutionRecord
           key={runId}
+          hasCitation={hasCitation}
           answered={answered}
           blocks={projection.blocks}
           tools={tools}

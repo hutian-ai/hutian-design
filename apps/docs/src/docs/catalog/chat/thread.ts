@@ -20,6 +20,12 @@ export default {
         "历史加载失败提示；暂停自动加载并显示原位重试。",
       ),
       prop("autoFocus", "boolean", "是否自动聚焦输入框。", "true"),
+      prop(
+        "autoLoadEarlier",
+        "boolean",
+        "定位孤立消息时可关闭顶部自动翻页，由消息旁的按钮调用 loadEarlier。",
+        "true",
+      ),
     ],
     [
       "先由应用提供真实 runtime；组件不创建另一份消息账本。",

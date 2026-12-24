@@ -59,6 +59,7 @@ type Scene =
   | "question"
   | "questionGroups"
   | "completed"
+  | "transfer"
   | "download"
   | "failed"
   | "cancelled"
@@ -70,6 +71,7 @@ const labels: Record<Scene, string> = {
   question: "结构化提问",
   questionGroups: "多组提问",
   completed: "完成与过程折叠",
+  transfer: "成果传输",
   download: "停止等待下载",
   failed: "失败",
   cancelled: "停止",
@@ -77,6 +79,7 @@ const labels: Record<Scene, string> = {
 };
 const SceneContext = createContext<{
   scene: Scene;
+  showCalls?: boolean;
   setScene: (s: Scene) => void;
   reply: (name: string, text: string) => void;
 }>({ scene: "completed", setScene: () => {}, reply: () => {} });
@@ -112,7 +115,7 @@ const demoGroups = [
 ];
 
 function AssistantScene() {
-  const { scene, setScene, reply } = useContext(SceneContext);
+  const { scene, setScene, reply, showCalls } = useContext(SceneContext);
   const [responses, setResponses] = useState<
     Record<
       string,
@@ -132,7 +135,22 @@ function AssistantScene() {
     ["waiting", "running", "approval"].includes(scene) ||
     questions.some((_, i) => !responses["demo-question-" + i]);
   const activity: ExecutionView = {
-    state: running ? "running" : scene === "download" ? "cancelled" : scene,
+    state: running
+      ? "running"
+      : scene === "transfer" || scene === "download"
+        ? "cancelled"
+        : scene,
+    outputProgress:
+      scene === "transfer"
+        ? {
+            stage: "receiving",
+            name: "封面设计.png",
+            completed: 2,
+            count: 6,
+            received: 15 * 1024 * 1024,
+            total: 40 * 1024 * 1024,
+          }
+        : undefined,
     startedAt: "2026-11-16T00:00:00Z",
     finishedAt: running ? null : "2026-11-16T00:00:12Z",
     historyTruncated: false,
@@ -299,10 +317,71 @@ function AssistantScene() {
             })),
           ],
   };
+  // Demonstrate the same source and model branches used in the application
+  // on the Execution page. The quotes are taken from the local example.
+  const branched = showCalls && (scene === "running" || scene === "completed");
+  if (branched) {
+    const quotes = [
+      "消息、输入框与工具过程使用同一套组件。",
+      "业务数据和权限由调用方提供。",
+    ];
+    projection.blocks = [
+      {
+        id: "docs",
+        tool: {
+          id: "docs",
+          kind: "fetch",
+          icon: null,
+          label: "演示 Fetch",
+          chip: "组件说明",
+          mono: false,
+          status: "complete",
+          statusLabel: "已完成",
+          detail: quotes.join("\n"),
+        },
+      },
+      ...quotes.map((quote, i) => {
+        const id = "call-" + i;
+        const title = i ? "应用权限边界" : "聊天组件范围";
+        const model = i ? "演示模型 B" : "演示模型 A";
+        const pending = Boolean(i && running);
+        return {
+          id,
+          tool: {
+            id,
+            icon: null,
+            label: "辅助模型",
+            service: "演示网关",
+            chip: title,
+            status: pending ? ("running" as const) : ("complete" as const),
+            statusLabel: pending ? "处理中" : "已完成",
+            mono: false,
+            reviewReceiptId: pending ? undefined : id,
+            auxiliary: {
+              task: "提取字段",
+              title,
+              requestedModel: model,
+              receipt: pending
+                ? undefined
+                : {
+                    model,
+                    result: quote,
+                    evidence: [{ quote, line: i + 1 }],
+                    missing: !i && running ? ["组件版本"] : [],
+                    needsReview: !i && running,
+                    unsupportedNumbers: [],
+                  },
+            },
+            detail: pending ? "演示调用等待返回" : quote,
+          },
+        };
+      }),
+    ];
+  }
   const body =
     scene === "completed"
       ? answer
-      : scene === "running"
+      : scene === "running" && !branched
         ? "基础组件已经完成分离，正在检查聊天组合的"
         : "";
   return (
@@ -315,6 +394,11 @@ function AssistantScene() {
         }}
         activity={activity}
         projection={projection}
+        configuration={branched ? { model: "演示主模型" } : undefined}
+        onSteer={branched && running ? async () => ({ ok: true }) : undefined}
+        onReview={
+          branched ? (subject) => reply("演示助手", subject) : undefined
+        }
         stopReceipt={
           scene === "download"
             ? {
@@ -347,9 +431,10 @@ function AssistantScene() {
           ok: false,
           error: "这是成果未确认的演示状态，没有连接执行端。",
         })}
-        renderBody={(content) => (
+        renderBody={(content, controls) => (
           <AssistantMessageBody
             name="演示助手"
+            controls={controls}
             actions={
               scene === "completed" && (
                 <ChatMessageActions onReply={() => reply("演示助手", answer)} />
@@ -363,8 +448,12 @@ function AssistantScene() {
         )}
       >
         {body && (
-          <div data-conversation-selectable="">
-            <ActivityMarkdown text={body} />
+          <div data-conversation-selectable="" data-slot="turn-answer">
+            {branched ? (
+              <MessagePrimitive.Parts components={{ Text: MarkdownText }} />
+            ) : (
+              <ActivityMarkdown text={body} />
+            )}
           </div>
         )}
       </ChatExecution>
@@ -527,7 +616,9 @@ export function ChatShowcase({
     [],
   );
   return (
-    <SceneContext.Provider value={{ scene, setScene, reply }}>
+    <SceneContext.Provider
+      value={{ scene, setScene, reply, showCalls: initialScene === "running" }}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
         <div>
           <h2 className="text-sm font-semibold">聊天工作面</h2>

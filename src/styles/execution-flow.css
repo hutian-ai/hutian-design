@@ -4,6 +4,7 @@
   --flow-violet: light-dark(#6955c8, #bc9aff);
   --flow-blue: light-dark(#316cbe, #85baff);
   --flow-amber: light-dark(#966117, #ebbd79);
+  --flow-orange: light-dark(#ab4609, #ff9855);
   --flow-jade: var(--chat-label, light-dark(#006a51, #4be7c2));
   --flow-line: color-mix(in srgb, var(--flow-violet) 40%, transparent);
   --flow-quiet: var(--muted-foreground);
@@ -246,7 +247,7 @@ button.flow-trigger:hover {
 .flow-trigger > svg[aria-label="已完成"] {
   color: var(--flow-jade);
 }
-.flow-trigger > svg[aria-label]:not([aria-label="已完成"]) {
+.flow-trigger > svg[aria-label]:not([aria-label="已完成"], [data-outcome]) {
   color: var(--flow-amber);
 }
 .flow-wave {
@@ -675,6 +676,18 @@ button[data-flow="citation"]:is(:hover, [aria-expanded="true"]) {
 }
 .flow-nodes svg[aria-label] {
   color: var(--flow-jade);
+}
+[data-flow] [data-outcome="success"] {
+  color: var(--flow-jade);
+}
+[data-flow] [data-outcome="review"] {
+  color: var(--flow-amber);
+}
+[data-flow] [data-outcome="input"] {
+  color: var(--flow-orange);
+}
+[data-flow] [data-outcome="error"] {
+  color: var(--destructive);
 }
 .flow-inspector {
   padding-block: 12px;

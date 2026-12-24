@@ -181,12 +181,31 @@ export function AnswerEvidence({
           <header>
             <FileText />
             <strong title={row.source?.id}>
-              {row.source?.id ? "知识库原文" : "输入片段"}
+              {row.source?.id
+                ? "知识库原文"
+                : row.source?.kind === "message"
+                  ? "本轮消息"
+                  : row.source?.kind === "web"
+                    ? "网页原文"
+                    : "输入片段"}
             </strong>
             {row.source?.version != null && (
               <span>第 {row.source.version} 版</span>
             )}
-            <span>第 {row.line} 行</span>
+            <span>
+              第 {row.line} 行{row.source?.truncated ? " · 节选" : ""}
+            </span>
+            {row.source?.kind === "web" &&
+              row.source.url?.startsWith("https://") && (
+                <a
+                  href={row.source.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  打开原文
+                </a>
+              )}
             <button type="button" aria-label="关闭原文" onClick={close}>
               <X />
             </button>
