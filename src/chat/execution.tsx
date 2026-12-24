@@ -1,26 +1,52 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   supportsOutputPreview,
+  supportsTextPreview,
   useOutputWorkspace,
 } from "./output-workspace.js";
-import type { ExecutionOutput } from "./types.js";
 import { useScrollLock } from "@assistant-ui/react";
-import type { ExecutionView, ChatExecutionProps } from "./types.js";
+import type {
+  ExecutionBlock,
+  ExecutionInteraction,
+  ExecutionOutput,
+  ExecutionView,
+  ChatExecutionProps,
+} from "./types.js";
 import {
-  CornerDownRight,
-  Plus,
   Brain,
   ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  CircleHelp,
+  Clock3,
+  CornerDownRight,
   Download,
+  FileDiff,
+  Globe,
+  History,
+  Info,
+  RefreshCw,
+  Network,
+  Plus,
   ShieldAlert,
   FileText,
   Square,
+  LoaderCircle,
   FileArchive,
 } from "lucide-react";
 import { Button } from "../ui/button.js";
 import { Spinner } from "../ui/spinner.js";
+import { Progress } from "../ui/progress.js";
 import { Input } from "../ui/input.js";
+import { Textarea } from "../ui/textarea.js";
 import { Label } from "../ui/label.js";
 import {
   Select,
@@ -43,13 +69,22 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "../ui/collapsible.js";
-import ToolChips, { type ToolStep } from "../beautiful-ui/tool-chips.js";
+import ToolChips from "../beautiful-ui/tool-chips.js";
+import {
+  ExecutionFlow,
+  ExecutionSignature,
+  FollowRow,
+  stepFamily,
+  type ProcessGroup,
+} from "./execution-flow.js";
+import { ExecutionRecord } from "./execution-record.js";
+import { AnswerEvidence } from "./execution-evidence.js";
 import ThinkingState from "../beautiful-ui/thinking-state.js";
 import { ActivityMarkdown } from "../assistant-ui/markdown-text.js";
-import { ExecutionStatus, WaitRunDetails } from "./execution-status.js";
-import { Textarea } from "../ui/textarea.js";
-import type { ExecutionInteraction } from "./types.js";
+import { OutputVideo } from "./output-video.js";
 import { PendingQuestion } from "./question-dock.js";
+import { ChatNotice } from "./notice.js";
+import { ExecutionStatus, WaitRunDetails } from "./execution-status.js";
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 function commandText(value: unknown): string {
@@ -61,25 +96,93 @@ function commandText(value: unknown): string {
     return text;
   }
 }
+function OutputTransfer({
+  progress,
+}: {
+  progress: NonNullable<ExecutionView["outputProgress"]>;
+}) {
+  if (progress.stage === "preparing")
+    return <ChatNotice icon={LoaderCircle} label="正在从执行设备取回文件…" />;
+  const { name, completed, count, received, total, stage } = progress;
+  const percent = total
+    ? Math.min(99, Math.floor((received * 100) / total))
+    : 0;
+  const unit = total >= 1048576 ? "MiB" : total >= 1024 ? "KiB" : "B";
+  const scale = unit === "MiB" ? 1048576 : unit === "KiB" ? 1024 : 1;
+  const format = (bytes: number) => Number((bytes / scale).toFixed(1));
+  const label = stage === "verifying" ? "正在校验" : "正在接收";
+  return (
+    <div
+      data-slot="output-transfer"
+      className="w-full max-w-md space-y-1.5 text-[13px] leading-5 text-muted-foreground"
+    >
+      <div className="flex items-center gap-2">
+        <Download className="size-4 shrink-0" aria-hidden />
+        <span className="shrink-0">
+          {label} {completed + 1}/{count}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-foreground" title={name}>
+          {name}
+        </span>
+        <span className="shrink-0 tabular-nums">{percent}%</span>
+      </div>
+      <Progress
+        className="h-1"
+        value={percent}
+        aria-label="成果传输进度"
+        aria-valuenow={percent}
+        aria-valuetext={`${label} ${name}，已完成 ${completed} 个，共 ${count} 个，${percent}%`}
+      />
+      <div className="flex flex-wrap justify-between gap-x-2 text-xs">
+        <span className="tabular-nums">
+          {format(received)} / {format(total)} {unit}
+        </span>
+        <span>离开页面后继续传输</span>
+      </div>
+    </div>
+  );
+}
 function OutputPreview(file: ExecutionOutput) {
   const { name, href, loadPreview } = file;
   const workspace = useOutputWorkspace();
   const [content, setContent] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const supported = supportsOutputPreview(file);
+  const [broken, setBroken] = useState(false);
+  const image = file.imagePreview && !broken;
+  const supported = supportsTextPreview(file);
+  if (file.videoPreview)
+    return <OutputVideo file={file} inline open={workspace?.show} />;
   const trigger = (
     <Button
       variant="ghost"
       size="sm"
-      className="h-auto max-w-full justify-start px-0 text-sm has-[>svg]:px-0"
+      title={name}
+      className={
+        image
+          ? "h-auto max-w-full p-0"
+          : "h-auto max-w-full justify-start px-0 text-sm has-[>svg]:px-0"
+      }
       onClick={
         workspace
           ? (event) => workspace.show(file, event.currentTarget)
           : undefined
       }
     >
-      <FileText className="size-4" />
-      <span className="truncate">{name}</span>
+      {image ? (
+        <img
+          src={file.imagePreview}
+          alt={name}
+          loading="lazy"
+          decoding="async"
+          className="h-24 max-w-52 rounded-lg border object-contain"
+          onError={() => setBroken(true)}
+        />
+      ) : (
+        <>
+          <FileText className="size-4" />
+          <span className="truncate">{name}</span>
+        </>
+      )}
     </Button>
   );
   if (workspace) return trigger;
@@ -97,11 +200,17 @@ function OutputPreview(file: ExecutionOutput) {
         <DialogHeader>
           <DialogTitle>{name}</DialogTitle>
           <DialogDescription className="sr-only">
-            已收回成果的文本预览，可下载原件。
+            已收回的成果，可下载原件。
           </DialogDescription>
         </DialogHeader>
         <div className="max-h-[65dvh] overflow-auto">
-          {error ? (
+          {image ? (
+            <img
+              src={file.imagePreview}
+              alt={name}
+              className="mx-auto max-h-[65dvh] max-w-full object-contain"
+            />
+          ) : error ? (
             <p className="text-sm text-destructive">{error}</p>
           ) : supported ? (
             content === null ? (
@@ -586,6 +695,80 @@ function duration(seconds: number) {
   return parts.join(" ");
 }
 
+type Diagnostic = NonNullable<ExecutionBlock["diagnostic"]>;
+function groupProcess(
+  blocks: ExecutionBlock[],
+  receipts: ExecutionView["commands"],
+) {
+  const groups: ProcessGroup[] = [];
+  // Command receipts are a separate chronological stream. Interleave them
+  // without reordering native events or breaking a streamed message in two.
+  const times = receipts.map((command) => Date.parse(command.at ?? ""));
+  let index = 0;
+  function appendReceipt() {
+    const command = receipts[index++];
+    const last = groups.at(-1);
+    if (last && "accepted" in last) last.accepted++;
+    else groups.push({ id: `steer:${command.id}`, accepted: 1 });
+  }
+  for (const block of blocks) {
+    while (
+      index < times.length &&
+      block.at &&
+      times[index] <= Date.parse(block.at)
+    )
+      appendReceipt();
+    const previous = groups.at(-1);
+    if (block.tool) {
+      if (
+        previous &&
+        "steps" in previous &&
+        stepFamily(previous.steps[0]!) === stepFamily(block.tool)
+      )
+        previous.steps.push(block.tool);
+      else groups.push({ id: block.id, steps: [block.tool] });
+    } else if (block.diagnostic) {
+      const notice = block.diagnostic;
+      if (
+        previous &&
+        "notices" in previous &&
+        previous.notices[0].kind === notice.kind &&
+        previous.notices[0].label === notice.label
+      )
+        previous.notices.push(notice);
+      else groups.push({ id: block.id, notices: [notice] });
+    } else groups.push(block);
+  }
+  while (index < receipts.length) appendReceipt();
+  return groups;
+}
+
+const diagnosticIcons = {
+  browser: Globe,
+  retry: RefreshCw,
+  transport: Network,
+  compaction: FileArchive,
+};
+
+function DiagnosticNotice({ notices }: { notices: Diagnostic[] }) {
+  const latest = notices[notices.length - 1];
+  const suffix =
+    latest.progress || (notices.length > 1 ? `${notices.length} 条记录` : "");
+  const details = notices.map((n) => n.detail).filter((text) => text.trim());
+  return (
+    <ChatNotice
+      icon={latest.kind ? diagnosticIcons[latest.kind] : Info}
+      label={suffix ? `${latest.label} · ${suffix}` : latest.label}
+    >
+      {details.length > 0 && (
+        <pre className="font-mono whitespace-pre-wrap">
+          {details.join("\n")}
+        </pre>
+      )}
+    </ChatNotice>
+  );
+}
+
 function ThinkingStatus({
   thinking,
   activity,
@@ -617,7 +800,7 @@ function ThinkingStatus({
         ? "思考状态待核对"
         : seconds === undefined
           ? "思考已结束"
-          : `思考 · 持续了 ${seconds} 秒`;
+          : `思考 · 持续了 ${duration(seconds)}`;
   const status = active
     ? "running"
     : interrupted
@@ -640,7 +823,7 @@ function ThinkingStatus({
     <div
       data-slot="thinking-status"
       data-status={status}
-      className="flex min-h-6 items-center gap-2 text-sm font-medium leading-5 text-muted-foreground"
+      className="flex min-h-6 items-center gap-2 text-[13px] font-medium leading-5 text-muted-foreground"
       role={active ? "status" : undefined}
       title={active ? undefined : "执行端未提供可展示的思考摘要"}
     >
@@ -651,14 +834,22 @@ function ThinkingStatus({
 }
 
 function SteerAction({
+  task,
+  label,
   onSteer,
   member,
 }: {
+  task?: string;
+  label?: string;
   onSteer: NonNullable<ChatExecutionProps["onSteer"]>;
   member?: string | undefined;
 }) {
   const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(
+    task
+      ? `请核对「${task}」这一步的缺项或错误，保留已经核实的结果，无法确认的部分请单独说明。`
+      : "",
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const retry = useRef<{ text: string; id: string } | null>(null);
@@ -696,9 +887,16 @@ function SteerAction({
           data-action="steer"
           variant="secondary"
           size="sm"
-          className="ml-auto"
+          className={task ? "h-6 shrink-0 px-2 text-xs" : "ml-auto"}
         >
-          补充指令
+          {task ? (
+            <>
+              <Plus />
+              {label || "补查"}
+            </>
+          ) : (
+            "补充指令"
+          )}
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -751,7 +949,15 @@ export function ChatExecution({
   children,
   hasAnswer = false,
   waitingFor,
-  renderBody = (content) => content,
+  onReview,
+  reviews,
+  configuration,
+  renderBody = (content, controls) => (
+    <>
+      {controls}
+      {content}
+    </>
+  ),
 }: ChatExecutionProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const lockScroll = useScrollLock(rootRef, 250);
@@ -760,12 +966,10 @@ export function ChatExecution({
   );
   const stoppedWait =
     activity.state === "cancelled" ? projection.wait : undefined;
-  const waitLabel = stopReceipt?.detail
-    ? `已停止等待 · ${stopReceipt.detail}`
-    : "已停止等待";
-  const waitDetails =
-    stoppedWait && !stopReceipt?.renderDownloadCard && stopReceipt?.runDetails;
-  const [manual, setManual] = useState<boolean | null>(null);
+  const openKey = `hutian:run-open:${runId}`;
+  const [manual, setManual] = useState<{ key: string; open: boolean } | null>(
+    null,
+  );
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [errorRequest, setErrorRequest] = useState<string>();
@@ -773,12 +977,14 @@ export function ChatExecution({
   const operationIds = useRef<Record<string, string>>({});
   useEffect(() => {
     try {
-      const value = localStorage.getItem(`hutian:run-open:${runId}`);
-      setManual(value === null ? null : value === "true");
+      const value = localStorage.getItem(openKey);
+      setManual(
+        value === null ? null : { key: openKey, open: value === "true" },
+      );
     } catch {
       // Storage can be disabled. Keep the default expansion state.
     }
-  }, [runId]);
+  }, [openKey]);
   const [clock, setClock] = useState(Date.now());
   useEffect(() => {
     if (terminal) return;
@@ -803,7 +1009,27 @@ export function ChatExecution({
     activity.historyTruncated ||
     activity.historyPending ||
     Boolean(activity.historyError);
+  const steering = activity.commands.filter((c) => c.kind === "steer");
+  const accepted = steering.filter((c) => c.result === "accepted");
+  const rejected = steering.filter((c) => c.result === "rejected").length;
+  const unconfirmed = steering.length - accepted.length - rejected;
+  const groups = groupProcess(projection.blocks, accepted);
+  const tools = useMemo(
+    () =>
+      projection.blocks.flatMap((block) => (block.tool ? [block.tool] : [])),
+    [projection.blocks],
+  );
+  const auxiliaryCount = tools.filter((t) => t.auxiliary).length;
+  const flow =
+    auxiliaryCount > 0 || tools.some((t) => stepFamily(t) === "research");
+  const mainModel = configuration?.modelLabel || configuration?.model;
+  const activeAuxiliary = tools.filter(
+    (t) => t.status === "running" && t.auxiliary,
+  ).length;
+  const [drawer, setDrawer] = useState<string | null>(null);
+  const viewing = drawer === runId;
   const hasContent =
+    Boolean(activity.outputProgress) ||
     terminal ||
     hasAnswer ||
     projection.blocks.length > 0 ||
@@ -812,17 +1038,7 @@ export function ChatExecution({
     activity.outputs.length > 0 ||
     activity.state === "unknown" ||
     Boolean(error) ||
-    activity.commands.some((command) => command.kind === "steer");
-  const groups: Array<
-    { id: string; steps: ToolStep[] } | (typeof projection.blocks)[number]
-  > = [];
-  for (const block of projection.blocks) {
-    const previous = groups.at(-1);
-    if (block.tool) {
-      if (previous && "steps" in previous) previous.steps.push(block.tool);
-      else groups.push({ id: block.id, steps: [block.tool] });
-    } else groups.push(block);
-  }
+    steering.length > 0;
   async function act(
     kind: "stop" | "respond",
     requestId?: string,
@@ -834,8 +1050,8 @@ export function ChatExecution({
     ] ??= crypto.randomUUID());
     setPending((p) => ({ ...p, [key]: id }));
     setBusy(key);
-    setErrorRequest(requestId);
     setError("");
+    setErrorRequest(requestId);
     try {
       const result = await onControl({
         operationId: id,
@@ -882,26 +1098,168 @@ export function ChatExecution({
   const answered = activity.state === "completed" && hasAnswer;
   const hasSteps =
     hasHistory ||
+    accepted.length > 0 ||
     projection.blocks.some(
       (block) => !block.thinking || Boolean(block.thinking.summary?.trim()),
     );
   const showProcess = !answered || hasSteps;
-  const open = !terminal || (showProcess && (manual ?? !answered));
+  const emptyOutputsMessage =
+    terminal && !activity.outputProgress && activity.outputsState === "none"
+      ? activity.outputsMessage
+      : undefined;
+  const hasProcessDetails = groups.length > 0 || hasHistory;
+  const waitLabel = stopReceipt?.detail
+    ? `已停止等待 · ${stopReceipt.detail}`
+    : "已停止等待";
+  const waitDetails =
+    stoppedWait && !stopReceipt?.renderDownloadCard && stopReceipt?.runDetails;
+  const [liveFold, setLiveFold] = useState<string | null>(null);
+  const open = terminal
+    ? showProcess && (manual?.key === openKey ? manual.open : !answered)
+    : liveFold !== runId ||
+      activity.state !== "running" ||
+      hasActiveInteraction ||
+      tools.some((t) => t.status === "failed" || t.status === "unconfirmed") ||
+      Boolean(projection.blocks.at(-1)?.diagnostic);
+  const lastNotice = projection.blocks.at(-1)?.diagnostic;
+  const connectionNotice =
+    !hasAnswer &&
+    !projection.final &&
+    (lastNotice?.kind === "transport" || lastNotice?.kind === "retry");
   useEffect(() => {
-    onProcessVisibilityChange?.(open);
-  }, [onProcessVisibilityChange, open, runId]);
+    onProcessVisibilityChange?.(open || viewing);
+  }, [onProcessVisibilityChange, open, runId, viewing]);
   const label =
     activity.state === "completed"
       ? seconds === undefined
         ? "已完成"
-        : `已工作 ${seconds} 秒`
+        : `已工作 ${duration(seconds)}`
       : activity.state === "cancelled"
-        ? stoppedWait
-          ? "执行过程"
-          : "已停止"
+        ? connectionNotice
+          ? "已停止 · 连接中断后未收到最终回答"
+          : projection.wait
+            ? "执行过程"
+            : "已停止"
         : failure?.runtimeLabel
           ? `未完成 · ${failure.runtimeLabel}`
           : "未完成";
+  const renderGroup = (block: ProcessGroup) =>
+    "steps" in block ? (
+      <ToolChips
+        key={block.id}
+        steps={block.steps}
+        inProgress={!terminal && groups.at(-1) === block}
+      />
+    ) : "accepted" in block ? (
+      <ChatNotice
+        key={block.id}
+        icon={CircleCheck}
+        label={
+          block.accepted > 1
+            ? `已接收 ${block.accepted} 条补充要求`
+            : "补充要求已接收"
+        }
+      />
+    ) : "notices" in block ? (
+      <DiagnosticNotice key={block.id} notices={block.notices} />
+    ) : block.thinking ? (
+      <ThinkingStatus
+        key={block.id}
+        thinking={block.thinking}
+        activity={activity}
+      />
+    ) : block.diff?.trim() ? (
+      <ChatNotice key={block.id} icon={FileDiff} label="查看本轮代码差异">
+        <pre className="font-mono whitespace-pre-wrap">{block.diff}</pre>
+      </ChatNotice>
+    ) : (
+      <ActivityMarkdown key={block.id} text={block.text ?? ""} />
+    );
+  const historyNotice = (
+    <>
+      {activity.historyPending && (
+        <ChatNotice icon={LoaderCircle} label="正在读取较早记录" />
+      )}
+      {(activity.historyTruncated || activity.historyError) && (
+        <ChatNotice
+          icon={History}
+          label={
+            activity.historyError || "较早过程已超出保留范围，正式回复仍保留。"
+          }
+        />
+      )}
+    </>
+  );
+  const follow: ComponentProps<typeof ExecutionFlow>["follow"] =
+    onSteer &&
+    !terminal &&
+    activity.state === "running" &&
+    !hasActiveInteraction &&
+    !busy &&
+    !pending.stop
+      ? (task, _id, reviewOnly, action) =>
+          reviewOnly ? null : (
+            <SteerAction
+              label={action}
+              task={task}
+              member={waitingFor}
+              onSteer={onSteer}
+            />
+          )
+      : terminal && onReview
+        ? (task, receiptId, _reviewOnly, action) => (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="h-6 shrink-0 px-2 text-xs"
+              onClick={() => onReview(task, receiptId)}
+            >
+              <Plus />
+              {action || "补查"}
+            </Button>
+          )
+        : undefined;
+  const canFoldLive =
+    activity.state === "running" &&
+    hasProcessDetails &&
+    !hasActiveInteraction &&
+    !lastNotice &&
+    !tools.some((t) => t.status === "failed" || t.status === "unconfirmed");
+  const controls =
+    showProcess && hasProcessDetails ? (
+      <div data-slot="execution-actions">
+        {canFoldLive && (
+          <CollapsibleTrigger
+            className="flow-fold"
+            aria-label={open ? "收起执行过程" : "展开执行过程"}
+          >
+            <ChevronDown className={open ? "rotate-180" : ""} />
+            <span>{open ? "收起" : "展开"}</span>
+          </CollapsibleTrigger>
+        )}
+        <ExecutionRecord
+          key={runId}
+          answered={answered}
+          blocks={projection.blocks}
+          tools={tools}
+          configuration={configuration}
+          label={
+            terminal
+              ? label
+              : activity.state === "unknown"
+                ? "状态待核对"
+                : hasActiveInteraction
+                  ? "待处理"
+                  : "工作中"
+          }
+          open={viewing}
+          onOpenChange={(v) => setDrawer(v ? runId : null)}
+        >
+          {viewing && groups.map(renderGroup)}
+          {historyNotice}
+        </ExecutionRecord>
+      </div>
+    ) : null;
   return (
     <div
       ref={rootRef}
@@ -913,9 +1271,13 @@ export function ChatExecution({
         open={open}
         onOpenChange={(value) => {
           lockScroll();
-          setManual(value);
+          if (!terminal) {
+            setLiveFold(value ? null : runId);
+            return;
+          }
+          setManual({ key: openKey, open: value });
           try {
-            localStorage.setItem(`hutian:run-open:${runId}`, String(value));
+            localStorage.setItem(openKey, String(value));
           } catch {
             // The in-memory selection still applies to this view.
           }
@@ -926,7 +1288,7 @@ export function ChatExecution({
             <div data-slot="turn-execution-body" className="space-y-2">
               {terminal &&
                 showProcess &&
-                (projection.blocks.length > 0 || hasHistory ? (
+                (hasProcessDetails ? (
                   <CollapsibleTrigger asChild>
                     <Button
                       variant="ghost"
@@ -934,7 +1296,19 @@ export function ChatExecution({
                       data-slot="turn-work-header"
                       className="h-auto min-h-6 max-w-full gap-1 px-0 text-left text-xs font-normal whitespace-normal text-muted-foreground [overflow-wrap:anywhere] has-[>svg]:px-0 hover:bg-transparent hover:text-foreground dark:hover:bg-transparent"
                     >
-                      {label}
+                      {answered && auxiliaryCount > 0 ? (
+                        <ExecutionSignature
+                          tools={tools}
+                          model={mainModel}
+                          elapsed={
+                            seconds !== undefined
+                              ? duration(seconds)
+                              : undefined
+                          }
+                        />
+                      ) : (
+                        label
+                      )}
                       <ChevronDown
                         className={`size-4 transition-transform ${open ? "" : "-rotate-90"}`}
                       />
@@ -951,64 +1325,16 @@ export function ChatExecution({
               {showProcess && (
                 <CollapsibleContent
                   forceMount
-                  hidden={
-                    !open || (projection.blocks.length === 0 && !hasHistory)
-                  }
-                  className="space-y-5"
+                  hidden={!open || !hasProcessDetails}
+                  className="space-y-2 [&>.aui-md:not(:first-child)]:mt-4 [&>.aui-md:not(:last-child)]:mb-4"
                 >
-                  {groups.map((block) =>
-                    "steps" in block ? (
-                      <ToolChips
-                        key={block.id}
-                        steps={block.steps}
-                        inProgress={!terminal && groups.at(-1) === block}
-                      />
-                    ) : block.thinking ? (
-                      <ThinkingStatus
-                        key={block.id}
-                        thinking={block.thinking}
-                        activity={activity}
-                      />
-                    ) : block.diagnostic ? (
-                      <details
-                        key={block.id}
-                        className="text-xs text-muted-foreground"
-                      >
-                        <summary className="cursor-pointer">
-                          {block.diagnostic.kind === "compaction" && (
-                            <FileArchive
-                              aria-hidden="true"
-                              className="mr-2 inline-block size-4 align-middle"
-                            />
-                          )}
-                          {block.diagnostic.label}
-                        </summary>
-                        <pre className="mt-2 whitespace-pre-wrap break-all">
-                          {block.diagnostic.detail}
-                        </pre>
-                      </details>
-                    ) : block.diff ? (
-                      <details key={block.id}>
-                        <summary className="cursor-pointer text-xs text-muted-foreground">
-                          查看本轮代码差异
-                        </summary>
-                        <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-all font-mono text-xs">
-                          {block.diff}
-                        </pre>
-                      </details>
-                    ) : (
-                      <ActivityMarkdown
-                        key={block.id}
-                        text={block.text ?? ""}
-                      />
-                    ),
-                  )}
-                  {(activity.historyTruncated || activity.historyError) && (
-                    <p className="text-xs text-muted-foreground">
-                      {activity.historyError ||
-                        "较早过程已超出保留范围，正式回复仍保留。"}
-                    </p>
-                  )}
+                  <ExecutionFlow
+                    groups={groups}
+                    render={renderGroup}
+                    reviews={reviews}
+                    follow={follow}
+                  />
+                  {historyNotice}
                 </CollapsibleContent>
               )}
               {interactions.map((request) => {
@@ -1269,7 +1595,25 @@ export function ChatExecution({
                   </div>
                 );
               })}
-              {children}
+              {answered && auxiliaryCount > 0 ? (
+                <AnswerEvidence steps={tools}>{children}</AnswerEvidence>
+              ) : (
+                children
+              )}
+              {answered &&
+                !open &&
+                tools.map(
+                  (step) =>
+                    step.auxiliary && (
+                      <FollowRow
+                        key={step.id}
+                        step={step}
+                        follow={follow}
+                        reviews={reviews}
+                        compact
+                      />
+                    ),
+                )}
               {!terminal &&
                 hasActiveInteraction &&
                 showStop &&
@@ -1299,74 +1643,135 @@ export function ChatExecution({
                 </p>
               )}
               {activity.state === "unknown" && (
-                <p className="text-xs text-muted-foreground">
-                  原运行结果尚未确认，请核对原记录。
-                </p>
+                <ChatNotice
+                  icon={CircleHelp}
+                  label="原运行结果尚未确认，请核对原记录。"
+                />
               )}
-              {activity.commands
-                .filter((c) => c.kind === "steer")
-                .map((c) => (
-                  <p key={c.id} className="text-xs text-muted-foreground">
-                    {c.result === "accepted"
-                      ? "补充要求已接收"
-                      : c.result === "rejected"
-                        ? "补充未被接收"
-                        : "补充结果待确认"}
-                  </p>
-                ))}
-              {activity.outputs.map((file) => (
-                <div data-slot="chat-file" key={file.id}>
-                  <OutputPreview {...file} />
-                  <a
-                    className="hidden"
-                    href={file.href}
-                    download={file.name}
-                    aria-label={`下载 ${file.name}`}
-                    title="下载原件"
-                  >
-                    <Download size={17} />
-                  </a>
-                </div>
-              ))}
-              {terminal && activity.outputsState === "unconfirmed" && (
-                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span>成果文件待核对</span>
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    className="text-foreground"
-                    aria-busy={busy === "outputs"}
-                    disabled={Boolean(busy)}
-                    onClick={async () => {
-                      setBusy("outputs");
-                      setErrorRequest(undefined);
-                      setError("");
-                      try {
-                        const result = await onRetrieveOutputs();
-                        if (!result.ok) setError(result.error);
-                      } catch {
-                        setError("成果读取结果未确认，请核对原交付后重试。");
-                      } finally {
-                        setBusy("");
-                      }
-                    }}
-                  >
-                    {busy === "outputs" ? (
-                      <>
-                        <Spinner aria-hidden className="size-3" />
-                        取回中
-                      </>
+              {rejected > 0 && (
+                <ChatNotice
+                  icon={CircleAlert}
+                  className="text-destructive"
+                  label={
+                    rejected > 1
+                      ? `${rejected} 条补充要求未被接收`
+                      : "补充要求未被接收"
+                  }
+                />
+              )}
+              {unconfirmed > 0 && (
+                <ChatNotice
+                  icon={Clock3}
+                  label={
+                    unconfirmed > 1
+                      ? `${unconfirmed} 条补充要求待确认`
+                      : "补充结果待确认"
+                  }
+                />
+              )}
+              {activity.outputs.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {activity.outputs.map((file) =>
+                    file.imagePreview || file.videoPreview ? (
+                      <OutputPreview {...file} key={file.id} />
                     ) : (
-                      <>
-                        <Download aria-hidden />
-                        补取原成果
-                      </>
-                    )}
-                  </Button>
+                      <div
+                        data-slot="chat-file"
+                        className="w-full"
+                        key={file.id}
+                      >
+                        {supportsOutputPreview(file) ? (
+                          <>
+                            <OutputPreview {...file} />
+                            <a
+                              href={file.href}
+                              download={file.name}
+                              aria-label={`下载 ${file.name}`}
+                              title="下载原件"
+                            >
+                              <Download size={17} />
+                            </a>
+                          </>
+                        ) : (
+                          <div className="min-w-0 flex-1">
+                            <a
+                              href={file.href}
+                              download={file.name}
+                              aria-label={`下载 ${file.name}`}
+                              title={`下载 ${file.name}`}
+                              className="flex min-w-0 items-center gap-2 py-1.5 text-sm"
+                            >
+                              <FileText className="size-4 shrink-0" />
+                              <span className="min-w-0 flex-1 truncate">
+                                {file.name}
+                              </span>
+                              <Download className="size-4 shrink-0" />
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                    ),
+                  )}
                 </div>
               )}
+              {activity.outputProgress && (
+                <OutputTransfer progress={activity.outputProgress} />
+              )}
+              {!waitDetails && emptyOutputsMessage && (
+                <ChatNotice icon={FileArchive} label={emptyOutputsMessage} />
+              )}
+              {terminal &&
+                !activity.outputProgress &&
+                (activity.outputsState === "unconfirmed" ||
+                  activity.canCheckOutputs) && (
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <ChatNotice
+                      icon={FileArchive}
+                      label={
+                        activity.outputsMessage ??
+                        (activity.canCheckOutputs
+                          ? "可检查原运行留下的文件"
+                          : "成果文件待核对")
+                      }
+                    />
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      title="仅收取原运行成果目录中的文件，不重新执行任务"
+                      className="text-foreground"
+                      aria-busy={busy === "outputs"}
+                      disabled={Boolean(busy)}
+                      onClick={async () => {
+                        setBusy("outputs");
+                        setError("");
+                        setErrorRequest(undefined);
+                        try {
+                          const result = await onRetrieveOutputs();
+                          if (!result.ok) setError(result.error);
+                        } catch {
+                          setError("成果读取结果未确认，请核对原交付后重试。");
+                        } finally {
+                          setBusy("");
+                        }
+                      }}
+                    >
+                      {busy === "outputs" ? (
+                        <>
+                          <Spinner aria-hidden className="size-3" />
+                          取回中
+                        </>
+                      ) : (
+                        <>
+                          <Download aria-hidden />
+                          补取原成果
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                )}
             </div>,
+            controls,
           )}
       </Collapsible>
       {stoppedWait &&
@@ -1379,48 +1784,71 @@ export function ChatExecution({
             {waitDetails && (
               <WaitRunDetails reason={stoppedWait.label}>
                 <p>{waitDetails}</p>
+                {emptyOutputsMessage && <p>{emptyOutputsMessage}</p>}
               </WaitRunDetails>
             )}
           </ExecutionStatus>
         ))}
-      {!terminal && activity.state !== "unknown" && !hasActiveInteraction && (
-        <ExecutionStatus
-          afterContent={hasContent}
-          label={`${!hasContent && waitingFor ? `${waitingFor} · ` : ""}${projection.wait?.label ?? "工作中"}`}
-          detail={
-            projection.wait?.detail ??
-            (quietMinutes >= 1
-              ? `已 ${quietMinutes} 分钟未收到新进展`
-              : undefined)
-          }
-          elapsed={
-            seconds !== undefined && seconds >= 1
-              ? duration(seconds)
-              : undefined
-          }
-        >
-          {showStop &&
-            activity.state === "running" &&
-            onSteer &&
-            !busy &&
-            !pending.stop && (
-              <SteerAction key={runId} onSteer={onSteer} member={waitingFor} />
+      {!terminal &&
+        !activity.outputProgress &&
+        activity.state !== "unknown" &&
+        !hasActiveInteraction && (
+          <ExecutionStatus
+            afterContent={hasContent}
+            flow={flow && open && !connectionNotice && !projection.wait}
+            model={mainModel}
+            label={`${!hasContent && waitingFor ? `${waitingFor} · ` : ""}${
+              connectionNotice
+                ? lastNotice.kind === "retry"
+                  ? "正在重新连接"
+                  : "正在等待执行端响应"
+                : (projection.wait?.label ??
+                  (activeAuxiliary
+                    ? "辅助分析中 · " + activeAuxiliary + " 项"
+                    : flow && hasAnswer
+                      ? "正在回复"
+                      : "工作中"))
+            }`}
+            detail={
+              connectionNotice && projection.wait
+                ? `${projection.wait.label} · ${projection.wait.detail}`
+                : (projection.wait?.detail ??
+                  (quietMinutes >= 1
+                    ? `已 ${quietMinutes} 分钟未收到新进展`
+                    : undefined))
+            }
+            elapsed={
+              seconds !== undefined && seconds >= 1
+                ? duration(seconds)
+                : undefined
+            }
+          >
+            {showStop &&
+              activity.state === "running" &&
+              onSteer &&
+              !busy &&
+              !pending.stop && (
+                <SteerAction
+                  key={runId}
+                  onSteer={onSteer}
+                  member={waitingFor}
+                />
+              )}
+            {showStop && activity.state === "running" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ml-auto h-7 text-xs"
+                disabled={Boolean(busy) || Boolean(pending.stop)}
+                onClick={() => void act("stop")}
+                data-action="stop"
+              >
+                <Square className="size-3" />
+                {pending.stop ? "停止结果待确认" : "停止"}
+              </Button>
             )}
-          {showStop && activity.state === "running" && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ml-auto h-7 text-xs"
-              disabled={Boolean(busy) || Boolean(pending.stop)}
-              onClick={() => void act("stop")}
-              data-action="stop"
-            >
-              <Square className="size-3" />
-              {pending.stop ? "停止结果待确认" : "停止"}
-            </Button>
-          )}
-        </ExecutionStatus>
-      )}
+          </ExecutionStatus>
+        )}
     </div>
   );
 }

@@ -1,18 +1,15 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { useScrollLock } from "@assistant-ui/react";
 import {
   AlertCircle,
-  Brain,
   Check,
   ChevronRight,
   FileSearch,
-  GitBranch,
-  History,
-  LoaderCircle,
-  Monitor,
-  Plug,
+  ChartColumn,
+  CornerDownRight,
+  Globe,
   Wrench,
 } from "lucide-react";
 import type { ToolStep } from "../beautiful-ui/tool-chips.js";
@@ -21,14 +18,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "../ui/collapsible.js";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "../ui/sheet.js";
 import type { ChatExecutionProps, ExecutionBlock } from "./types.js";
 
 export type ProcessGroup =
@@ -38,14 +27,29 @@ export type ProcessGroup =
   | { id: string; accepted: number };
 
 type Section = {
-  kind: "auxiliary" | "ordinary" | "other";
+  kind: "auxiliary" | "research" | "ordinary" | "other";
   groups: ProcessGroup[];
   tools: ToolStep[];
 };
 
+export function stepFamily(t: ToolStep) {
+  if (t.auxiliary) return "auxiliary";
+  if (t.kind === "web" || t.kind === "fetch") return "research";
+  return "ordinary";
+}
+
+function timingOnly(g: ProcessGroup) {
+  return (
+    "thinking" in g &&
+    g.thinking?.completedAt !== undefined &&
+    !g.thinking.summary?.trim()
+  );
+}
+
 function segment(g: ProcessGroup): Section["kind"] {
   if ("steps" in g) {
-    if (g.steps[0]?.auxiliary) return "auxiliary";
+    const kind = stepFamily(g.steps[0]!);
+    if (kind !== "ordinary") return kind;
     if (g.steps.every((t) => t.status === "complete")) return "ordinary";
   }
   return "other";
@@ -58,10 +62,7 @@ function sections(groups: ProcessGroup[]) {
   for (const g of groups) {
     const kind = segment(g);
     const last = parts.at(-1);
-    const timing =
-      "thinking" in g &&
-      g.thinking?.completedAt !== undefined &&
-      !g.thinking.summary?.trim();
+    const timing = timingOnly(g);
     if (last && last.kind !== "other" && (timing || kind === last.kind)) {
       last.groups.push(g);
       if ("steps" in g) last.tools.push(...g.steps);
@@ -116,79 +117,233 @@ type FollowUp = (
   task: string,
   receiptId?: string,
   reviewOnly?: boolean,
+  label?: string,
 ) => ReactNode;
 
-function ModelRow({
-  step,
-  follow,
+export function Waveform() {
+  return (
+    <span className="flow-wave" role="img" aria-label="处理中">
+      <i />
+      <i />
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
+function BranchState({
+  problem,
+  running,
 }: {
-  step: ToolStep;
-  follow?: FollowUp | undefined;
+  problem?: string;
+  running: boolean;
 }) {
+  if (problem) return <AlertCircle aria-label={problem} />;
+  if (running) return <Waveform />;
+  return <Check aria-label="已完成" />;
+}
+
+function Research({ tools, follow }: { tools: ToolStep[]; follow?: FollowUp }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const lock = useScrollLock(ref, 200);
+  const problem = tools.find(
+    (t) => t.status !== "complete" && t.status !== "running",
+  );
+  const running = tools.some((t) => t.status === "running");
+  const fetching = tools.some((t) => t.kind === "fetch");
+  const label = [...new Set(tools.map((t) => t.label))].join(" + ");
+  const title = fetching ? "查阅原文" : "检索资料";
+  return (
+    <Collapsible
+      ref={ref}
+      data-flow="research"
+      data-active={running}
+      onOpenChange={() => lock()}
+    >
+      <CollapsibleTrigger className="flow-trigger">
+        <span className="flow-symbol">
+          <Globe />
+        </span>
+        <strong>{title}</strong>
+        <span className="flow-source-count">
+          {tools.length === 1 ? tools[0]!.chip : tools.length + " 次调用"}
+        </span>
+        <span className="flow-model" title={label}>
+          {label}
+        </span>
+        <BranchState running={running} problem={problem?.statusLabel} />
+        <ChevronRight className="flow-chevron" />
+      </CollapsibleTrigger>
+      {problem && (
+        <div className="flow-warning">
+          <AlertCircle />
+          <span>{problem.statusLabel}</span>
+          {problem.status === "failed" && follow?.(problem.label)}
+        </div>
+      )}
+      <CollapsibleContent className="flow-detail">
+        {tools.map((t) => (
+          <div key={t.id}>
+            <p>
+              {t.label} · {t.chip} · {t.statusLabel}
+            </p>
+            {t.detail}
+          </div>
+        ))}
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+function Result({ text }: { text: string }) {
+  // Only emphasize the received text. Do not infer direction, correctness or
+  // progress from the numbers, or play a typewriter effect over an old result.
+  const parts = text.slice(0, 240).split(/([+−-]?\d[\d,]*(?:\.\d+)?[%％]?)/u);
+  return (
+    <p className="flow-result">
+      {parts.map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))}
+      {text.length > 240 ? "…" : ""}
+    </p>
+  );
+}
+
+type FollowProps = {
+  step: ToolStep;
+  follow?: FollowUp;
+  reviews?: ChatExecutionProps["reviews"];
+};
+
+function reviewFacts(step: ToolStep) {
   const call = step.auxiliary!;
   const receipt = call.receipt;
-  const running = step.status === "running";
-  const problem = step.status !== "complete" && !running;
-  const warning = problem
-    ? step.statusLabel
-    : receipt?.missing.length
-      ? "缺少资料 · " + receipt.missing.join("、")
+  const missing = receipt?.missing ?? [];
+  const problem =
+    step.status !== "complete" && step.status !== "running"
+      ? step.statusLabel
+      : undefined;
+  const warning =
+    problem ||
+    (missing.length
+      ? "缺少资料 · " + missing.join("、")
       : receipt?.unsupportedNumbers.length
         ? "有数字未匹配原文"
         : receipt?.needsReview
           ? "待核对原文"
-          : "";
-  const model = receipt?.model || call.requestedModel || "未记录型号";
-  const subject = [call.task, model].filter(Boolean).join(" · ");
+          : step.status !== "running" && !receipt
+            ? "未记录完整回执"
+            : "");
+  // Only short labels are allowed in the editable follow-up. Never interpolate
+  // arbitrary tool output, web snippets or a tool's instruction into a request.
+  const gap =
+    missing.length === 1 && /^[\p{L}\d]{1,8}$/u.test(missing[0]!)
+      ? missing[0]
+      : "";
+  const title = receipt?.title || call.title || call.task;
+  const model = receipt?.model || call.requestedModel;
+  const display =
+    receipt?.modelLabel || receipt?.model || call.requestedLabel || model;
+  const subject = [title, gap, display].filter(Boolean).join(" · ");
+  return {
+    receipt,
+    problem,
+    warning,
+    title,
+    model,
+    display,
+    subject,
+    action: "补查" + gap,
+  };
+}
+
+export function FollowRow({
+  step,
+  follow,
+  reviews,
+  compact,
+}: FollowProps & { compact?: boolean }) {
+  const { warning, title, receipt, subject, action } = reviewFacts(step);
+  const linked = step.reviewReceiptId
+    ? reviews?.filter((r) => r.receiptId === step.reviewReceiptId)
+    : undefined;
+  const assigned = linked?.some((r) => !r.retryable);
+  // The folded reply reports only explicit gaps in the assistant's receipt.
+  // Do not treat a model's generic "needs review" flag as a gap in the answer.
+  const showWarning =
+    warning &&
+    (!compact ||
+      (!assigned &&
+        (receipt?.missing.length || receipt?.unsupportedNumbers.length)));
+  if (!showWarning && !linked?.length) return null;
+  return (
+    <div data-flow={compact ? "follow" : undefined}>
+      {showWarning && (
+        <div className="flow-warning">
+          <AlertCircle />
+          <span>
+            {compact ? title + " · " : ""}
+            {warning}
+          </span>
+          {!assigned && follow?.(subject, step.reviewReceiptId, false, action)}
+        </div>
+      )}
+      {linked
+        ?.filter((r) => !compact || !assigned || !r.retryable)
+        .map((review, i) => (
+          <div key={i} className="flow-review">
+            <CornerDownRight />
+            {compact && !showWarning && <span>{title}</span>}
+            {review.content}
+          </div>
+        ))}
+    </div>
+  );
+}
+
+function ModelRow({ step, follow, reviews }: FollowProps) {
+  const call = step.auxiliary!;
+  const { receipt, title, model, display, warning, problem, subject } =
+    reviewFacts(step);
+  const running = step.status === "running";
+  const Icon = receipt?.evidence?.length ? ChartColumn : FileSearch;
   const row = (
     <>
       <span className="flow-symbol">
-        <FileSearch />
+        <Icon />
       </span>
-      <strong>{call.task}</strong>
+      <strong title={call.task}>{title}</strong>
       <span className="flow-model" title={model}>
-        {model}
+        {!receipt && display && !running ? "请求 " : ""}
+        {display || (running ? "选择模型中" : "未记录型号")}
       </span>
-      {running ? (
-        <LoaderCircle
-          className="motion-safe:animate-spin"
-          aria-label="处理中"
-        />
-      ) : problem ? (
-        <AlertCircle aria-label={step.statusLabel} />
-      ) : (
-        <Check aria-label="已完成" />
-      )}
+      <BranchState running={running} problem={problem} />
       {step.detail != null && <ChevronRight className="flow-chevron" />}
     </>
   );
   const ref = useRef<HTMLDivElement>(null);
   const lock = useScrollLock(ref, 200);
   return (
-    <Collapsible ref={ref} onOpenChange={() => lock()} data-flow="branch">
+    <Collapsible
+      ref={ref}
+      onOpenChange={() => lock()}
+      data-flow="branch"
+      data-active={running}
+    >
       {step.detail != null ? (
         <CollapsibleTrigger className="flow-trigger">{row}</CollapsibleTrigger>
       ) : (
         <div className="flow-trigger">{row}</div>
       )}
-      {receipt && (
-        <p className="flow-result">
-          {receipt.result.slice(0, 240)}
-          {receipt.result.length > 240 ? "…" : ""}
-        </p>
-      )}
-      {warning && (
-        <div className="flow-warning">
-          <AlertCircle />
-          <span>{warning}</span>
-          {follow?.(subject, step.reviewReceiptId)}
-        </div>
-      )}
+      {receipt?.result && <Result text={receipt.result} />}
+      <FollowRow step={step} follow={follow} reviews={reviews} />
       {step.detail != null && (
         <CollapsibleContent className="flow-detail">
           {step.detail}
           {!warning &&
             step.reviewReceiptId &&
+            !reviews?.some(
+              (r) => r.receiptId === step.reviewReceiptId && !r.retryable,
+            ) &&
             follow?.(subject, step.reviewReceiptId, true)}
         </CollapsibleContent>
       )}
@@ -196,54 +351,98 @@ function ModelRow({
   );
 }
 
+export function ExecutionSignature({
+  tools,
+  model,
+  elapsed,
+}: {
+  tools: ToolStep[];
+  model?: string | null;
+  elapsed?: string;
+}) {
+  const assistants = [
+    ...new Set(
+      tools.flatMap((t) => {
+        const receipt = t.auxiliary?.receipt;
+        return t.status === "complete" && receipt
+          ? [receipt.modelLabel || receipt.model]
+          : [];
+      }),
+    ),
+  ];
+  const issues = tools.filter(
+    (t) => t.auxiliary && (!t.auxiliary.receipt || t.status !== "complete"),
+  );
+  const models = assistants.join(" / ");
+  return (
+    <span data-flow="signature">
+      <svg
+        className="size-auto"
+        width="36"
+        height="18"
+        viewBox="0 0 36 18"
+        fill="none"
+        aria-hidden
+      >
+        <path
+          d="M3 9C10 9 11 3.5 18 3.5S26 9 33 9M3 9C10 9 11 14.5 18 14.5S26 9 33 9"
+          stroke="currentColor"
+          strokeOpacity=".65"
+        />
+        <circle cx="3" cy="9" r="2.9" fill="var(--flow-blue)" />
+        <circle cx="18" cy="3.5" r="2.7" fill="var(--flow-violet)" />
+        <circle cx="18" cy="14.5" r="2.7" fill="var(--flow-violet)" />
+        <circle cx="33" cy="9" r="2.9" fill="var(--flow-jade)" />
+      </svg>
+      <strong>{model ? model + " 定稿" : "已回复"}</strong>
+      {models && (
+        <span className="flow-assistants" title={models}>
+          {models} 辅助
+        </span>
+      )}
+      {issues.length > 0 && (
+        <span className="flow-issue">{issues.length} 项辅助未确认</span>
+      )}
+      {elapsed && <span>{elapsed}</span>}
+    </span>
+  );
+}
+
 export function ExecutionFlow({
   groups,
   render,
   follow,
+  reviews,
 }: {
   groups: ProcessGroup[];
   render: (g: ProcessGroup) => ReactNode;
-  follow?: FollowUp | undefined;
+  follow?: FollowUp;
+  reviews?: ChatExecutionProps["reviews"];
 }) {
+  const branches = groups.some((g) => "steps" in g && g.steps[0]?.auxiliary);
   return (
     <>
       {sections(groups).map(({ groups: items, kind, tools }) => {
         const key = items[0]!.id;
+        if (kind === "research")
+          return <Research tools={tools} key={key} follow={follow} />;
         if (kind === "auxiliary") {
-          const issue = tools.find(
-            (t) => t.status !== "complete" && t.status !== "running",
-          );
-          const active = tools.some((t) => t.status === "running");
-          const needsCheck = tools.some(
-            (t) =>
-              t.auxiliary?.receipt?.needsReview ||
-              t.auxiliary?.receipt?.missing.length ||
-              t.auxiliary?.receipt?.unsupportedNumbers.length,
-          );
-          const status = issue
-            ? issue.statusLabel
-            : active
-              ? "处理中"
-              : needsCheck
-                ? "待核对"
-                : "";
           return (
-            <Fold
-              key={key}
-              kind="models"
-              title="辅助分析"
-              icon={<GitBranch />}
-              meta={[tools.length + " 次调用", status]
-                .filter(Boolean)
-                .join(" · ")}
-              initial
-            >
+            <div data-flow="models" key={key}>
               {tools.map((step) => (
-                <ModelRow key={step.id} step={step} follow={follow} />
+                <ModelRow
+                  key={step.id}
+                  step={step}
+                  follow={follow}
+                  reviews={reviews}
+                />
               ))}
-            </Fold>
+            </div>
           );
         }
+        // Timing-only details remain available in the chronological record.
+        if (branches && kind === "other" && items.every(timingOnly))
+          return null;
         if (kind === "ordinary" && tools.length >= 3 && items.length > 1) {
           const mcp = tools.every((t) => t.kind === "mcp");
           return (
@@ -278,104 +477,5 @@ export function ExecutionFlow({
         return items.map(render);
       })}
     </>
-  );
-}
-
-type RecordProps = {
-  configuration: ChatExecutionProps["configuration"];
-  tools: ToolStep[];
-  open: boolean;
-  onOpenChange: (value: boolean) => void;
-  label: string;
-  children: ReactNode;
-};
-export function ExecutionRecord({
-  configuration,
-  tools,
-  open,
-  onOpenChange,
-  label,
-  children,
-}: RecordProps) {
-  const [chain, set] = useState(false);
-  const model = [configuration?.model, configuration?.effort]
-    .filter(Boolean)
-    .join(" · ");
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetTrigger
-        className="flow-record"
-        aria-label="查看过程记录"
-        title={model || "过程记录"}
-      >
-        {model && <span>{model}</span>}
-        <History />
-        <span>记录</span>
-      </SheetTrigger>
-      <SheetContent data-flow="record" className="w-full gap-0 sm:max-w-lg">
-        <SheetHeader>
-          <SheetTitle>过程记录</SheetTitle>
-          <SheetDescription>{label}</SheetDescription>
-        </SheetHeader>
-        <div className="flow-tabs">
-          {["按时间", "调用链"].map((text, i) => (
-            <button
-              type="button"
-              key={text}
-              aria-pressed={chain === !!i}
-              onClick={() => set(!!i)}
-            >
-              {text}
-            </button>
-          ))}
-        </div>
-        <div className="flow-log" hidden={chain}>
-          {children}
-        </div>
-        {chain && (
-          <div className="flow-log">
-            {configuration?.label && (
-              <div className="flow-hop">
-                <Monitor />
-                <div>
-                  <strong>执行环境</strong>
-                  <p>{configuration.label}</p>
-                </div>
-              </div>
-            )}
-            {model && (
-              <div className="flow-hop">
-                <Brain />
-                <div>
-                  <strong>本轮主模型配置</strong>
-                  <p>{model}</p>
-                </div>
-              </div>
-            )}
-            {tools.map((t) => {
-              const a = t.auxiliary;
-              const via = a
-                ? [
-                    t.service || t.label,
-                    a.receipt?.provider,
-                    a.receipt?.model || a.requestedModel,
-                  ]
-                : [t.service || t.label, t.chip];
-              return (
-                <div className="flow-hop" key={t.id}>
-                  {a ? <GitBranch /> : (t.icon ?? <Plug />)}
-                  <div>
-                    <strong>{a?.task || t.label}</strong>
-                    <small>{t.statusLabel}</small>
-                    <p>{via.filter(Boolean).join(" → ")}</p>
-                  </div>
-                </div>
-              );
-            })}
-            {!tools.length && <p>当前记录中没有工具调用。</p>}
-          </div>
-        )}
-      </SheetContent>
-    </Sheet>
   );
 }

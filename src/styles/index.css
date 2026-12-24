@@ -5,6 +5,7 @@
 @import "./chat-tokens.css";
 @import "./chat.css";
 @import "./output-workspace.css";
+@import "./output-video.css";
 @import "./workbench-page.css";
 @import "@xyflow/react/dist/base.css";
 @import "./relationship-canvas.css";

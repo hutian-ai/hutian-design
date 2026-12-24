@@ -16,6 +16,7 @@ import { CheckIcon, CopyIcon } from "lucide-react";
 
 import { TooltipIconButton } from "./tooltip-icon-button.js";
 import { useCopyToClipboard } from "./use-copy-to-clipboard.js";
+import { EvidenceText, WithoutEvidence } from "../chat/execution-evidence.js";
 import { cn } from "../lib/utils.js";
 
 type MarkdownTextProps = Partial<TextMessagePartProps> & {
@@ -101,7 +102,9 @@ export const MarkdownLink: FC<ComponentProps<"a">> = ({
     {...(href && /^(?:https?:)?\/\//iu.test(href)
       ? { target: "_blank", rel: "noopener noreferrer" }
       : {})}
-  />
+  >
+    <WithoutEvidence>{props.children}</WithoutEvidence>
+  </a>
 );
 
 const CodeHeader: FC<CodeHeaderProps> = ({ language, code }) => {
@@ -190,7 +193,9 @@ const defaultComponents = memoizeMarkdownComponents({
         className,
       )}
       {...props}
-    />
+    >
+      <EvidenceText>{props.children}</EvidenceText>
+    </p>
   ),
   a: MarkdownLink,
   blockquote: ({ className, ...props }) => (
@@ -251,7 +256,9 @@ const defaultComponents = memoizeMarkdownComponents({
         className,
       )}
       {...props}
-    />
+    >
+      <EvidenceText>{props.children}</EvidenceText>
+    </td>
   ),
   tr: ({ className, ...props }) => (
     <tr
@@ -263,13 +270,19 @@ const defaultComponents = memoizeMarkdownComponents({
     />
   ),
   li: ({ className, ...props }) => (
-    <li className={cn("aui-md-li leading-relaxed", className)} {...props} />
+    <li className={cn("aui-md-li leading-relaxed", className)} {...props}>
+      <EvidenceText>{props.children}</EvidenceText>
+    </li>
+  ),
+  em: (props) => (
+    <em {...props}>
+      <EvidenceText>{props.children}</EvidenceText>
+    </em>
   ),
   strong: ({ className, ...props }) => (
-    <strong
-      className={cn("aui-md-strong font-semibold", className)}
-      {...props}
-    />
+    <strong className={cn("aui-md-strong font-semibold", className)} {...props}>
+      <EvidenceText>{props.children}</EvidenceText>
+    </strong>
   ),
   sup: ({ className, ...props }) => (
     <sup

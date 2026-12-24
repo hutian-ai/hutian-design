@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { LoaderCircle, Square } from "lucide-react";
+import { Waveform } from "./execution-flow.js";
 import { Button } from "../ui/button.js";
 import {
   Popover,
@@ -44,6 +45,8 @@ export function ExecutionStatus({
   label,
   detail,
   elapsed,
+  flow = false,
+  model,
   stopped = false,
   afterContent = false,
   children,
@@ -51,6 +54,8 @@ export function ExecutionStatus({
   label: string;
   detail?: string;
   elapsed?: string;
+  flow?: boolean;
+  model?: string | null;
   stopped?: boolean;
   afterContent?: boolean;
   children?: ReactNode;
@@ -58,13 +63,20 @@ export function ExecutionStatus({
   const Icon = stopped ? Square : LoaderCircle;
   return (
     <div
+      data-flow={flow ? "working" : undefined}
       data-slot={stopped ? "turn-stop-receipt" : "turn-working"}
       className={`flex min-h-6 flex-wrap items-center gap-2 text-[13px] leading-5 text-muted-foreground ${afterContent ? "mt-2" : ""}`}
     >
-      <Icon
-        aria-hidden="true"
-        className={`mt-0.5 size-4 shrink-0 self-start ${stopped ? "" : "motion-safe:animate-spin"}`}
-      />
+      {flow ? (
+        <span className="flow-symbol">
+          <Waveform />
+        </span>
+      ) : (
+        <Icon
+          aria-hidden="true"
+          className={`mt-0.5 size-4 shrink-0 self-start ${stopped ? "" : "motion-safe:animate-spin"}`}
+        />
+      )}
       <div
         className={`flex min-w-0 flex-wrap gap-x-2 tabular-nums ${stopped ? "" : "flex-1"}`}
       >
@@ -72,6 +84,11 @@ export function ExecutionStatus({
           {label}
           {detail && ` · ${detail}`}
         </span>
+        {flow && model && (
+          <span className="flow-model" title={model}>
+            {model}
+          </span>
+        )}
         {elapsed && <span>{elapsed}</span>}
       </div>
       {children}

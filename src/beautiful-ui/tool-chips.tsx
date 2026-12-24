@@ -54,10 +54,17 @@ export type ToolStep = {
   reviewReceiptId?: string;
   auxiliary?: {
     task: string;
+    title?: string;
     requestedModel?: string;
+    requestedLabel?: string;
     receipt?: {
       model: string;
+      title?: string;
+      modelLabel?: string;
       provider?: string;
+      transportLabel?: string;
+      source?: { id?: string; version?: number };
+      evidence?: { quote: string; line: number }[];
       result: string;
       missing: string[];
       needsReview: boolean;

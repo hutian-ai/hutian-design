@@ -1,0 +1,268 @@
+.ht-video-panel {
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.ht-video {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  color: white;
+  background: #08090a;
+  width: 100%;
+  height: 100%;
+  line-height: 1;
+  font-size: 12px;
+  --player-accent: #55e9ba;
+}
+.ht-video:fullscreen {
+  width: 100vw;
+  height: 100vh;
+}
+.ht-video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: pointer;
+}
+.ht-video-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  background: linear-gradient(
+    to top,
+    rgb(0 0 0 / 0.72),
+    transparent min(38%, 86px)
+  );
+}
+.ht-video-overlay:not([data-visible]):not(:has(:focus-visible)):not(
+    :has([data-paused])
+  ) {
+  opacity: 0;
+}
+.ht-video-silent {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 20px;
+  padding: 4px 7px;
+  background: rgb(9 15 22 / 0.56);
+  backdrop-filter: blur(10px);
+  font-size: 11px;
+  font-weight: 500;
+  pointer-events: auto;
+}
+.ht-video-bar {
+  display: flex;
+  align-items: center;
+  padding: 0 7px 5px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  pointer-events: auto;
+  font-variant-numeric: tabular-nums;
+}
+.ht-video-button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+}
+.ht-video-button svg {
+  width: 16px;
+  height: 16px;
+}
+.ht-video-button:hover {
+  background: rgb(255 255 255 / 0.16);
+}
+.ht-video-button:focus-visible,
+.ht-video-seek:focus-visible,
+.ht-video-level:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+.ht-video-clock {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-right: auto;
+  margin-left: 3px;
+  font-size: 11px;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #0008;
+}
+.ht-video-clock span {
+  opacity: 0.55;
+}
+.ht-video-seek {
+  position: absolute;
+  bottom: calc(100% - 7px);
+  left: 12px;
+  right: 12px;
+  height: 20px;
+  cursor: pointer;
+  touch-action: none;
+}
+.ht-video-track {
+  position: absolute;
+  border-radius: 9px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.28);
+}
+.ht-video-seek .ht-video-track {
+  inset: calc(50% - 1.5px) 0 auto;
+  height: 3px;
+}
+.ht-video-buffer,
+.ht-video-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--media-slider-fill);
+  background: var(--player-accent);
+  border-radius: inherit;
+}
+.ht-video-buffer {
+  width: var(--media-slider-buffer);
+  background: rgb(255 255 255 / 0.19);
+}
+.ht-video-thumb {
+  position: absolute;
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  background: white;
+  box-shadow: 0 1px 4px #0005;
+  pointer-events: none;
+}
+.ht-video-seek .ht-video-thumb {
+  left: var(--media-slider-fill);
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.ht-video-volume {
+  --media-popover-side-offset: 6px;
+  background: rgb(12 16 22 / 0.85);
+  backdrop-filter: blur(15px);
+  color: white;
+  border-radius: 18px;
+  border: 1px solid #ffffff26;
+  padding: 12px 4px;
+  margin: 0;
+  pointer-events: auto;
+}
+.ht-video-level {
+  width: 24px;
+  height: 76px;
+  position: relative;
+  cursor: pointer;
+  touch-action: none;
+}
+.ht-video-level .ht-video-track {
+  width: 4px;
+  left: 10px;
+  top: 0;
+  bottom: 0;
+}
+.ht-video-level .ht-video-fill {
+  height: var(--media-slider-fill);
+  width: 100%;
+  inset: auto 0 0;
+}
+.ht-video-level .ht-video-thumb {
+  bottom: var(--media-slider-fill);
+  left: 50%;
+  transform: translate(-50%, 50%);
+  width: 11px;
+  height: 11px;
+}
+.ht-video-bar:has(.ht-video-play:not([data-started])) {
+  top: 0;
+  align-items: flex-end;
+  pointer-events: none;
+  & .ht-video-button {
+    pointer-events: auto;
+  }
+  & .ht-video-seek,
+  & .ht-video-clock > :not(:last-child) {
+    display: none;
+  }
+  & .ht-video-clock {
+    align-self: flex-end;
+    padding: 0 0 9px 3px;
+  }
+  & .ht-video-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 44px;
+    height: 44px;
+    border: 1px solid #ffffff54;
+    backdrop-filter: blur(10px);
+    background: rgb(12 16 22 / 0.46);
+    box-shadow: 0 3px 12px #0002;
+    transition: background 0.15s;
+    &:hover {
+      background: rgb(12 16 22 / 0.7);
+    }
+    & svg {
+      width: 19px;
+      height: 19px;
+      margin-left: 2px;
+    }
+  }
+}
+@container (min-width:280px) {
+  .ht-video-button {
+    width: 36px;
+    height: 36px;
+  }
+  .ht-video-button svg {
+    width: 19px;
+    height: 19px;
+  }
+  .ht-video-bar {
+    padding: 0 10px 8px;
+  }
+  .ht-video-clock {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .ht-video-seek {
+    left: 18px;
+    right: 18px;
+  }
+  .ht-video-seek .ht-video-track {
+    height: 4px;
+  }
+  .ht-video-silent {
+    right: 14px;
+    top: 14px;
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  .ht-video-bar:has(.ht-video-play:not([data-started])) .ht-video-play {
+    width: 58px;
+    height: 58px;
+  }
+}
+
+/* Keep the volume and fullscreen buttons in reach on compact portrait cards. */
+@container (max-width: 210px) {
+  .ht-video-bar:has(.ht-video-play[data-started]):has(.ht-video-sound)
+    .ht-video-clock
+    > :not(:first-child) {
+    display: none;
+  }
+}

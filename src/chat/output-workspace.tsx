@@ -24,6 +24,7 @@ import {
   MessageSquarePlus,
   Minus,
 } from "lucide-react";
+import { OutputVideo } from "./output-video.js";
 import { WorkspaceLauncher } from "./workspace/launcher.js";
 import { TabMark, WorkspaceStrip } from "./workspace/strip.js";
 import {
@@ -54,9 +55,12 @@ import { WorkspaceReader } from "./workspace/reader.js";
 import { useWorkspaceStorage } from "./workspace/use-workspace-storage.js";
 import type { ExecutionOutput } from "./types.js";
 
-export const supportsOutputPreview = (file: ExecutionOutput) =>
+export const supportsTextPreview = (file: ExecutionOutput) =>
   Boolean(file.loadPreview) &&
   /\.(?:md|txt|json|csv|log|ya?ml|diff|patch)$/i.test(file.name);
+
+export const supportsOutputPreview = (file: ExecutionOutput) =>
+  Boolean(file.imagePreview || file.videoPreview || supportsTextPreview(file));
 
 const Memory = createContext<WorkspaceMemory | null>(null);
 export function OutputWorkspaceMemory({ children }: { children: ReactNode }) {
@@ -311,6 +315,18 @@ export function OutputPanelTrigger({
   );
 }
 
+function openWorkspaceFile(
+  file: ExecutionOutput,
+  show: Workspace["show"],
+  trigger?: HTMLElement,
+) {
+  if (supportsOutputPreview(file)) return show(file, trigger);
+  const link = document.createElement("a");
+  link.href = file.href;
+  link.download = file.name;
+  link.click();
+}
+
 function FileRows({
   files,
   source = false,
@@ -326,10 +342,20 @@ function FileRows({
           key={file.href}
           variant="ghost"
           className="w-full justify-start px-2 font-normal"
-          title={file.name}
-          onClick={(e) => workspace.show(file, e.currentTarget)}
+          title={supportsOutputPreview(file) ? file.name : `下载 ${file.name}`}
+          onClick={(e) =>
+            openWorkspaceFile(file, workspace.show, e.currentTarget)
+          }
         >
-          {source ? <Paperclip /> : <FileText />}
+          {supportsOutputPreview(file) ? (
+            source ? (
+              <Paperclip />
+            ) : (
+              <FileText />
+            )
+          ) : (
+            <Download />
+          )}
           <span className="truncate">{file.name}</span>
         </Button>
       ))}
@@ -356,7 +382,7 @@ function WorkspaceStart({ tools }: { tools: PaneTools }) {
       <WorkspaceLauncher
         files={ws.files}
         sources={ws.sources}
-        show={ws.show}
+        show={(file) => openWorkspaceFile(file, ws.show)}
         startChat={tools.startChat}
         people={tools.people}
         activate={ws.activate}
@@ -426,7 +452,7 @@ function WorkspaceStart({ tools }: { tools: PaneTools }) {
   );
 }
 
-function OutputText({
+function OutputReader({
   tab,
   quote,
 }: {
@@ -455,7 +481,7 @@ function OutputText({
   const [imageReady, setImageReady] = useState(false);
   useLayoutEffect(() => {
     let current = true;
-    if (supportsOutputPreview(file)) {
+    if (supportsTextPreview(file)) {
       tab.read ??= file.loadPreview!().then((value) => value.slice(0, 150000));
       tab.read.then(
         (value) => {
@@ -527,6 +553,8 @@ function OutputText({
               重试
             </Button>
           </div>
+        ) : file.videoPreview ? (
+          <OutputVideo file={file} />
         ) : file.imagePreview ? (
           <a
             href={file.imagePreview}
@@ -541,7 +569,7 @@ function OutputText({
               alt={file.name}
             />
           </a>
-        ) : !supportsOutputPreview(file) ? (
+        ) : !supportsTextPreview(file) ? (
           <p>可下载原件，使用对应应用查看。</p>
         ) : text === null ? (
           <p role="status">正在读取原成果…</p>
@@ -694,7 +722,7 @@ export function OutputPreviewPanel({
           {main ? null : active.deferred ? (
             workspace.recoveryContent
           ) : active.preview ? (
-            <OutputText tab={active.preview} quote={tools.quoteFile} />
+            <OutputReader tab={active.preview} quote={tools.quoteFile} />
           ) : active.kind === "new" ||
             active.kind === "summary" ||
             active.kind === "files" ? (

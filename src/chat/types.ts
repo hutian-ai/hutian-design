@@ -4,10 +4,17 @@ import type { ToolStep } from "../beautiful-ui/tool-chips.js";
 /** Presentation data only. Native events and endpoint schemas belong to the consumer. */
 export type ExecutionBlock = {
   id: string;
+  /** Time of the first event, for placing command receipts between steps. */
+  at?: string;
   text?: string;
   tool?: ToolStep;
   diff?: string;
-  diagnostic?: { label: string; detail: string; kind?: "compaction" };
+  diagnostic?: {
+    label: string;
+    detail: string;
+    kind?: "compaction" | "retry" | "transport" | "browser";
+    progress?: string;
+  };
   thinking?: { startedAt?: string; completedAt?: string; summary?: string };
 };
 export type ExecutionProjection = {
@@ -47,6 +54,7 @@ export type ExecutionOutput = {
   href: string;
   loadPreview?: () => Promise<string>;
   imagePreview?: string;
+  videoPreview?: string;
 };
 export type ExecutionView = {
   state: string;
@@ -57,9 +65,22 @@ export type ExecutionView = {
   historyPending?: boolean;
   historyError?: string;
   interactions: ExecutionInteraction[];
-  commands: Array<{ id: string; kind: string; result?: unknown }>;
+  commands: Array<{ id: string; kind: string; result?: unknown; at?: string }>;
   outputs: ExecutionOutput[];
   outputsState: "pending" | "available" | "none" | "unconfirmed";
+  outputProgress?:
+    | { stage: "preparing" }
+    | {
+        stage: "receiving" | "verifying";
+        name: string;
+        completed: number;
+        count: number;
+        received: number;
+        total: number;
+      }
+    | undefined;
+  canCheckOutputs?: boolean;
+  outputsMessage?: string;
 };
 export type ExecutionControl = {
   operationId: string;
@@ -78,6 +99,8 @@ export type ChatExecutionProps = {
     renderDownloadCard?: (waitLabel: string) => ReactNode;
     runDetails?: string;
   };
+  onReview?: ((subject: string, receiptId?: string) => void) | undefined;
+  reviews?: { receiptId: string; content: ReactNode; retryable?: boolean }[];
   onProcessVisibilityChange?: (open: boolean) => void;
   onControl(command: ExecutionControl): Promise<ExecutionActionResult>;
   onRetrieveOutputs(): Promise<ExecutionActionResult>;
@@ -88,5 +111,13 @@ export type ChatExecutionProps = {
   children?: ReactNode;
   hasAnswer?: boolean;
   waitingFor?: string;
-  renderBody?: (content: ReactNode) => ReactNode;
+  configuration?:
+    | {
+        label?: string | null;
+        model?: string | null;
+        modelLabel?: string;
+        effort?: string | undefined;
+      }
+    | undefined;
+  renderBody?: (content: ReactNode, controls?: ReactNode) => ReactNode;
 };
