@@ -520,18 +520,20 @@ function NativeQuestion({
               key={key}
               disabled={disabled}
               className="min-w-0 space-y-1"
+              aria-label={repeated ? title : undefined}
             >
-              <legend
-                className={repeated ? "sr-only" : "mb-1 text-sm font-medium"}
-              >
-                <QuestionText text={title} />
-                {required.includes(key) ? " *" : ""}
-              </legend>
-              {typeof field.description === "string" && (
-                <p className="text-xs text-muted-foreground">
-                  {field.description}
-                </p>
+              {!repeated && (
+                <legend className="mb-1 text-sm font-medium">
+                  <QuestionText text={title} />
+                  {required.includes(key) ? " *" : ""}
+                </legend>
               )}
+              {typeof field.description === "string" &&
+                field.description.trim() !== title && (
+                  <p className="text-xs text-muted-foreground">
+                    {field.description}
+                  </p>
+                )}
               {field.oneOf.map((rawChoice: unknown) => {
                 const choice = record(rawChoice);
                 const value = String(choice.const);
@@ -1400,7 +1402,9 @@ export function ChatExecution({
                       </p>
                     )}
                     {typeof input.description === "string" &&
-                      input.description !== preview && (
+                      input.description !== preview &&
+                      input.description.trim() !== heading &&
+                      input.description.trim() !== message && (
                         <p className="text-sm">{input.description}</p>
                       )}
                     {message && message !== heading && (
