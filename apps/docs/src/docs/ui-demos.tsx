@@ -21,6 +21,12 @@ import { Input } from "../../../../src/ui/input";
 import { Textarea } from "../../../../src/ui/textarea";
 import { Label } from "../../../../src/ui/label";
 import {
+  SettingsCard,
+  SettingsRow,
+  SettingsSection,
+  SettingsSlider,
+} from "../../../../src/ui/settings";
+import {
   Field,
   FieldLabel,
   FieldDescription,
@@ -197,6 +203,7 @@ import { EventCalendarViews } from "../../../../src/ui/event-calendar-views";
 
 export default function UiDemo({ id }: { id: string }) {
   const [value, setValue] = useState("");
+  const [volume, setVolume] = useState(60);
   const [checked, setChecked] = useState(false);
   const [date, setDate] = useState<Date | undefined>(new Date(2026, 10, 16));
   const [files, setFiles] = useState<File[]>([]);
@@ -340,6 +347,51 @@ export default function UiDemo({ id }: { id: string }) {
             <FieldError>示例：请核对邮箱格式。</FieldError>
           </Field>
         </div>
+      );
+    case "settings":
+      return (
+        <SettingsSection title="消息" className="w-full max-w-xl">
+          <SettingsCard>
+            <SettingsRow
+              title="桌面提醒"
+              hint="有新回复时显示提醒。"
+              htmlFor="settings-notify"
+            >
+              <Switch
+                id="settings-notify"
+                checked={checked}
+                onCheckedChange={setChecked}
+              />
+            </SettingsRow>
+            <SettingsRow title="提醒方式" hint="选择如何收到提醒。" wrap>
+              <Select defaultValue="banner">
+                <SelectTrigger
+                  aria-label="提醒方式"
+                  className="w-48 max-w-full"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="banner">仅横幅</SelectItem>
+                  <SelectItem value="sound">横幅和声音</SelectItem>
+                </SelectContent>
+              </Select>
+            </SettingsRow>
+            <SettingsRow title="提示音量" wrap>
+              <div className="flex w-48 max-w-full items-center gap-3 tabular-nums">
+                <SettingsSlider
+                  label="提示音量"
+                  min={0}
+                  max={100}
+                  value={volume}
+                  valueText={volume + "%"}
+                  onValueChange={setVolume}
+                />
+                {volume}%
+              </div>
+            </SettingsRow>
+          </SettingsCard>
+        </SettingsSection>
       );
     case "input-group":
       return (

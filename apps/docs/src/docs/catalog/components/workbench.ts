@@ -5,7 +5,7 @@ export default {
     "workbench",
     "Workbench 工作台",
     "工作台的主导航、顶栏、搜索与列表。切换布局、颜色和排版可查看当前规范，输入关键词可筛选，右上角可切换外观。",
-    "Workbench, WorkbenchPage",
+    "Workbench, WorkbenchAccount, WorkbenchPage",
     '<Workbench compactRail brand="hd" navigationLabel="主导航" navigation={<a href="/">首页</a>} location={<nav aria-label="当前位置">工作台</nav>}>\n  <WorkbenchPage><h1>工作台</h1></WorkbenchPage>\n</Workbench>',
     [
       prop(
@@ -14,6 +14,11 @@ export default {
         "侧栏的品牌、可滚动导航与可选底部内容。",
       ),
       prop("location / actions", "ReactNode", "顶栏位置和可选的全局操作。"),
+      prop(
+        "WorkbenchAccount",
+        "name, src?, subtitle?, items, onMenuOpen?, onSelect",
+        "放入 footer。头像上方打开菜单，副标题和图片可选。每项的 shortcut 可显示图标或传入带说明的计数，数字未知时传 null。",
+      ),
       prop(
         "compactRail",
         "boolean",
@@ -40,6 +45,7 @@ export default {
       "WorkbenchToolbar 允许换行。WorkbenchSearch 接收 label、value 和 onValueChange。Esc 清空并保留焦点，中文选词时忽略快捷键。应用按需通过 onClear 重置已提交的查询。",
       "WorkbenchSurface 用 label 标识列表区域。表格、空状态与加载反馈由调用方提供。",
       "手机在顶栏打开导航抽屉，关闭后焦点返回开关。",
+      "账号菜单与快捷按钮共用 onSelect。示例中的数字是布局规范条数，调色板直达颜色页。",
     ],
   ),
   order: 23.5,

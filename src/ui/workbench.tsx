@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Lock, LockOpen, Settings, type LucideIcon } from "lucide-react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { Lock, LockOpen, type LucideIcon } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./dropdown-menu.js";
 import { DirectoryToggleTarget } from "./directory-sidebar.js";
@@ -23,6 +21,12 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "./sidebar.js";
+
+// A portalled menu takes focus out of the rail. Keep its anchor in place
+// until dismissal, including when the rail is only temporarily expanded.
+const AccountMenuContext = createContext<((open: boolean) => void) | null>(
+  null,
+);
 
 type WorkbenchProps = {
   brand: ReactNode;
@@ -98,7 +102,7 @@ function WorkbenchFrame({
             canPreview &&
             e.currentTarget.contains(e.target) &&
             e.target.matches(":focus-visible") &&
-            !e.target.closest("[data-rail-lock]")
+            !e.target.closest("[data-rail-lock], [data-account-trigger]")
           )
             setPreview(true);
         }}
@@ -172,6 +176,7 @@ export function Workbench({
 }: WorkbenchProps) {
   const [pinned, setPinned] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [menuPreview, setMenuPreview] = useState(false);
   const fixed = railPinned ?? pinned;
   useEffect(() => {
     if (!preview || fixed) return;
@@ -199,7 +204,7 @@ export function Workbench({
         className,
       )}
       data-rail-pinned={frame.compactRail ? fixed : undefined}
-      open={frame.compactRail ? fixed || preview : undefined}
+      open={frame.compactRail ? fixed || preview || menuPreview : undefined}
       onOpenChange={frame.compactRail ? togglePin : undefined}
       defaultOpen={defaultOpen}
       persistPreference={frame.compactRail ? false : persistPreference}
@@ -210,7 +215,9 @@ export function Workbench({
         } as CSSProperties
       }
     >
-      <WorkbenchFrame {...frame} railPinned={fixed} setPreview={setPreview} />
+      <AccountMenuContext.Provider value={setMenuPreview}>
+        <WorkbenchFrame {...frame} railPinned={fixed} setPreview={setPreview} />
+      </AccountMenuContext.Provider>
     </SidebarProvider>
   );
 }
@@ -221,123 +228,214 @@ export function WorkbenchPage({ className, ...props }: ComponentProps<"div">) {
 
 export function AccountAvatar({
   name,
+  src,
   className,
 }: {
   name: string;
+  src?: string | undefined;
   className?: string;
 }) {
+  const [failed, setFailed] = useState<string>();
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-emerald-200 via-teal-300 to-emerald-500 text-sm font-semibold text-emerald-950",
+        "inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted text-sm font-medium text-foreground",
         className,
       )}
     >
-      {Array.from(name.trim())[0] ?? "我"}
+      {src && failed !== src ? (
+        <img
+          src={src}
+          alt=""
+          className="size-full object-cover"
+          onError={() => setFailed(src)}
+        />
+      ) : (
+        (Array.from(name.trim())[0]?.toUpperCase() ?? "我")
+      )}
     </span>
   );
 }
 
+type AccountAction<T extends string> = {
+  value: T;
+  label: string;
+  icon: LucideIcon;
+  shortcut?: "icon" | { count: number | null; label: string };
+};
+
+// Layout adapted from Cindy 0.1.206 UserInfoSection.tsx (XD Inc., Apache-2.0).
+// Consumers supply the account details, actions and verified status.
 export function WorkbenchAccount<T extends string>({
   name,
+  src,
+  subtitle,
+  onMenuOpen,
   items,
   onSelect,
 }: {
   name: string;
-  items: readonly { value: T; label: string; icon: LucideIcon }[];
+  src?: string | undefined;
+  subtitle?: string;
+  onMenuOpen?: () => void;
+  items: readonly AccountAction<T>[];
   onSelect: (value: T) => void;
 }) {
-  const { isMobile, setOpenMobile, afterMobileClose } = useSidebar();
+  const { isMobile, state, setOpenMobile, afterMobileClose } = useSidebar();
+  const collapsed = !isMobile && state === "collapsed";
+  const keepPreview = useContext(AccountMenuContext);
   const selected = useRef<T | null>(null);
   const [showItems, setShowItems] = useState(false);
+  useEffect(() => () => keepPreview?.(false), [isMobile, keepPreview]);
+
+  function toggleMenu(open: boolean) {
+    if (isMobile) setShowItems(open);
+    else keepPreview?.(open && !collapsed);
+    if (open) onMenuOpen?.();
+  }
+  function choose(value: T) {
+    if (!isMobile) return onSelect(value);
+    // Release the drawer's focus trap before opening another surface.
+    afterMobileClose.current = () => onSelect(value);
+    setOpenMobile(false);
+  }
   const trigger = (
     <button
       type="button"
+      data-account-trigger=""
       aria-expanded={isMobile ? showItems : undefined}
-      onClick={isMobile ? () => setShowItems(!showItems) : undefined}
+      onClick={isMobile ? () => toggleMenu(!showItems) : undefined}
       aria-label={`个人设置，${name}`}
-      title={name}
-      className="flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-md px-1.5 text-left hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-sidebar-accent group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+      title={collapsed ? name + " · 个人设置" : name}
+      className="workbench-account-trigger"
     >
-      <AccountAvatar name={name} />
-      <span className="min-w-0 flex-1 truncate text-sm font-medium group-data-[collapsible=icon]:hidden">
-        {name}
-      </span>
-      <Settings
-        className="mr-1 size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden"
-        aria-hidden="true"
+      <AccountAvatar
+        name={name}
+        src={src}
+        className="workbench-account-avatar"
       />
+      {!collapsed && (
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold leading-[18px]">
+            {name}
+          </span>
+          {subtitle && (
+            <span
+              className="block truncate text-[10px] leading-[13px] opacity-80"
+              title={subtitle}
+            >
+              {subtitle}
+            </span>
+          )}
+        </span>
+      )}
     </button>
   );
-  // Keep the drawer's focus trap and avoid stacking a second modal menu.
-  if (isMobile) {
-    return (
-      <div className="flex flex-col-reverse">
-        {trigger}
-        {showItems && (
-          <div
-            role="group"
-            aria-label="个人设置"
-            className="mb-2 max-h-[45dvh] overflow-y-auto rounded-md border bg-popover p-1"
+  const rows = items.map(({ value, label, icon: Icon, shortcut }) => {
+    const row = (
+      <>
+        <Icon
+          aria-hidden="true"
+          size={16}
+          strokeWidth={1.8}
+          className="text-current"
+        />
+        <span className="min-w-0 truncate">{label}</span>
+        {typeof shortcut === "object" && (
+          <span
+            className="workbench-account-count"
+            data-online={!!shortcut.count}
+            title={shortcut.label}
           >
-            {items.map(({ value, label, icon: Icon }) => (
-              <button
-                key={value}
-                type="button"
-                className="flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm hover:bg-accent"
-                onClick={() => {
-                  afterMobileClose.current = () => onSelect(value);
-                  setOpenMobile(false);
-                }}
-              >
-                <Icon
-                  aria-hidden="true"
-                  className="size-4 text-muted-foreground"
-                />
-                {label}
-              </button>
-            ))}
-          </div>
+            {shortcut.count ?? "—"}
+          </span>
         )}
-      </div>
+      </>
     );
-  }
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-      <DropdownMenuContent
-        side="right"
-        align="end"
-        sideOffset={10}
-        aria-label="个人设置"
-        className="w-56 rounded-lg p-1.5 shadow-xl"
-        onCloseAutoFocus={(event) => {
-          const value = selected.current;
-          if (value === null) return;
-          selected.current = null;
-          event.preventDefault();
-          onSelect(value);
+    return isMobile ? (
+      <button
+        key={value}
+        type="button"
+        className="workbench-account-row"
+        onClick={() => choose(value)}
+      >
+        {row}
+      </button>
+    ) : (
+      <DropdownMenuItem
+        key={value}
+        className="workbench-account-row"
+        onSelect={() => {
+          selected.current = value;
         }}
       >
-        <DropdownMenuLabel className="flex min-w-0 items-center gap-2.5 py-2">
-          <AccountAvatar name={name} />
-          <span className="truncate font-semibold">{name}</span>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {items.map(({ value, label, icon: Icon }) => (
-          <DropdownMenuItem
-            key={value}
-            className="cursor-pointer gap-3 py-2"
-            onSelect={() => {
-              selected.current = value;
-            }}
-          >
-            <Icon aria-hidden="true" />
-            {label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+        {row}
+      </DropdownMenuItem>
+    );
+  });
+  return (
+    <>
+      {isMobile && showItems && (
+        <div
+          role="group"
+          aria-label="个人设置"
+          className="workbench-account-menu max-h-[45dvh] overflow-y-auto"
+        >
+          {rows}
+        </div>
+      )}
+      <div className="workbench-account" data-collapsed={collapsed}>
+        {isMobile ? (
+          trigger
+        ) : (
+          <DropdownMenu onOpenChange={toggleMenu}>
+            <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+            <DropdownMenuContent
+              side="top"
+              align="start"
+              sideOffset={8}
+              collisionPadding={6}
+              aria-label="个人设置"
+              className="workbench-account-menu"
+              onCloseAutoFocus={(event) => {
+                const value = selected.current;
+                if (value === null) return;
+                selected.current = null;
+                event.preventDefault();
+                onSelect(value);
+              }}
+            >
+              {rows}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        {items.map(({ value, label, icon: Icon, shortcut }) => {
+          if (!shortcut || (collapsed && shortcut === "icon")) return null;
+          const title = shortcut === "icon" ? label : shortcut.label;
+          return (
+            <button
+              type="button"
+              key={value}
+              className="workbench-account-shortcut"
+              aria-label={title}
+              title={title}
+              onClick={() => choose(value)}
+            >
+              {shortcut === "icon" ? (
+                <Icon size={14} aria-hidden />
+              ) : (
+                <span
+                  className="workbench-account-indicator"
+                  data-online={!!shortcut.count}
+                >
+                  {shortcut.count ?? "—"}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </>
   );
 }

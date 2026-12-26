@@ -155,10 +155,16 @@ export default function WorkbenchDemo() {
       footer={
         <WorkbenchAccount
           name="演示用户"
-          items={sections.map(({ title, icon }) => ({
+          subtitle="设计系统"
+          items={sections.map(({ title, icon, rows }) => ({
             value: title,
             label: title,
             icon,
+            ...(title === "布局"
+              ? { shortcut: { count: rows.length, label: "布局规范条数" } }
+              : title === "颜色"
+                ? { shortcut: "icon" as const }
+                : {}),
           }))}
           onSelect={(title) => {
             select(title);

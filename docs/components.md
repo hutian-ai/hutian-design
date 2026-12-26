@@ -4,7 +4,9 @@
 
 ## 工作台页面
 
-`Workbench` 的 `compactRail` 支持悬停预览、键盘聚焦展开和锁定。应用可通过 `railPinned`、`onRailPinnedChange` 控制固定偏好，通过 `expandOnHover` 单独控制预览。将同模块的 `WorkbenchAccount` 放入 `footer`，传入名称、菜单项和选择回调。手机在抽屉内展开菜单，等抽屉关闭后再执行回调。
+`Workbench` 的 `compactRail` 支持悬停预览、键盘聚焦展开和锁定。应用可通过 `railPinned`、`onRailPinnedChange` 控制固定偏好，通过 `expandOnHover` 单独控制预览。
+
+将同模块的 `WorkbenchAccount` 放入 `footer`。传入 `name`、`items` 和 `onSelect`，按需提供头像 `src`、副标题 `subtitle` 以及刷新状态的 `onMenuOpen`。菜单项的 `shortcut` 为 `"icon"` 时，展开侧栏会显示独立快捷按钮。传入 `{ count, label }` 可在收起和展开时都显示计数，`null` 表示未确认。菜单在头像上方展开，移入菜单时保留侧栏预览。手机在抽屉内展开菜单，等抽屉关闭后再执行回调。
 
 组织和运行环境的连接编辑沿用 Penpot 12，使用 `@hutian-ai/design/ui/connection-canvas` 中的 `ConnectionCanvas` 和 `ConnectionPort`。来源端口朝右，目标端口朝左，目标行设置与端口一致的 `data-connection-target`。组件负责连线、卡片布局及缩放，入口选择、能力校验和保存由调用方处理。窄屏按列顺序堆叠，保留可点选操作。示例见组件站「Connection Canvas 连线画布」。
 
@@ -179,6 +181,10 @@ Ghost/Icon 只承载行级菜单、复制、折叠、缩放和关闭。每个工
 - 简单创建使用单页表单；存在 Credential、Target、测试或跨步骤依赖时直接对齐 VoltOps Stepper：选择类型/来源 →
   配置 → 测试/预览 → Review → 创建。返回上一步保留输入，不能跳过依赖；
 - World 工作区默认不暴露原始 JSON、SQL、堆栈或 Provider 错误；平台工程工作区允许展示，但必须脱敏并提供复制。
+
+设置页使用 `ui/settings` 的 `SettingsSection` 标明分组，`SettingsCard` 承载带内缩分隔线的内容。`SettingsRow` 左侧放名称和说明，单个控件可通过 `htmlFor` 关联标题。选项较宽时用 `wrap` 使其换行。保存范围、授权和跳转由页面决定。
+
+`SettingsSlider` 用于单值调节。提供可朗读的 `label`，百分比或倍率用 `valueText` 标出单位，旁边直接显示当前值。
 
 ### 6.7 操作反馈与通知
 

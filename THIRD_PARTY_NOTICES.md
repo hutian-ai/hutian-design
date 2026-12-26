@@ -23,3 +23,9 @@ The files in `src/chat/selection/` adapt [zai-org/ZCode](https://github.com/zai-
 ## ZCode side pane
 
 The tab state transitions, overview, launcher and tab styles in `src/chat/workspace/`, `src/chat/output-workspace.tsx` and `src/styles/output-workspace.css` adapt [ZCode's UI](https://github.com/zai-org/ZCode/tree/82a618d43999f50b22115cfba5d602ec2c6b9e8b/packages/ui/src) at 82a618d under [Apache License 2.0](notices/ZCode-LICENSE.txt). See [upstream notice](notices/ZCode-NOTICE.md). Sources include app-shell/sidePaneTabSearch, SidePaneTabTrigger, SidePaneTabOverview, new-tab-launcher, plugin-ui/components/PluginUiLauncherItems, side-pane-full-view/model and ConversationHost, hooks/useAppPanels and lib/workspaceSidePane. Hutian uses room-scoped references, authorized files, browser navigation and persistent Matrix conversations.
+
+## Cindy
+
+The account card and menu in `src/ui/workbench.tsx` and `src/styles/workbench.css` adapt [Cindy v0.1.206 UserInfoSection](https://github.com/makecindy/cindy/blob/ac1bb38cef9b53ef2f06cd29d8c39d88d8a19d87/apps/desktop/src/renderer/components/sidebar/UserInfoSection.tsx) to caller-provided account details and shortcuts, rail previews and mobile drawers. Copyright 2026 XD Inc. [Notice and Apache License 2.0](notices/Cindy-LICENSE.txt).
+
+The settings sections, cards and rows in `src/ui/settings.tsx` adapt [Cindy v0.1.206 settings-rows](https://github.com/makecindy/cindy/blob/ac1bb38cef9b53ef2f06cd29d8c39d88d8a19d87/apps/desktop/src/renderer/components/ui/settings-rows.tsx) to the Hutian Field components, labels and theme tokens. Copyright 2026 XD Inc. [Notice and Apache License 2.0](notices/Cindy-LICENSE.txt).

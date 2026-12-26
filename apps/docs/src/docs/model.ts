@@ -32,6 +32,7 @@ const exampleCode = (id: string, names: string, usage: string) => {
     Input: "input",
     Label: "label",
     Spinner: "spinner",
+    Switch: "switch",
   };
   const declared = names.split(",").map((s) => s.trim());
   const used = new Set(
