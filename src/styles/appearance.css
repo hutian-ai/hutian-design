@@ -1,0 +1,101 @@
+/* Optional palette. Keep the default theme and generated Chat tokens intact. */
+:root[data-palette],
+:root[data-palette] .chat-surface {
+  --background: var(--palette-canvas);
+  --foreground: var(--palette-text);
+  --heading: var(--foreground);
+  --muted-foreground: color-mix(
+    in srgb,
+    var(--foreground) 74%,
+    var(--background)
+  );
+  --faint: var(--muted-foreground);
+  --chat-rail: color-mix(in srgb, var(--background) 95%, var(--foreground));
+  --chat-panel: var(--palette-panel);
+  --chat-composer: var(--chat-panel);
+  --chat-member: var(--foreground);
+  --chat-action: var(--palette-accent);
+  --chat-selected: color-mix(in srgb, var(--foreground) 9%, var(--chat-panel));
+  --chat-separator: color-mix(
+    in srgb,
+    var(--foreground) 15%,
+    var(--background)
+  );
+  --chat-label: var(--palette-link);
+  --card: var(--chat-panel);
+  --card-foreground: var(--foreground);
+  --popover: var(--chat-panel);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--chat-panel);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--chat-selected);
+  --accent: var(--chat-selected);
+  --accent-foreground: var(--foreground);
+  --surface-raised: var(--chat-panel);
+  --surface-active: var(--chat-selected);
+  --primary: var(--palette-accent);
+  --primary-text: var(--chat-label);
+  --primary-foreground: var(--palette-on-accent);
+  --button-primary: var(--primary);
+  --button-primary-foreground: var(--primary-foreground);
+  --button-primary-hover: color-mix(
+    in srgb,
+    var(--primary) 92%,
+    var(--primary-foreground)
+  );
+  --button-primary-active: color-mix(
+    in srgb,
+    var(--primary) 85%,
+    var(--primary-foreground)
+  );
+  --input: var(--chat-separator);
+  --border: var(--chat-separator);
+  --sidebar: var(--chat-rail);
+  --sidebar-border: var(--border);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: var(--chat-selected);
+  --sidebar-accent-foreground: var(--foreground);
+  --ring: var(--chat-label);
+}
+:root[data-palette] .directory-sidebar {
+  --directory-line: var(--border);
+  --directory-muted: var(--muted-foreground);
+  --directory-faint: var(--muted-foreground);
+  --directory-active: var(--chat-label);
+  color: var(--foreground);
+  background: var(--chat-panel);
+  & .directory-search {
+    background: var(--background);
+  }
+  & .directory-search input {
+    color: var(--foreground);
+  }
+}
+:root[data-wallpaper-active] {
+  & .workbench-compact.chat-surface {
+    background: transparent;
+  }
+  & .workbench-compact > [data-slot="sidebar-inset"] {
+    background: color-mix(in srgb, var(--background) 62%, transparent);
+  }
+  /* Preserve the full visibility range outside the reading column. */
+  &
+    .workbench-compact:has(.communication-workbench)
+    > [data-slot="sidebar-inset"] {
+    background: transparent;
+  }
+  & .chat-surface [data-slot="chat-turn"][data-role="assistant"] {
+    --reading-paper: color-mix(
+      in srgb,
+      var(--background)
+        clamp(0%, calc((var(--wallpaper-visibility) - 0.2) * 175%), 86%),
+      transparent
+    );
+    background: var(--reading-paper);
+    box-shadow: 0 0 0 7px var(--reading-paper);
+    border-radius: 6px;
+  }
+  & .workbench-compact .directory-sidebar {
+    background: color-mix(in srgb, var(--chat-panel) 84%, transparent);
+  }
+}

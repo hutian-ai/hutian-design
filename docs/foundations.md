@@ -54,6 +54,8 @@ Canvas、Surface 和 Surface Raised 依靠轻微明度差分层。普通面板�
 
 ## 3. 颜色与边线
 
+可选配色由 [appearance-themes.ts](../src/ui/appearance-themes.ts) 定义，通过 [appearance.css](../src/styles/appearance.css) 映射到工作台、目录和消息的语义色。单色主题使用 AppearanceProvider 的 forcedTheme，保留用户选择的原显示模式。聊天正文和输入框共用 `--chat-reading-width`，默认 54rem。字体与字号调整见 [typography.css](../src/styles/typography.css)。主题文件和壁纸的管理与存储由消费端负责。
+
 工作台和组件文档首次打开均跟随系统，外观偏好按浏览器站点保存。下表是初始值，当前值以组件站为准。
 
 | 角色 | 深色 | 浅色 | 用途 |

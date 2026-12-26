@@ -20,7 +20,18 @@ export const appearanceChoices = [
   { value: "system", label: "跟随系统", icon: Monitor },
 ];
 
-export function AppearanceProvider({ children }: { children: ReactNode }) {
+export function useAppearanceMode() {
+  const { forcedTheme, resolvedTheme } = useTheme();
+  return forcedTheme ?? resolvedTheme;
+}
+
+export function AppearanceProvider({
+  children,
+  forcedTheme,
+}: {
+  children: ReactNode;
+  forcedTheme?: "light" | "dark";
+}) {
   useEffect(() => {
     // Local static previews only. Swap variables without remounting a live thread.
     if (
@@ -71,11 +82,16 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       style.remove();
     };
   }, []);
-  return <ThemeProvider {...themeOptions}>{children}</ThemeProvider>;
+  return (
+    <ThemeProvider {...themeOptions} forcedTheme={forcedTheme}>
+      {children}
+    </ThemeProvider>
+  );
 }
 
 export function AppearanceMenu() {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, forcedTheme } = useTheme();
+  if (forcedTheme) return null;
   const current =
     appearanceChoices.find((choice) => choice.value === theme) ??
     appearanceChoices[2]!;

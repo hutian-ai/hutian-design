@@ -1,0 +1,40 @@
+/* Scale text without changing rem-based grid tracks, pane sizes or icons. */
+:root[data-ui-size] {
+  --text-xs: max(11px, var(--hutian-ui-size) - 3px);
+  --text-sm: max(12px, var(--hutian-ui-size) - 1px);
+  --text-base: calc(var(--hutian-ui-size) + 1px);
+  --text-lg: calc(var(--hutian-ui-size) + 3px);
+  --text-xl: calc(var(--hutian-ui-size) + 5px);
+  --text-2xl: calc(var(--hutian-ui-size) + 9px);
+
+  & body,
+  & .directory-sidebar,
+  & .directory-sidebar .directory-row > .directory-row-target {
+    font-size: max(12px, var(--hutian-ui-size) - 2px);
+  }
+
+  & .directory-sidebar .directory-row-target {
+    min-height: 2em;
+  }
+
+  & .workbench-header [data-slot="breadcrumb-list"],
+  & .chat-surface [data-slot="turn-byline"] > :first-child {
+    font-size: var(--text-sm);
+  }
+
+  & .chat-surface [data-slot="chat-turn"],
+  & .chat-surface .aui-composer-input,
+  & .hutian-wiki-body {
+    font-size: var(--hutian-ui-size);
+  }
+}
+
+/* Keep file viewers' own zoom and inline code sizing independent. */
+:root[data-code-size] :is(pre, pre code, .cm-editor .cm-scroller) {
+  font-size: var(--hutian-code-size);
+  line-height: 1.6;
+}
+
+:root .cm-editor .cm-scroller {
+  font-family: var(--hutian-code-family, var(--font-mono, monospace));
+}

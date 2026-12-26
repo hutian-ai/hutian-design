@@ -107,7 +107,7 @@
 }
 .chat-surface {
   & .aui-thread-root {
-    --thread-message-max-width: 54rem !important;
+    --thread-message-max-width: var(--chat-reading-width, 54rem) !important;
     --thread-composer-max-width: var(--thread-message-max-width) !important;
     background: transparent;
   }
@@ -145,6 +145,10 @@
     border-radius: var(--part-bubble-radius, 14px);
     color: var(--heading);
     overflow-wrap: anywhere;
+  }
+  & [data-role="user"] [data-slot="chat-bubble"] {
+    background: var(--own-bubble-background, var(--part-bubble-fill));
+    color: var(--own-bubble-foreground, var(--heading));
   }
   & [data-slot="chat-bubble"] > * + * {
     margin-top: 6px;

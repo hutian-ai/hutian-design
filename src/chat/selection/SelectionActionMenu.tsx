@@ -33,7 +33,9 @@ export function useSelectionAnchoredPosition(
         Math.min(window.innerWidth - rect.width - 12, center - rect.width / 2),
       );
       menu.style.left = `${left}px`;
-      const above = top - rect.height - gap >= 12;
+      const below = document.documentElement.dataset.selectionMenu === "below";
+      const fitsBelow = bottom + gap + rect.height <= window.innerHeight - 12;
+      const above = (!below || !fitsBelow) && top - rect.height - gap >= 12;
       const preferredTop = above ? top - rect.height - gap : bottom + gap;
       menu.style.top = `${Math.max(12, Math.min(window.innerHeight - rect.height - 12, preferredTop))}px`;
       placedRef.current?.({
