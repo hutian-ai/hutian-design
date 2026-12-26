@@ -7,6 +7,7 @@ import {
 } from "./elements/attachment.aui.js";
 import { QuestionDockScope, QuestionDockSlot } from "../chat/question-dock.js";
 import { File } from "./file.js";
+import { MessageNavRail, type MessageNavigation } from "./message-nav-rail.js";
 import { ThreadFollowupSuggestions } from "./elements/follow-up-suggestions.aui.js";
 import { Image as MessageImage } from "./image.js";
 import { MarkdownText } from "./markdown-text.js";
@@ -132,6 +133,7 @@ export type ThreadComposerConfiguration = {
 export type ThreadProps = {
   components?: ThreadComponents | undefined;
   beforeMessages?: ReactNode;
+  questionNavigation?: MessageNavigation;
   historyError?: string;
   /** Disable the top sentinel when an inline control owns a gap in history. */
   autoLoadEarlier?: boolean;
@@ -181,6 +183,7 @@ const ThreadHistorySkeleton: FC = () => (
 export const Thread: FC<ThreadProps> = ({
   components = EMPTY_COMPONENTS,
   beforeMessages,
+  questionNavigation,
   historyError,
   autoLoadEarlier = true,
   composer,
@@ -193,6 +196,7 @@ export const Thread: FC<ThreadProps> = ({
           autoFocus={autoFocus}
           composer={composer}
           beforeMessages={beforeMessages}
+          questionNavigation={questionNavigation}
           historyError={historyError}
           autoLoadEarlier={autoLoadEarlier}
         />
@@ -205,20 +209,23 @@ const ThreadRoot: FC<{
   autoFocus: boolean;
   composer?: ThreadComposerConfiguration;
   beforeMessages?: ReactNode;
+  questionNavigation?: MessageNavigation;
   historyError?: string;
   autoLoadEarlier: boolean;
 }> = ({
   autoFocus,
   composer,
   beforeMessages,
+  questionNavigation,
   historyError,
   autoLoadEarlier,
 }) => {
   const { Welcome = ThreadWelcome } = useContext(ThreadComponentsContext);
+  const viewport = useRef<HTMLDivElement>(null);
 
   return (
     <ThreadPrimitive.Root
-      className="aui-root aui-thread-root bg-background @container flex h-full flex-col"
+      className="aui-root aui-thread-root bg-background @container relative flex h-full flex-col"
       style={{
         ["--thread-message-max-width" as string]: "52rem",
         ["--thread-composer-max-width" as string]: "52rem",
@@ -228,6 +235,7 @@ const ThreadRoot: FC<{
       }}
     >
       <ThreadPrimitive.Viewport
+        ref={viewport}
         turnAnchor="bottom"
         data-slot="aui_thread-viewport"
         className="relative flex flex-1 flex-col overflow-x-auto overflow-y-scroll"
@@ -264,6 +272,13 @@ const ThreadRoot: FC<{
           </AuiIf>
         </ThreadPrimitive.ViewportFooter>
       </ThreadPrimitive.Viewport>
+      {questionNavigation && (
+        <MessageNavRail
+          {...questionNavigation}
+          viewport={viewport}
+          historyGap={!autoLoadEarlier}
+        />
+      )}
     </ThreadPrimitive.Root>
   );
 };

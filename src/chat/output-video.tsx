@@ -1,6 +1,6 @@
 "use client";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Download, PanelRight } from "lucide-react";
+import { Download, Maximize2, PanelRight } from "lucide-react";
 import { Button } from "../ui/button.js";
 import type { ExecutionOutput } from "./types.js";
 
@@ -9,13 +9,16 @@ const VideoPlayer = lazy(() => import("./video-player.js"));
 export function OutputVideo({
   file,
   inline = false,
+  dialog = false,
   open,
 }: {
   file: ExecutionOutput;
   inline?: boolean;
+  dialog?: boolean;
   open?: (file: ExecutionOutput, trigger: HTMLElement) => void;
 }) {
   const holder = useRef<HTMLDivElement>(null);
+  const PreviewIcon = dialog ? Maximize2 : PanelRight;
   const player = useRef<HTMLVideoElement>(null);
   const [requested, setRequested] = useState(!inline);
   const [failed, setFailed] = useState(false);
@@ -115,13 +118,13 @@ export function OutputVideo({
             <button
               type="button"
               className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 py-1 text-left hover:text-foreground"
-              title={`在侧栏打开 ${file.name}`}
+              title={`在${dialog ? "弹窗" : "侧栏"}打开 ${file.name}`}
               onClick={(e) => {
                 player.current?.pause();
                 open(file, e.currentTarget);
               }}
             >
-              <PanelRight className="size-3.5 shrink-0" />
+              <PreviewIcon className="size-3.5 shrink-0" />
               <span className="truncate">{file.name}</span>
             </button>
           ) : (

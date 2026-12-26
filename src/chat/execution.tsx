@@ -10,6 +10,7 @@ import {
 import {
   supportsOutputPreview,
   supportsTextPreview,
+  useChatFilePreview,
   useOutputWorkspace,
 } from "./output-workspace.js";
 import { useScrollLock } from "@assistant-ui/react";
@@ -145,13 +146,17 @@ function OutputTransfer({
 function OutputPreview(file: ExecutionOutput) {
   const { name, href, loadPreview } = file;
   const workspace = useOutputWorkspace();
+  const preview = useChatFilePreview();
+  const show = preview?.show ?? workspace?.show;
   const [content, setContent] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [broken, setBroken] = useState(false);
   const image = file.imagePreview && !broken;
   const supported = supportsTextPreview(file);
   if (file.videoPreview)
-    return <OutputVideo file={file} inline open={workspace?.show} />;
+    return (
+      <OutputVideo file={file} inline open={show} dialog={preview?.dialog} />
+    );
   const trigger = (
     <Button
       variant="ghost"
@@ -162,11 +167,7 @@ function OutputPreview(file: ExecutionOutput) {
           ? "h-auto max-w-full p-0"
           : "h-auto max-w-full justify-start px-0 text-sm has-[>svg]:px-0"
       }
-      onClick={
-        workspace
-          ? (event) => workspace.show(file, event.currentTarget)
-          : undefined
-      }
+      onClick={show ? (event) => show(file, event.currentTarget) : undefined}
     >
       {image ? (
         <img
@@ -185,7 +186,7 @@ function OutputPreview(file: ExecutionOutput) {
       )}
     </Button>
   );
-  if (workspace) return trigger;
+  if (show) return trigger;
   return (
     <Dialog
       onOpenChange={(open) => {

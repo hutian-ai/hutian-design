@@ -255,6 +255,7 @@ function ImageFilename({
 
 type ImageZoomProps = PropsWithChildren<{
   downloadHref?: string;
+  openInSidebar?: (trigger: HTMLElement) => void;
   src: string;
   alt?: string;
 }>;
@@ -263,6 +264,7 @@ function ImageZoom({
   src,
   alt = "图片预览",
   downloadHref,
+  openInSidebar,
   children,
 }: ImageZoomProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -270,7 +272,10 @@ function ImageZoom({
   const closeRef = useRef<HTMLButtonElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
 
-  const handleOpen = useCallback(() => setIsOpen(true), []);
+  const handleOpen = useCallback(() => {
+    if (openInSidebar && triggerRef.current) openInSidebar(triggerRef.current);
+    else setIsOpen(true);
+  }, [openInSidebar]);
   const handleClose = useCallback(() => {
     setIsOpen(false);
     triggerRef.current?.focus();
@@ -329,7 +334,7 @@ function ImageZoom({
         role="button"
         tabIndex={0}
         className="aui-image-zoom-trigger cursor-zoom-in"
-        aria-label="点击放大图片"
+        aria-label={openInSidebar ? `在侧栏打开 ${alt}` : "点击放大图片"}
       >
         {children}
       </div>

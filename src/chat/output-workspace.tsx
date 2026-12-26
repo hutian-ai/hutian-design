@@ -50,6 +50,7 @@ export type {
   WorkspaceStorage,
 } from "./workspace/tabs.js";
 import { Button } from "../ui/button.js";
+import { Dialog, DialogContent, DialogTitle } from "../ui/dialog.js";
 import { Tabs } from "../ui/tabs.js";
 import { WorkspaceReader } from "./workspace/reader.js";
 import { useWorkspaceStorage } from "./workspace/use-workspace-storage.js";
@@ -91,6 +92,63 @@ export type Workspace = Deck & {
 };
 const Context = createContext<Workspace | null>(null);
 export const useOutputWorkspace = () => useContext(Context);
+
+const ChatPreview = createContext<{
+  dialog: boolean;
+  previewAttachments: boolean;
+  show: Workspace["show"];
+} | null>(null);
+export const useChatFilePreview = () => useContext(ChatPreview);
+
+/** Limit the preference to message clicks. Explicit workspace tabs keep their
+ * own navigation, even when the same file is also open in a transient dialog. */
+export function ChatFilePreviews({
+  mode,
+  narrow = false,
+  children,
+}: {
+  mode: "auto" | "sidebar" | "modal";
+  narrow?: boolean;
+  children: ReactNode;
+}) {
+  const workspace = useOutputWorkspace();
+  const [opened, setOpened] = useState<{
+    tab: PreviewTab;
+    trigger?: HTMLElement;
+  }>();
+  const dialog = !workspace || narrow || mode === "modal";
+  return (
+    <ChatPreview.Provider
+      value={{
+        dialog,
+        previewAttachments: mode !== "auto",
+        show: dialog
+          ? (file, trigger) => setOpened({ tab: { file }, trigger })
+          : workspace.show,
+      }}
+    >
+      {children}
+      {opened && (
+        <Dialog open onOpenChange={(open) => !open && setOpened(undefined)}>
+          <DialogContent
+            aria-describedby={undefined}
+            className="flex h-[min(82dvh,48rem)] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
+            onCloseAutoFocus={(event) => {
+              if (!opened.trigger?.isConnected) return;
+              event.preventDefault();
+              opened.trigger.focus({ preventScroll: true });
+            }}
+          >
+            <DialogTitle className="sr-only">
+              {opened.tab.file.name}
+            </DialogTitle>
+            <OutputReader key={opened.tab.file.href} tab={opened.tab} dialog />
+          </DialogContent>
+        </Dialog>
+      )}
+    </ChatPreview.Provider>
+  );
+}
 
 export function OutputWorkspaceProvider({
   standalone = false,
@@ -455,16 +513,18 @@ function WorkspaceStart({ tools }: { tools: PaneTools }) {
 function OutputReader({
   tab,
   quote,
+  dialog = false,
 }: {
   tab: PreviewTab;
   quote?: PaneTools["quoteFile"];
+  dialog?: boolean;
 }) {
-  const { readingChanged } = useOutputWorkspace()!;
+  const workspace = useOutputWorkspace();
   const [zoom, setZoom] = useState(tab.zoom ?? 15);
   function resize(next: number) {
     tab.zoom = next;
     setZoom(next);
-    readingChanged();
+    if (!dialog) workspace?.readingChanged();
   }
   const [text, setText] = useState<string | null>(null);
   const [selection, setSelection] = useState("");
@@ -498,7 +558,9 @@ function OutputReader({
   }, [attempt, tab, file]);
   return (
     <>
-      <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
+      <div
+        className={`flex shrink-0 items-center gap-2 border-b px-3 py-2 ${dialog ? "pr-12" : ""}`}
+      >
         <span className="min-w-0 flex-1 truncate text-xs" title={file.name}>
           {file.name}
         </span>
@@ -540,7 +602,7 @@ function OutputReader({
       >
         {failed ? (
           <div role="alert">
-            成果暂不可读取。{" "}
+            文件暂不可读取。{" "}
             <Button
               size="sm"
               variant="outline"
@@ -565,6 +627,7 @@ function OutputReader({
             <img
               className="mx-auto h-auto max-w-full rounded-lg"
               onLoad={() => setImageReady(true)}
+              onError={() => setFailed(true)}
               src={file.imagePreview}
               alt={file.name}
             />
@@ -572,7 +635,7 @@ function OutputReader({
         ) : !supportsTextPreview(file) ? (
           <p>可下载原件，使用对应应用查看。</p>
         ) : text === null ? (
-          <p role="status">正在读取原成果…</p>
+          <p role="status">正在读取文件…</p>
         ) : (
           <pre
             style={{ fontSize: zoom }}
