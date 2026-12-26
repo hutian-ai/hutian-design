@@ -102,7 +102,7 @@ export function SettingsSlider({
       <Slider.Thumb
         aria-label={label}
         aria-valuetext={valueText}
-        className="block size-3.5 rounded-full border border-foreground/20 bg-card shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+        className="block size-3.5 rounded-full border-2 border-card bg-foreground shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
       />
     </Slider.Root>
   );
