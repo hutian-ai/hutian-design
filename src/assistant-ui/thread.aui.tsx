@@ -119,7 +119,9 @@ export type ThreadComposerConfiguration = {
   afterInput?: ReactNode;
   actions?: ReactNode;
   onStopShortcut?: () => void;
-  /** Replace plain Enter when the primary composer action is not send. */
+  /** When omitted, keep Lexical's default Enter shortcut. */
+  isSendShortcut?: (event: KeyboardEvent, text: string) => boolean;
+  /** Replace sending when the primary action has a different target. */
   onSendShortcut?: (() => void) | undefined;
   trigger?: ReactNode;
   placeholder?: string;
@@ -415,6 +417,7 @@ const Composer: FC<{
               directiveChip={configuration?.directiveChip}
               hasTrigger={Boolean(configuration?.trigger)}
               onStopShortcut={configuration?.onStopShortcut}
+              isSendShortcut={configuration?.isSendShortcut}
               onSendShortcut={configuration?.onSendShortcut}
               autoFocus={autoFocus}
             />
@@ -435,6 +438,7 @@ const ComposerLexicalInput: FC<{
   hasTrigger: boolean;
   placeholder: string;
   onStopShortcut?: () => void;
+  isSendShortcut?: ThreadComposerConfiguration["isSendShortcut"];
   onSendShortcut?: (() => void) | undefined;
 }> = ({
   autoFocus,
@@ -443,6 +447,7 @@ const ComposerLexicalInput: FC<{
   hasTrigger,
   placeholder,
   onStopShortcut,
+  isSendShortcut,
   onSendShortcut,
 }) => {
   const aui = useAui();
@@ -474,6 +479,7 @@ const ComposerLexicalInput: FC<{
   return (
     <LexicalComposerInput
       ref={editorRef}
+      submitMode={isSendShortcut ? "none" : "enter"}
       placeholder={placeholder}
       formatter={formatter}
       directiveChip={directiveChip}
@@ -494,24 +500,21 @@ const ComposerLexicalInput: FC<{
           onStopShortcut();
           return;
         }
-        if (
-          event.key !== "Enter" ||
-          event.shiftKey ||
-          event.altKey ||
-          (!onSendShortcut && !aui.thread.getState().isRunning)
-        )
-          return;
-        event.preventDefault();
-        event.stopPropagation();
-        if (onSendShortcut) {
-          if (!event.repeat && !aui.thread.getState().isDisabled)
-            onSendShortcut();
+        if (event.key !== "Enter" || event.shiftKey || event.altKey) return;
+        if (isSendShortcut) {
+          if (!isSendShortcut(event.nativeEvent, aui.composer.getState().text))
+            return;
+        } else if (!onSendShortcut && !aui.thread.getState().isRunning) {
           return;
         }
-        if (
-          !aui.thread.getState().isDisabled &&
-          aui.composer.getState().canSend
-        ) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.repeat || aui.thread.getState().isDisabled) return;
+        if (onSendShortcut) {
+          onSendShortcut();
+          return;
+        }
+        if (aui.composer.getState().canSend) {
           aui.composer.send();
         }
       }}

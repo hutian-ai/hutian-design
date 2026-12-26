@@ -15,6 +15,11 @@ export default {
         "插入资料、输入操作和 Mention 入口。",
       ),
       prop(
+        "composer.isSendShortcut",
+        "(event: KeyboardEvent, text: string) => boolean",
+        "按草稿内容判断 Enter 是否发送。输入法、点名和换行键优先。",
+      ),
+      prop(
         "historyError",
         "string",
         "历史加载失败提示；暂停自动加载并显示原位重试。",

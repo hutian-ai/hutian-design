@@ -22,6 +22,8 @@
 
 `ChatSendButton` 支持 `showLabel`。私聊输入内容后由应用区分排下一轮与补充当前。群聊在具体运行上提供 `ChatExecution.onSteer`，应用按运行标识提交，同一次重试复用操作标识。审批结果仍由执行端确认。
 
+`Thread` 的 `composer.isSendShortcut(event, text)` 可以按当前草稿选择 Enter 是否提交。返回 false 时交给 Lexical 换行。输入法、点名和 Shift + Enter 优先，按住发送键不会重复提交。传入 `composer.onSendShortcut` 可将同一快捷键用于补充当前工作等操作。
+
 [可编辑的 Penpot 组件稿](design/chat/components.penpot)与组件站的 Chat UI 示例可对照查看。站内审批、发送和停止使用示例数据。
 
 ## 右侧面板
