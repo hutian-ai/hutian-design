@@ -28,6 +28,7 @@ type WorkbenchProps = {
   brand: ReactNode;
   navigation: ReactNode;
   navigationLabel: string;
+  navigationControls?: ReactNode;
   footer?: ReactNode;
   location: ReactNode;
   directoryTarget?: HTMLElement | null;
@@ -46,6 +47,7 @@ function WorkbenchFrame({
   brand,
   navigation,
   navigationLabel,
+  navigationControls,
   footer,
   location,
   directoryTarget,
@@ -57,6 +59,7 @@ function WorkbenchFrame({
   children,
 }: WorkbenchProps & { setPreview: (open: boolean) => void }) {
   const { isMobile, toggleSidebar } = useSidebar();
+  const showControls = compactRail && !isMobile && !!navigationControls;
   const canPreview = compactRail && !isMobile && !railPinned;
   const delay = useRef<number | undefined>(undefined);
   const cancelDelay = () => window.clearTimeout(delay.current);
@@ -80,6 +83,11 @@ function WorkbenchFrame({
   );
   return (
     <>
+      {showControls && (
+        <div className="workbench-navigation-controls">
+          {navigationControls}
+        </div>
+      )}
       <Sidebar
         collapsible="icon"
         className="z-40 border-r border-sidebar-border"
@@ -98,34 +106,36 @@ function WorkbenchFrame({
           if (!e.currentTarget.contains(e.relatedTarget)) dismiss();
         }}
       >
-        <SidebarHeader
-          onPointerEnter={preview}
-          className="h-(--workspace-topbar-height) flex-row items-center gap-1 border-b px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
-        >
-          <div
-            className={
-              compactRail
-                ? "flex min-w-0 flex-1"
-                : "flex min-w-0 flex-1 group-data-[collapsible=icon]:hidden"
-            }
+        {!showControls && (
+          <SidebarHeader
+            onPointerEnter={preview}
+            className="h-(--workspace-topbar-height) flex-row items-center gap-1 border-b px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
           >
-            {brand}
-          </div>
-          {!isMobile && !compactRail && <SidebarTrigger className="size-8" />}
-          {!isMobile && compactRail && (
-            <button
-              type="button"
-              data-rail-lock=""
-              onPointerEnter={cancelDelay}
-              title={lockLabel}
-              aria-label={lockLabel}
-              aria-pressed={railPinned}
-              onClick={toggleSidebar}
+            <div
+              className={
+                compactRail
+                  ? "flex min-w-0 flex-1"
+                  : "flex min-w-0 flex-1 group-data-[collapsible=icon]:hidden"
+              }
             >
-              <LockIcon aria-hidden="true" size={15} />
-            </button>
-          )}
-        </SidebarHeader>
+              {brand}
+            </div>
+            {!isMobile && !compactRail && <SidebarTrigger className="size-8" />}
+            {!isMobile && compactRail && (
+              <button
+                type="button"
+                data-rail-lock=""
+                onPointerEnter={cancelDelay}
+                title={lockLabel}
+                aria-label={lockLabel}
+                aria-pressed={railPinned}
+                onClick={toggleSidebar}
+              >
+                <LockIcon aria-hidden="true" size={15} />
+              </button>
+            )}
+          </SidebarHeader>
+        )}
         <SidebarContent
           onPointerEnter={preview}
           role="navigation"

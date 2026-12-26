@@ -64,6 +64,38 @@
 }
 @media (min-width: 821px) {
   .workbench-compact {
+    /* The control strip stays in place while the rail previews below it. */
+    &:has(> .workbench-navigation-controls) {
+      --workbench-header-offset: 0px;
+      &[data-rail-pinned="false"] {
+        --workbench-header-offset: calc(
+          var(--workspace-nav-width) - var(--workspace-rail-width)
+        );
+      }
+      & > .workbench-navigation-controls {
+        position: fixed;
+        inset: 0 auto auto 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        width: var(--workspace-nav-width);
+        height: var(--workspace-topbar-height);
+        background: var(--chat-rail);
+        border-bottom: 1px solid var(--border);
+      }
+      & .workbench-header {
+        margin-left: var(--workbench-header-offset, 0px);
+        background: var(--chat-rail);
+        box-shadow: none;
+      }
+      & [data-slot="sidebar-gap"] {
+        transition: none;
+      }
+      & [data-slot="sidebar-container"] {
+        top: var(--workspace-topbar-height);
+        height: auto;
+      }
+    }
     /* Preview overlays the directory. Only pinning changes the page width. */
     &[data-rail-pinned="false"] [data-slot="sidebar-gap"] {
       width: var(--workspace-rail-width);
@@ -155,7 +187,7 @@
       & [data-slot="sidebar-header"] {
         padding-inline: 6px;
       }
-      & [data-slot="sidebar-content"] {
+      &:has([data-rail-lock]) [data-slot="sidebar-content"] {
         margin-bottom: 42px;
       }
       & [data-rail-lock] {

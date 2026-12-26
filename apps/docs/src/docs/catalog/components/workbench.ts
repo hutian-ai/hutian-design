@@ -20,6 +20,11 @@ export default {
         "启用 hutianOS 主题和固定图标栏。尺寸来自 Penpot 共享库的 04 页。",
         "false",
       ),
+      prop(
+        "navigationControls",
+        "ReactNode",
+        "桌面 compactRail 模式下替代侧栏品牌和固定按钮。控件位于顶栏左侧，可通过 useSidebar 切换固定状态。",
+      ),
       prop("defaultOpen", "boolean", "载入工作台时的侧栏状态。", "true"),
       prop(
         "persistPreference",
