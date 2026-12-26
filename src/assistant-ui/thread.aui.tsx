@@ -115,6 +115,7 @@ export type ThreadComponents = {
 };
 
 export type ThreadComposerConfiguration = {
+  suggestion?: { text: string; dismiss(): void } | undefined;
   before?: ReactNode;
   header?: ReactNode;
   afterInput?: ReactNode;
@@ -423,7 +424,11 @@ const Composer: FC<{
           >
             {configuration?.header}
             <ComposerAttachments />
+            {configuration?.suggestion && (
+              <ComposerSuggestion {...configuration.suggestion} />
+            )}
             <ComposerLexicalInput
+              suggestion={configuration?.suggestion}
               placeholder={
                 configuration?.placeholder ??
                 "输入消息，Enter 发送，Shift + Enter 换行"
@@ -446,7 +451,45 @@ const Composer: FC<{
   );
 };
 
+function ComposerSuggestion({
+  text,
+  dismiss,
+}: NonNullable<ThreadComposerConfiguration["suggestion"]>) {
+  const aui = useAui();
+  return (
+    <div className="flex min-w-0 items-center gap-1 px-2 pt-1 text-xs text-muted-foreground">
+      <button
+        type="button"
+        className="flex min-w-0 items-center gap-2 rounded-md p-1 text-left hover:bg-accent hover:text-foreground"
+        title={text}
+        onClick={(e) => {
+          if (aui.composer.getState().text || aui.thread.getState().isDisabled)
+            return;
+          const editor = e.currentTarget
+            .closest("form")
+            ?.querySelector<HTMLElement>(".aui-lexical-input");
+          aui.composer.setText(text);
+          dismiss();
+          editor?.focus();
+        }}
+      >
+        <kbd className="shrink-0 rounded border px-1.5 py-0.5">Tab</kbd>
+        <span className="line-clamp-2 break-words">{text}</span>
+      </button>
+      <button
+        type="button"
+        className="ml-auto shrink-0 rounded px-2 py-1 hover:bg-accent"
+        onClick={dismiss}
+        aria-label="忽略输入建议"
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
 const ComposerLexicalInput: FC<{
+  suggestion?: ThreadComposerConfiguration["suggestion"];
   autoFocus: boolean;
   directiveChip?: FC<DirectiveChipProps>;
   formatter?: Unstable_DirectiveFormatter;
@@ -460,6 +503,7 @@ const ComposerLexicalInput: FC<{
   directiveChip,
   formatter,
   hasTrigger,
+  suggestion,
   placeholder,
   onStopShortcut,
   isSendShortcut,
@@ -509,6 +553,23 @@ const ComposerLexicalInput: FC<{
           event.keyCode === 229
         )
           return;
+        if (
+          suggestion &&
+          (event.key === "Tab" || event.key === "Escape") &&
+          !event.repeat &&
+          !event.shiftKey &&
+          !event.ctrlKey &&
+          !event.altKey &&
+          !event.metaKey &&
+          !aui.composer.getState().text &&
+          !aui.thread.getState().isDisabled
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.key === "Tab") aui.composer.setText(suggestion.text);
+          suggestion.dismiss();
+          return;
+        }
         if (event.key === "Escape" && onStopShortcut && !event.repeat) {
           event.preventDefault();
           event.stopPropagation();
