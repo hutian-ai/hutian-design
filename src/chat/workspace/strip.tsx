@@ -47,7 +47,7 @@ const labels = {
   roster: "会话成员",
   profile: "个人资料",
   sideChat: "侧边聊天",
-  discussion: "讨论串",
+  discussion: "话题",
 };
 export function TabMark({
   tab,
