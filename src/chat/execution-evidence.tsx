@@ -187,7 +187,9 @@ export function AnswerEvidence({
                   ? "本轮消息"
                   : row.source?.kind === "web"
                     ? "网页原文"
-                    : "输入片段"}
+                    : row.source?.kind === "pdf"
+                      ? "PDF 原文"
+                      : "输入片段"}
             </strong>
             {row.source?.version != null && (
               <span>第 {row.source.version} 版</span>

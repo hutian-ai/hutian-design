@@ -69,7 +69,7 @@ export type ToolStep = {
       source?: {
         id?: string;
         version?: number;
-        kind?: "message" | "web";
+        kind?: "message" | "web" | "pdf";
         url?: string;
         truncated?: boolean;
       };
