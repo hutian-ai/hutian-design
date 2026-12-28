@@ -10,6 +10,16 @@ export default {
     [
       prop("activity", "ExecutionView", "权威状态、时间、请求和成果。"),
       prop(
+        "streamFade",
+        "boolean",
+        "仅对运行中追加的公开过程文字与正式回答渐显。已加载内容和重新挂载的片段直接显示。启用时遵循系统减少动效设置。",
+      ),
+      prop(
+        "renderWorkingIndicator",
+        "ChatExecutionProps['renderWorkingIndicator']",
+        "可按 waiting、writing 或 working 自定义执行中的图标。状态文字、等待说明和操作保持原样。未传入时使用默认图标。",
+      ),
+      prop(
         "activity.outputProgress",
         "ExecutionView['outputProgress']",
         "显示取回准备、当前文件、已收字节及校验状态。补取期间保留原运行状态，隐藏重复补取入口。",

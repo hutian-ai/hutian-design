@@ -449,3 +449,28 @@
 [data-conversation-selection-tooltip] button {
   cursor: pointer;
 }
+
+/* Adapted from Cindy 0.1.206 renderer/styles/globals.css, XD Inc., Apache-2.0. */
+@media (prefers-reduced-motion: no-preference) {
+  .aui-md .stream-word {
+    animation: stream-word-in var(--wf-duration, 500ms) linear
+      var(--wf-delay, 0ms) both;
+  }
+  .aui-md [data-stream-marker]::marker {
+    animation: stream-marker-in var(--wf-duration, 500ms) linear
+      var(--wf-delay, 0ms) both;
+  }
+  @keyframes stream-marker-in {
+    from {
+      color: transparent;
+    }
+  }
+  @keyframes stream-word-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

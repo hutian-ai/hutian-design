@@ -26,6 +26,8 @@ The tab state transitions, overview, launcher and tab styles in `src/chat/worksp
 
 ## Cindy
 
+The opt-in text fade in `src/assistant-ui/rehype-stream-word-fade.ts`, `src/assistant-ui/stream-fade.tsx` and `src/styles/chat.css` adapts [rehypeStreamWordFade.ts](https://github.com/makecindy/cindy/blob/ac1bb38cef9b53ef2f06cd29d8c39d88d8a19d87/apps/desktop/src/renderer/components/chat/rehypeStreamWordFade.ts), [StreamFadeSpan.tsx](https://github.com/makecindy/cindy/blob/ac1bb38cef9b53ef2f06cd29d8c39d88d8a19d87/apps/desktop/src/renderer/components/chat/StreamFadeSpan.tsx) and [globals.css](https://github.com/makecindy/cindy/blob/ac1bb38cef9b53ef2f06cd29d8c39d88d8a19d87/apps/desktop/src/renderer/styles/globals.css) from Cindy v0.1.206 for assistant-ui and mounted, append-only execution text. Copyright 2026 XD Inc. [Notice and Apache License 2.0](notices/Cindy-LICENSE.txt).
+
 The account card and menu in `src/ui/workbench.tsx` and `src/styles/workbench.css` adapt [Cindy v0.1.206 UserInfoSection](https://github.com/makecindy/cindy/blob/ac1bb38cef9b53ef2f06cd29d8c39d88d8a19d87/apps/desktop/src/renderer/components/sidebar/UserInfoSection.tsx) to caller-provided account details and shortcuts, rail previews and mobile drawers. Copyright 2026 XD Inc. [Notice and Apache License 2.0](notices/Cindy-LICENSE.txt).
 
 The settings sections, cards and rows in `src/ui/settings.tsx` adapt [Cindy v0.1.206 settings-rows](https://github.com/makecindy/cindy/blob/ac1bb38cef9b53ef2f06cd29d8c39d88d8a19d87/apps/desktop/src/renderer/components/ui/settings-rows.tsx) to the Hutian Field components, labels and theme tokens. Copyright 2026 XD Inc. [Notice and Apache License 2.0](notices/Cindy-LICENSE.txt).

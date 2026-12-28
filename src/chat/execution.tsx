@@ -81,6 +81,7 @@ import {
 import { ExecutionRecord } from "./execution-record.js";
 import { AnswerEvidence } from "./execution-evidence.js";
 import ThinkingState from "../beautiful-ui/thinking-state.js";
+import { ReplyFadeScope, useLiveTurn } from "../assistant-ui/stream-fade.js";
 import { ActivityMarkdown } from "../assistant-ui/markdown-text.js";
 import { OutputVideo } from "./output-video.js";
 import { PendingQuestion } from "./question-dock.js";
@@ -950,6 +951,8 @@ export function ChatExecution({
   showStop = true,
   onSteer,
   children,
+  renderWorkingIndicator,
+  streamFade,
   hasAnswer = false,
   waitingFor,
   onReview,
@@ -1155,6 +1158,13 @@ export function ChatExecution({
         : failure?.runtimeLabel
           ? `未完成 · ${failure.runtimeLabel}`
           : "未完成";
+  const liveScope = useLiveTurn(
+    streamFade && activity.state === "running" && !activity.historyPending
+      ? runId
+      : undefined,
+    hasAnswer,
+    projection.blocks,
+  );
   const renderGroup = (block: ProcessGroup) =>
     "steps" in block ? (
       <ToolChips
@@ -1185,7 +1195,16 @@ export function ChatExecution({
         <pre className="font-mono whitespace-pre-wrap">{block.diff}</pre>
       </ChatNotice>
     ) : (
-      <ActivityMarkdown key={block.id} text={block.text ?? ""} />
+      <ActivityMarkdown
+        key={block.id}
+        text={block.text ?? ""}
+        blockId={block.id}
+        streamFade={
+          open && projection.blocks.at(-1)?.id === block.id
+            ? liveScope
+            : undefined
+        }
+      />
     );
   const historyNotice = (
     <>
@@ -1610,11 +1629,15 @@ export function ChatExecution({
                   </div>
                 );
               })}
-              {answered && auxiliaryCount > 0 ? (
-                <AnswerEvidence steps={tools}>{children}</AnswerEvidence>
-              ) : (
-                children
-              )}
+              <ReplyFadeScope.Provider
+                value={answered && auxiliaryCount > 0 ? undefined : liveScope}
+              >
+                {answered && auxiliaryCount > 0 ? (
+                  <AnswerEvidence steps={tools}>{children}</AnswerEvidence>
+                ) : (
+                  children
+                )}
+              </ReplyFadeScope.Provider>
               {answered &&
                 !open &&
                 tools.map(
@@ -1810,6 +1833,13 @@ export function ChatExecution({
         !hasActiveInteraction && (
           <ExecutionStatus
             afterContent={hasContent}
+            indicator={renderWorkingIndicator?.(
+              connectionNotice || projection.wait
+                ? "waiting"
+                : !activeAuxiliary && flow && hasAnswer
+                  ? "writing"
+                  : "working",
+            )}
             flow={flow && open && !connectionNotice && !projection.wait}
             model={mainModel}
             label={`${!hasContent && waitingFor ? `${waitingFor} · ` : ""}${

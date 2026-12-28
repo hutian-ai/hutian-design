@@ -10,8 +10,23 @@ import {
 } from "@assistant-ui/react-markdown";
 import remarkGfm from "remark-gfm";
 import ReactMarkdown from "react-markdown";
-import { type ComponentProps, type FC, memo, useMemo } from "react";
-import type { TextMessagePartProps } from "@assistant-ui/react";
+import {
+  type ComponentProps,
+  type FC,
+  memo,
+  useMemo,
+  useContext,
+  useDeferredValue,
+} from "react";
+import { useAuiState, type TextMessagePartProps } from "@assistant-ui/react";
+import {
+  ReplyFadeScope,
+  type LiveTurn,
+  WordFadeStateContext,
+  StreamFadeSpan,
+  StreamFadeListItem,
+  useWordFade,
+} from "./stream-fade.js";
 import { CheckIcon, CopyIcon } from "lucide-react";
 
 import { TooltipIconButton } from "./tooltip-icon-button.js";
@@ -30,6 +45,22 @@ const MarkdownTextImpl: FC<MarkdownTextProps> = ({
   preprocess,
   remarkPlugins,
 }) => {
+  const scope = useContext(ReplyFadeScope);
+  const raw = useAuiState((s) =>
+    scope && s.part.type === "text" ? s.part.text : "",
+  );
+  // Defer the source and its animation together, never a second parser.
+  const source = useMemo(
+    () => ({
+      scope,
+      text: scope && preprocess ? preprocess(raw) : raw,
+    }),
+    [scope, preprocess, raw],
+  );
+  const deferred = useDeferredValue(source);
+  // On a run change or opt-in, adopt the actual visible text as the baseline.
+  const text = deferred.scope === scope ? deferred.text : source.text;
+  const fade = useWordFade(text, scope);
   const plugins = useMemo(
     () => [remarkGfm, ...(remarkPlugins ?? [])],
     [remarkPlugins],
@@ -43,15 +74,22 @@ const MarkdownTextImpl: FC<MarkdownTextProps> = ({
   }, [components]);
 
   return (
-    <MarkdownTextPrimitive
-      preprocess={preprocess}
-      remarkPlugins={plugins}
-      className="aui-md"
-      components={markdownComponents}
-      // Tool insertion can remount a part. Render received text immediately instead of replaying it.
-      smooth={false}
-      defer
-    />
+    <WordFadeStateContext.Provider value={fade.state}>
+      <MarkdownTextPrimitive
+        preprocess={scope ? () => text : preprocess}
+        rehypePlugins={fade.plugins}
+        remarkPlugins={plugins}
+        className="aui-md"
+        components={
+          scope
+            ? { ...markdownComponents, ...fadeComponents }
+            : markdownComponents
+        }
+        // Tool insertion can remount a part. Render received text immediately instead of replaying it.
+        smooth={false}
+        defer={!scope}
+      />
+    </WordFadeStateContext.Provider>
   );
 };
 
@@ -59,33 +97,62 @@ export const MarkdownText = memo(MarkdownTextImpl);
 
 // Public activity messages live outside assistant-ui's final text-part context.
 // Reuse its typography without replaying received text or requiring a part scope.
-export const ActivityMarkdown = memo(({ text }: { text: string }) => (
-  <div className="aui-md">
-    <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
-      components={{
-        ...defaultComponents,
-        code: ({ className, ...props }) => (
-          <code
-            className={cn("font-mono text-[0.85em]", className)}
-            {...props}
-          />
-        ),
-        pre: ({ className, ...props }) => (
-          <pre
-            className={cn(
-              "my-3 overflow-x-auto rounded-md border bg-muted/30 p-3 text-xs",
-              className,
-            )}
-            {...props}
-          />
-        ),
-      }}
+export const ActivityMarkdown = memo(
+  ({
+    text,
+    streamFade,
+    blockId,
+  }: {
+    text: string;
+    streamFade?: LiveTurn;
+    blockId?: string;
+  }) => {
+    const fade = useWordFade(text, streamFade, "note:" + blockId);
+    return (
+      <WordFadeStateContext.Provider value={fade.state}>
+        <div className="aui-md">
+          <ReactMarkdown
+            rehypePlugins={fade.plugins}
+            remarkPlugins={[remarkGfm]}
+            components={{
+              ...defaultComponents,
+              ...(streamFade && fadeComponents),
+              code: ({ className, ...props }) => (
+                <code
+                  className={cn("font-mono text-[0.85em]", className)}
+                  {...props}
+                />
+              ),
+              pre: ({ className, ...props }) => (
+                <pre
+                  className={cn(
+                    "my-3 overflow-x-auto rounded-md border bg-muted/30 p-3 text-xs",
+                    className,
+                  )}
+                  {...props}
+                />
+              ),
+            }}
+          >
+            {text}
+          </ReactMarkdown>
+        </div>
+      </WordFadeStateContext.Provider>
+    );
+  },
+);
+
+const fadeComponents = {
+  span: StreamFadeSpan,
+  li: ({ className, ...props }: ComponentProps<typeof StreamFadeListItem>) => (
+    <StreamFadeListItem
+      className={cn("aui-md-li leading-relaxed", className)}
+      {...props}
     >
-      {text}
-    </ReactMarkdown>
-  </div>
-));
+      <EvidenceText>{props.children}</EvidenceText>
+    </StreamFadeListItem>
+  ),
+};
 
 export const MarkdownLink: FC<ComponentProps<"a">> = ({
   className,

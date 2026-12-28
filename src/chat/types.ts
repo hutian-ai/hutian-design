@@ -90,6 +90,12 @@ export type ExecutionControl = {
 };
 export type ExecutionActionResult = { ok: true } | { ok: false; error: string };
 export type ChatExecutionProps = {
+  /** Fade only new public text appended while this execution is running. */
+  streamFade?: boolean;
+  /** Replaces only the active status glyph. The accessible status and controls remain intact. */
+  renderWorkingIndicator?: (
+    state: "waiting" | "writing" | "working",
+  ) => ReactNode;
   activity: ExecutionView;
   projection: ExecutionProjection;
   failure?: { reason: string | null; runtimeLabel?: string | null };
