@@ -6,6 +6,7 @@ export type VoicePhase =
 
 export function ChatVoiceInput({
   phase,
+  title,
   disabled,
   seconds,
   levels,
@@ -16,6 +17,7 @@ export function ChatVoiceInput({
   onFinish,
 }: {
   phase: VoicePhase;
+  title?: string;
   disabled: boolean;
   seconds: number;
   levels: readonly number[];
@@ -37,7 +39,7 @@ export function ChatVoiceInput({
         size="icon-sm"
         disabled={disabled}
         className="text-muted-foreground"
-        title={`语音输入 · 本地识别 (${shortcut})`}
+        title={title ?? `语音输入 · 本地识别 (${shortcut})`}
         aria-label="开始语音输入"
         onClick={onStart}
       >
