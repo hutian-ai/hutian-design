@@ -9,6 +9,7 @@ import {
   MessageSquarePlus,
   Paperclip,
   Search,
+  SquareTerminal,
   UserRound,
   UsersRound,
   type LucideIcon,
@@ -54,6 +55,7 @@ type Props = {
   show: (file: ExecutionOutput) => void;
   people?: WorkspaceTab;
   startChat?: (trigger: HTMLElement) => void;
+  openTerminal?: () => void;
   openBrowser?: (url?: string) => void;
   activate: (tab: WorkspaceTab) => void;
 };
@@ -283,6 +285,14 @@ export function WorkspaceLauncher({
               label="内置浏览器"
               description="打开网页或查看书签"
               run={() => props.openBrowser?.()}
+            />
+          )}
+          {props.openTerminal && (
+            <Tool
+              icon={SquareTerminal}
+              label="终端"
+              description="在当前成员的工作目录中打开"
+              run={props.openTerminal}
             />
           )}
           {startChat && (

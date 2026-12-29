@@ -9,6 +9,7 @@ export type WorkspaceTab = {
   kind:
     | "new"
     | "browser"
+    | "terminal"
     | "summary"
     | "files"
     | "file"
@@ -20,6 +21,8 @@ export type WorkspaceTab = {
   title: string;
   resource?: string;
   preview?: PreviewTab;
+  /** Live resources are disposed on explicit close, never on panel collapse. */
+  onClose?: () => void;
   // A saved reference awaiting authorization. Never use it as a preview URL.
   deferred?: { zoom?: number };
   position?: ReadingPosition;
@@ -92,7 +95,8 @@ export function closeTabs(
       !tabs.includes(t) &&
       t.kind !== "new" &&
       t.kind !== "sideChat" &&
-      t.kind !== "browser",
+      t.kind !== "browser" &&
+      t.kind !== "terminal",
   );
   return {
     tabs,
@@ -137,6 +141,7 @@ export type WorkspaceStorage = {
   write(scope: string, layout: WorkspaceLayout): void;
 };
 type Snapshot = WorkspaceLayout & {
+  terminals?: WorkspaceTab[];
   recent?: (TabLocation & { closedAt?: number })[];
 };
 export type WorkspaceMemory = Map<string, Snapshot>;
@@ -176,18 +181,45 @@ export function remember(
     tabs: tabs.map(locationOf),
     active: Math.max(0, tabs.indexOf(deck.active)),
   };
+  const terminals = tabs.filter((t) => t.kind === "terminal");
+  // Release only committed removals, including bulk closes. Switching rooms
+  // unmounts the panel without deleting the live tabs in its scope.
+  for (const previous of memory.get(scope)?.terminals ?? []) {
+    if (!terminals.some((t) => t.resource === previous.resource))
+      previous.onClose?.();
+  }
   memory.delete(scope);
   if (tabs.length || deck.recent.length) {
     memory.set(scope, {
       ...layout,
+      terminals,
       recent: deck.recent.map((t) => ({
         ...locationOf(t),
         closedAt: t.closedAt,
       })),
     });
   }
-  if (memory.size > 32) memory.delete(memory.keys().next().value!);
-  storage?.write(scope, layout);
+  // A live process needs a reachable tab even after visiting many rooms.
+  if (memory.size > 32) {
+    for (const [key, snapshot] of memory) {
+      if (key !== scope && !snapshot.terminals?.length) {
+        memory.delete(key);
+        break;
+      }
+    }
+  }
+  if (!terminals.length) return storage?.write(scope, layout);
+  const saved = tabs.filter((t) => t.kind !== "terminal");
+  storage?.write(scope, {
+    ...layout,
+    ...(deck.active.kind === "terminal" && {
+      open: false,
+      expanded: false,
+      main: false,
+    }),
+    tabs: saved.map(locationOf),
+    active: Math.max(0, saved.indexOf(deck.active)),
+  });
 }
 
 type ResolveTitle = (
@@ -268,9 +300,9 @@ export function restore(
   storage?: WorkspaceStorage,
   pending?: ReadonlySet<string>,
 ) {
-  const saved: Snapshot | undefined = scope
-    ? (memory?.get(scope) ?? storage?.read(scope))
-    : undefined;
+  const live = scope ? memory?.get(scope) : undefined;
+  const saved: Snapshot | undefined =
+    live ?? (scope ? storage?.read(scope) : undefined);
   if (!saved)
     return { deck: emptyDeck, open: false, expanded: false, main: false };
   function read(entries: Snapshot["recent"]): WorkspaceTab[] {
@@ -285,7 +317,11 @@ export function restore(
       closedAt,
     } of entries ?? []) {
       let tab: WorkspaceTab;
-      if (kind === "new") {
+      if (kind === "terminal") {
+        const current = live?.terminals?.find((t) => t.resource === resource);
+        if (!current) continue;
+        tab = current;
+      } else if (kind === "new") {
         if (!resource) continue;
         tab = { ...picker, resource };
       } else if (kind === "summary" || kind === "files") {

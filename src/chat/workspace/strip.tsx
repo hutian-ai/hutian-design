@@ -12,6 +12,7 @@ import {
   MessagesSquare,
   MessageSquareText,
   Plus,
+  SquareTerminal,
   UserRound,
   UsersRound,
   X,
@@ -43,6 +44,7 @@ import type { Workspace } from "../output-workspace.js";
 type Portrait = (id: string) => ReactNode;
 const labels = {
   browser: "内置浏览器",
+  terminal: "终端",
   new: "新标签页",
   file: "文件",
   files: "文件",
@@ -64,6 +66,7 @@ export function TabMark({
     tab.kind === "profile" && tab.resource && portrait?.(tab.resource);
   const Mark = {
     browser: Globe,
+    terminal: SquareTerminal,
     new: Plus,
     summary: List,
     files: FolderOpen,

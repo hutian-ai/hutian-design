@@ -66,6 +66,14 @@ export const supportsOutputPreview = (file: ExecutionOutput) =>
 const Memory = createContext<WorkspaceMemory | null>(null);
 export function OutputWorkspaceMemory({ children }: { children: ReactNode }) {
   const [memory] = useState<WorkspaceMemory>(() => new Map());
+  useLayoutEffect(
+    () => () => {
+      for (const snapshot of memory.values())
+        for (const tab of snapshot.terminals ?? []) tab.onClose?.();
+      memory.clear();
+    },
+    [memory],
+  );
   return <Memory.Provider value={memory}>{children}</Memory.Provider>;
 }
 
@@ -436,6 +444,7 @@ function FileRows({
 }
 
 type PaneTools = {
+  openTerminal?: () => void;
   openBrowser?: (url?: string) => void;
   people?: WorkspaceTab;
   chats?: WorkspaceTab[];
@@ -454,6 +463,7 @@ function WorkspaceStart({ tools }: { tools: PaneTools }) {
     return (
       <WorkspaceLauncher
         openBrowser={tools.openBrowser}
+        openTerminal={tools.openTerminal}
         files={ws.files}
         sources={ws.sources}
         show={(file) => openWorkspaceFile(file, ws.show)}
