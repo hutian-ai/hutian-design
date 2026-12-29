@@ -7,6 +7,7 @@ import {
   FileText,
   FolderOpen,
   List,
+  ListTodo,
   MessagesSquare,
   MessageSquareText,
   Plus,
@@ -46,6 +47,7 @@ const labels = {
   summary: "会话摘要",
   roster: "会话成员",
   profile: "个人资料",
+  task: "任务详情",
   sideChat: "侧边聊天",
   discussion: "话题",
 };
@@ -65,6 +67,7 @@ export function TabMark({
     profile: UserRound,
     roster: UsersRound,
     discussion: MessagesSquare,
+    task: ListTodo,
     sideChat: MessageSquareText,
     file: FileText,
   }[tab.kind];

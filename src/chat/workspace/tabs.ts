@@ -14,6 +14,7 @@ export type WorkspaceTab = {
     | "profile"
     | "roster"
     | "discussion"
+    | "task"
     | "sideChat";
   title: string;
   resource?: string;
