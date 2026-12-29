@@ -940,6 +940,7 @@ function SteerAction({
 }
 
 export function ChatExecution({
+  foldProgress = false,
   activity,
   projection,
   failure,
@@ -1128,13 +1129,20 @@ export function ChatExecution({
     : "已停止等待";
   const waitDetails =
     stoppedWait && !stopReceipt?.renderDownloadCard && stopReceipt?.runDetails;
-  const [liveFold, setLiveFold] = useState<string | null>(null);
+  const [liveFold, setLiveFold] = useState<{
+    runId: string;
+    open: boolean;
+  } | null>(null);
   const open = terminal
     ? showProcess && (manual?.key === openKey ? manual.open : !answered)
-    : liveFold !== runId ||
+    : (liveFold?.runId === runId ? liveFold.open : !foldProgress) ||
       activity.state !== "running" ||
       hasActiveInteraction ||
-      tools.some((t) => t.status === "failed" || t.status === "unconfirmed") ||
+      tools.some(
+        (t) =>
+          (!foldProgress && t.status === "failed") ||
+          t.status === "unconfirmed",
+      ) ||
       Boolean(projection.blocks.at(-1)?.diagnostic);
   const lastNotice = projection.blocks.at(-1)?.diagnostic;
   const connectionNotice =
@@ -1304,7 +1312,7 @@ export function ChatExecution({
         onOpenChange={(value) => {
           lockScroll();
           if (!terminal) {
-            setLiveFold(value ? null : runId);
+            setLiveFold({ runId, open: value });
             return;
           }
           setManual({ key: openKey, open: value });

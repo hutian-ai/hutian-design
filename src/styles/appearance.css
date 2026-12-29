@@ -84,18 +84,146 @@
     > [data-slot="sidebar-inset"] {
     background: transparent;
   }
-  & .chat-surface [data-slot="chat-turn"][data-role="assistant"] {
-    --reading-paper: color-mix(
-      in srgb,
-      var(--background)
-        clamp(0%, calc((var(--wallpaper-visibility) - 0.2) * 175%), 86%),
-      transparent
-    );
-    background: var(--reading-paper);
-    box-shadow: 0 0 0 7px var(--reading-paper);
-    border-radius: 6px;
+  /* Cindy globals.css: keep the same wallpaper behind all three columns.
+     Floating drawers still need an opaque sheet above the underlying text. */
+  &
+    .workbench-compact:is(
+      .workspace-chat-shell,
+      :has(.communication-workbench)
+    ) {
+    & .directory-sidebar,
+    & .workbench-navigation-controls,
+    & .workbench-header,
+    & [data-slot="sidebar-inner"] {
+      background: transparent;
+    }
+    &[data-rail-pinned="false"]
+      [data-state="expanded"]
+      [data-slot="sidebar-inner"] {
+      background: var(--chat-rail);
+    }
   }
-  & .workbench-compact .directory-sidebar {
-    background: color-mix(in srgb, var(--chat-panel) 84%, transparent);
+  & .chat-surface .aui-thread-viewport-footer {
+    background: transparent;
+    isolation: isolate;
+  }
+  & .chat-surface .aui-thread-viewport-footer::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+    inset: 0;
+    mask-image: linear-gradient(transparent, currentColor 24px);
+    background: color-mix(in srgb, var(--background) 14%, transparent);
+    backdrop-filter: blur(16px);
+  }
+}
+
+/* Adapted from Cindy v0.1.212 ChatBubble.tsx and globals.css, XD Inc.
+   Only Cindy’s two built-in themes use wallpaper glass. Imported packages
+   keep their own fill alpha, including when a wallpaper is visible.
+   The host supplies a namespaced registry. Built-in palettes stay independent. */
+:root[data-cindy-theme] {
+  &,
+  & .chat-surface {
+    --chat-rail: var(--cindy-surface);
+    --chat-panel: var(--cindy-surface-elevated);
+    --chat-composer: var(--cindy-chat-input-bg);
+    --chat-separator: var(--cindy-border-default);
+    --muted-foreground: var(--cindy-text-secondary);
+    --faint: var(--cindy-text-tertiary);
+    --primary-foreground: var(--cindy-accent-pure-cta-fg);
+    --chat-selected: hsl(var(--cindy-sidebar-item-active));
+  }
+  & .directory-sidebar {
+    --directory-muted: var(--cindy-text-secondary);
+    --directory-faint: var(--cindy-sidebar-list-muted);
+    & .directory-search {
+      background: var(--cindy-sidebar-search-input-bg);
+    }
+  }
+  & .workbench-compact [data-slot="sidebar-menu-button"] {
+    color: var(--cindy-sidebar-nav-text);
+    &:hover {
+      background: hsl(var(--cindy-sidebar-item-hover));
+    }
+    &[data-active="true"] {
+      background: var(--chat-selected);
+      color: var(--cindy-text-primary);
+    }
+  }
+  & .chat-surface {
+    & [data-slot="chat-bubble"],
+    & [data-slot="turn-answer"]:not(:empty) {
+      width: fit-content;
+      min-width: 0;
+      max-width: min(100%, var(--theme-message-width, 100%));
+      border-radius: var(--theme-message-radius, 12px);
+      margin-block: var(--theme-message-gap, 0px);
+      border: 1px solid var(--cindy-border-default);
+      overflow-wrap: anywhere;
+      color: var(--cindy-msg-assistant-text);
+      padding: var(--theme-message-padding, 10px 14px);
+      background: var(--cindy-surface-elevated);
+    }
+    & [data-slot="chat-bubble"] {
+      max-width: min(
+        calc(100% - min(120px, 14%)),
+        var(--theme-message-width, 100%)
+      );
+      padding: var(--theme-message-padding, 12px 16px);
+      color: var(--own-bubble-foreground, var(--cindy-msg-user-text));
+      background: var(--own-bubble-background, var(--cindy-msg-user-bg));
+      border-color: var(--cindy-msg-user-border);
+    }
+    & [data-slot="turn-actions"] {
+      color: var(--cindy-text-secondary);
+    }
+    & [data-slot="aui_composer-shell"] {
+      border-radius: 12px;
+      background: var(--cindy-chat-input-bg);
+      border-color: var(--cindy-chat-input-border);
+      &:focus-within {
+        border-color: var(--cindy-chat-input-border-focus);
+      }
+    }
+    & .aui-composer-input {
+      color: var(--cindy-chat-input-text);
+    }
+    & .aui-composer-input::placeholder {
+      color: var(--cindy-chat-input-placeholder);
+    }
+    & .aui-md {
+      & a {
+        color: var(--cindy-msg-link);
+      }
+      & pre {
+        background: var(--cindy-msg-code-block-bg);
+        border-color: var(--cindy-msg-code-block-border);
+      }
+      & :not(pre) > code {
+        background: var(--cindy-msg-md-inline-code-bg);
+      }
+      & blockquote {
+        color: var(--cindy-msg-blockquote-text);
+        border-color: var(--cindy-msg-blockquote-border);
+      }
+      & :is(table, th, td) {
+        border-color: var(--cindy-msg-table-border);
+      }
+      & th {
+        background: var(--cindy-msg-table-header-bg);
+      }
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &
+      :is(
+        [data-theme-decor="row"],
+        [data-slot="aui_composer-shell"],
+        [data-slot="sidebar-container"]
+      ) {
+      transition-duration: calc(150ms * var(--theme-motion, 1));
+    }
   }
 }

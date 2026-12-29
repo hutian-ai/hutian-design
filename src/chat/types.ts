@@ -90,6 +90,8 @@ export type ExecutionControl = {
 };
 export type ExecutionActionResult = { ok: true } | { ok: false; error: string };
 export type ChatExecutionProps = {
+  /** Start routine steps folded. Prompts and diagnostics remain visible. */
+  foldProgress?: boolean;
   /** Fade only new public text appended while this execution is running. */
   streamFade?: boolean;
   /** Replaces only the active status glyph. The accessible status and controls remain intact. */
