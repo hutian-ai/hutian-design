@@ -124,7 +124,7 @@ export type ThreadComposerConfiguration = {
   /** When omitted, keep Lexical's default Enter shortcut. */
   isSendShortcut?: (event: KeyboardEvent, text: string) => boolean;
   /** Replace sending when the primary action has a different target. */
-  onSendShortcut?: (() => void) | undefined;
+  onSendShortcut?: ((event: KeyboardEvent) => void) | undefined;
   trigger?: ReactNode;
   placeholder?: string;
   formatter?: Unstable_DirectiveFormatter;
@@ -497,7 +497,7 @@ const ComposerLexicalInput: FC<{
   placeholder: string;
   onStopShortcut?: () => void;
   isSendShortcut?: ThreadComposerConfiguration["isSendShortcut"];
-  onSendShortcut?: (() => void) | undefined;
+  onSendShortcut?: ThreadComposerConfiguration["onSendShortcut"];
 }> = ({
   autoFocus,
   directiveChip,
@@ -587,7 +587,7 @@ const ComposerLexicalInput: FC<{
         event.stopPropagation();
         if (event.repeat || aui.thread.getState().isDisabled) return;
         if (onSendShortcut) {
-          onSendShortcut();
+          onSendShortcut(event.nativeEvent);
           return;
         }
         if (aui.composer.getState().canSend) {

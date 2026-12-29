@@ -20,7 +20,7 @@
 
 外层添加 `chat-surface` 启用新版消息流和输入框。hutianOS 各页面共用 `Workbench compactRail`。导航、会话分组、顶栏操作和成员资料的排列见[工作台布局](design/README.md)。头像用 `ChatFace`，未提供图片时取名称首字。消息通过 `AssistantMessageBody` 的 `portrait` 和 `showTime` 显示身份和时间。
 
-`ChatSendButton` 支持 `showLabel`。私聊输入内容后由应用区分排下一轮与补充当前。群聊在具体运行上提供 `ChatExecution.onSteer`，应用按运行标识提交，同一次重试复用操作标识。审批结果仍由执行端确认。
+`ChatSendButton` 支持 `showLabel`。私聊可通过 `deliveryMenu` 在发送按钮旁显示排队和插话，首项为当前方式。应用分别处理单次发送和修改默认值。`onSendShortcut` 接收原生键盘事件，输入法、点名选择和换行仍由输入框优先处理。群聊在具体运行上提供 `ChatExecution.onSteer`，应用按运行标识提交，同一次重试复用操作标识。审批结果仍由执行端确认。
 
 `Thread` 的 `composer.isSendShortcut(event, text)` 可以按当前草稿选择 Enter 是否提交。返回 false 时交给 Lexical 换行。输入法、点名和 Shift + Enter 优先，按住发送键不会重复提交。传入 `composer.onSendShortcut` 可将同一快捷键用于补充当前工作等操作。
 

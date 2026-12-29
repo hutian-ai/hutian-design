@@ -1,9 +1,86 @@
 "use client";
 import { useAui, useAuiState } from "@assistant-ui/react";
-import { ArrowUp, LoaderCircle, Settings2, Square } from "lucide-react";
+import {
+  ArrowUp,
+  ArrowLeftRight,
+  ChevronDown,
+  LoaderCircle,
+  Settings2,
+  Square,
+} from "lucide-react";
 import { Button } from "../ui/button.js";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from "../ui/dropdown-menu.js";
+
+type DeliveryMenu = {
+  title: string;
+  hint: string;
+  options: { label: string; shortcut?: string; send: () => void }[];
+  changeLabel: string;
+  changeDefault: () => void;
+  focusInput: () => void;
+};
+
+function SendMenu({
+  menu,
+  disabled,
+}: {
+  menu: DeliveryMenu;
+  disabled: boolean;
+}) {
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={disabled}
+          aria-label={menu.title}
+          title={menu.title}
+          data-action="send-options"
+          className="gap-1 px-2"
+        >
+          {menu.options[0]?.label}
+          <ChevronDown aria-hidden className="size-3.5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        side="top"
+        align="end"
+        className="min-w-48"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          menu.focusInput();
+        }}
+      >
+        {menu.options.map(({ label, shortcut, send }) => (
+          <DropdownMenuItem key={label} disabled={disabled} onSelect={send}>
+            {label}
+            {shortcut && (
+              <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>
+            )}
+          </DropdownMenuItem>
+        ))}
+        <p className="px-2 py-1 text-xs text-muted-foreground">{menu.hint}</p>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={menu.changeDefault}>
+          <ArrowLeftRight aria-hidden />
+          {menu.changeLabel}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export function ChatSendButton({
+  deliveryMenu,
   onSteer,
   busy,
   submitting,
@@ -16,6 +93,7 @@ export function ChatSendButton({
   showLabel = false,
   queued = false,
 }: {
+  deliveryMenu?: DeliveryMenu | undefined;
   onSteer?: (() => void) | undefined;
   busy: boolean;
   submitting?: boolean;
@@ -61,49 +139,55 @@ export function ChatSendButton({
     );
   }
   return (
-    <Button
-      type="button"
-      data-slot="chat-send"
-      data-action={
-        isStop ? "stop" : onSteer ? "steer" : queued ? "enqueue" : "send"
-      }
-      size={
-        showLabel && (!empty || attachments || selections || isStop)
-          ? "sm"
-          : "icon-sm"
-      }
-      aria-label={isStop ? (stopping ? "正在停止" : "停止当前工作") : label}
-      title={isStop ? "停止当前工作" : label}
-      disabled={
-        isStop ? stopping : busy || (!canSend && !attachments && !selections)
-      }
-      className={
-        showLabel
-          ? "shrink-0"
-          : "size-8 shrink-0 light:rounded-full light:disabled:bg-secondary light:disabled:text-faint light:disabled:opacity-100"
-      }
-      onClick={() => {
-        if (isStop) {
-          void stop?.();
-          return;
-        }
-        if (onSteer) {
-          onSteer();
-          return;
-        }
-        if (empty && selections) aui.composer.setText("请查看所引内容。");
-        else if (empty && attachments) aui.composer.setText("请查看所附文件。");
-        aui.composer.send();
-      }}
-    >
-      {isStop ? (
-        <Square className="size-3 fill-current" />
-      ) : (
-        <ArrowUp className="size-4 light:size-5" />
+    <>
+      {!isStop && deliveryMenu && (
+        <SendMenu menu={deliveryMenu} disabled={busy || !canSend} />
       )}
-      {showLabel && (isStop || !empty || attachments || selections) && (
-        <span>{isStop ? (stopping ? "正在停止" : "停止") : label}</span>
-      )}
-    </Button>
+      <Button
+        type="button"
+        data-slot="chat-send"
+        data-action={
+          isStop ? "stop" : onSteer ? "steer" : queued ? "enqueue" : "send"
+        }
+        size={
+          showLabel && (!empty || attachments || selections || isStop)
+            ? "sm"
+            : "icon-sm"
+        }
+        aria-label={isStop ? (stopping ? "正在停止" : "停止当前工作") : label}
+        title={isStop ? "停止当前工作" : label}
+        disabled={
+          isStop ? stopping : busy || (!canSend && !attachments && !selections)
+        }
+        className={
+          showLabel
+            ? "shrink-0"
+            : "size-8 shrink-0 light:rounded-full light:disabled:bg-secondary light:disabled:text-faint light:disabled:opacity-100"
+        }
+        onClick={() => {
+          if (isStop) {
+            void stop?.();
+            return;
+          }
+          if (onSteer) {
+            onSteer();
+            return;
+          }
+          if (empty && selections) aui.composer.setText("请查看所引内容。");
+          else if (empty && attachments)
+            aui.composer.setText("请查看所附文件。");
+          aui.composer.send();
+        }}
+      >
+        {isStop ? (
+          <Square className="size-3 fill-current" />
+        ) : (
+          <ArrowUp className="size-4 light:size-5" />
+        )}
+        {showLabel && (isStop || !empty || attachments || selections) && (
+          <span>{isStop ? (stopping ? "正在停止" : "停止") : label}</span>
+        )}
+      </Button>
+    </>
   );
 }
