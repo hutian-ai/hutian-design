@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   FileText,
   FolderOpen,
+  Globe,
   List,
   MessageSquarePlus,
   Paperclip,
@@ -53,13 +54,15 @@ type Props = {
   show: (file: ExecutionOutput) => void;
   people?: WorkspaceTab;
   startChat?: (trigger: HTMLElement) => void;
+  openBrowser?: (url?: string) => void;
   activate: (tab: WorkspaceTab) => void;
 };
 function FileSearch({
+  openBrowser,
   files,
   sources,
   show,
-}: Pick<Props, "files" | "sources" | "show">) {
+}: Pick<Props, "files" | "sources" | "show" | "openBrowser">) {
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
   const [value, setValue] = useState("");
@@ -85,9 +88,12 @@ function FileSearch({
         {
           id: url,
           icon: ArrowUpRight,
-          name: "在浏览器中打开",
+          name: openBrowser ? "在内置浏览器中打开" : "在浏览器中打开",
           detail: url,
-          open: () => window.open(url, "_blank", "noopener,noreferrer"),
+          open: () =>
+            openBrowser
+              ? openBrowser(url)
+              : window.open(url, "_blank", "noopener,noreferrer"),
         },
       ]
     : hits.map((f) => {
@@ -271,6 +277,14 @@ export function WorkspaceLauncher({
         <FileSearch {...props} />
         <h3 className="mb-2 mt-6 pl-2 text-[15px] font-semibold">打开</h3>
         <div className="workspace-launch-grid">
+          {props.openBrowser && (
+            <Tool
+              icon={Globe}
+              label="内置浏览器"
+              description="打开网页或查看书签"
+              run={() => props.openBrowser?.()}
+            />
+          )}
           {startChat && (
             <Tool
               icon={MessageSquarePlus}

@@ -6,6 +6,7 @@ import {
   ChevronsDown,
   FileText,
   FolderOpen,
+  Globe,
   List,
   ListTodo,
   MessagesSquare,
@@ -41,6 +42,7 @@ import type { Workspace } from "../output-workspace.js";
 
 type Portrait = (id: string) => ReactNode;
 const labels = {
+  browser: "内置浏览器",
   new: "新标签页",
   file: "文件",
   files: "文件",
@@ -61,6 +63,7 @@ export function TabMark({
   const avatar =
     tab.kind === "profile" && tab.resource && portrait?.(tab.resource);
   const Mark = {
+    browser: Globe,
     new: Plus,
     summary: List,
     files: FolderOpen,

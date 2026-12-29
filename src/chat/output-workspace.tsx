@@ -87,6 +87,7 @@ export type Workspace = Deck & {
   show(file: ExecutionOutput, trigger?: HTMLElement): void;
   activate(tab: WorkspaceTab, trigger?: HTMLElement): void;
   replace(previous: WorkspaceTab, next: WorkspaceTab): void;
+  rename(tab: WorkspaceTab, title: string): void;
   closeTab(tab: WorkspaceTab, mode?: CloseMode, focus?: boolean): void;
   hide(): void;
 };
@@ -269,6 +270,18 @@ export function OutputWorkspaceProvider({
     setOpen(true);
     focusPane();
   }
+  const rename = useCallback((tab: WorkspaceTab, title: string) => {
+    setDeck((current) => {
+      const previous = current.tabs.find((t) => keyOf(t) === keyOf(tab));
+      if (!previous || previous.title === title) return current;
+      const next = { ...previous, title };
+      return {
+        ...current,
+        tabs: current.tabs.map((t) => (t === previous ? next : t)),
+        active: current.active === previous ? next : current.active,
+      };
+    });
+  }, []);
   function replace(previous: WorkspaceTab, next: WorkspaceTab) {
     setDeck((current) => {
       const pending = current.tabs.find((t) => keyOf(t) === keyOf(previous));
@@ -325,6 +338,7 @@ export function OutputWorkspaceProvider({
         readingChanged,
         recoveryContent: recovery?.content,
         activate,
+        rename,
         replace,
         show(file, trigger) {
           activate(fileTab(file), trigger);
@@ -422,6 +436,7 @@ function FileRows({
 }
 
 type PaneTools = {
+  openBrowser?: (url?: string) => void;
   people?: WorkspaceTab;
   chats?: WorkspaceTab[];
   startChat?: (trigger: HTMLElement) => void;
@@ -438,6 +453,7 @@ function WorkspaceStart({ tools }: { tools: PaneTools }) {
   if (ws.active.kind === "new")
     return (
       <WorkspaceLauncher
+        openBrowser={tools.openBrowser}
         files={ws.files}
         sources={ws.sources}
         show={(file) => openWorkspaceFile(file, ws.show)}

@@ -8,6 +8,7 @@ export type PreviewTab = {
 export type WorkspaceTab = {
   kind:
     | "new"
+    | "browser"
     | "summary"
     | "files"
     | "file"
@@ -87,7 +88,11 @@ export function closeTabs(
     ? current.active
     : (tabs[Math.min(index, tabs.length - 1)] ?? picker);
   const closed = current.tabs.filter(
-    (t) => !tabs.includes(t) && t.kind !== "new" && t.kind !== "sideChat",
+    (t) =>
+      !tabs.includes(t) &&
+      t.kind !== "new" &&
+      t.kind !== "sideChat" &&
+      t.kind !== "browser",
   );
   return {
     tabs,
@@ -155,12 +160,21 @@ export function remember(
   storage?: WorkspaceStorage,
 ) {
   const tabs = deck.tabs.filter(
-    (t) => !(t.kind === "sideChat" && t.resource === "pending"),
+    // Browser guests only live in their owning conversation. Neither URLs
+    // nor guest references may be restored from a saved workspace.
+    (t) =>
+      t.kind !== "browser" &&
+      !(t.kind === "sideChat" && t.resource === "pending"),
   );
   const layout: WorkspaceLayout = {
     ...view,
+    ...(deck.active.kind === "browser" && {
+      open: false,
+      expanded: false,
+      main: false,
+    }),
     tabs: tabs.map(locationOf),
-    active: tabs.indexOf(deck.active),
+    active: Math.max(0, tabs.indexOf(deck.active)),
   };
   memory.delete(scope);
   if (tabs.length || deck.recent.length) {
