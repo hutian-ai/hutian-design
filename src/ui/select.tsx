@@ -176,7 +176,68 @@ function SelectScrollDownButton({
   );
 }
 
+/** Controlled, flat list. An empty string can be a real choice, e.g. "All". */
+function OptionSelect({
+  options,
+  value,
+  onValueChange,
+  placeholder,
+  disabled,
+  className,
+  ...trigger
+}: Omit<
+  React.ComponentProps<typeof SelectTrigger>,
+  "children" | "value" | "onChange"
+> & {
+  options: readonly { value: string; label: string; disabled?: boolean }[];
+  value: string;
+  onValueChange: (value: string) => void;
+  placeholder?: string;
+}) {
+  // Radix reserves "" for the placeholder. Encode every key so no supplied
+  // identifier can collide with the empty choice.
+  const selected = options.find((item) => item.value === value);
+  return (
+    <Select
+      disabled={disabled || !options.length}
+      value={selected ? ":" + value : ""}
+      onValueChange={(key) => {
+        if (key.startsWith(":")) onValueChange(key.slice(1));
+      }}
+    >
+      <SelectTrigger
+        className={cn(
+          "max-w-full min-w-0 *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate",
+          className,
+        )}
+        {...trigger}
+      >
+        <SelectValue placeholder={placeholder ?? value} />
+      </SelectTrigger>
+      <SelectContent
+        position="popper"
+        align="start"
+        className="max-h-[min(20rem,var(--radix-select-content-available-height))] max-w-[calc(100vw-1rem)]"
+      >
+        <SelectGroup>
+          {options.map((item) => (
+            <SelectItem
+              key={item.value}
+              value={":" + item.value}
+              disabled={item.disabled}
+              className="wrap-anywhere whitespace-normal"
+            >
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  );
+}
+
 export {
+  OptionSelect,
   Select,
   SelectContent,
   SelectGroup,

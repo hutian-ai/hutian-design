@@ -39,6 +39,7 @@ import {
   InputGroupButton,
 } from "../../../../src/ui/input-group";
 import {
+  OptionSelect,
   Select,
   SelectTrigger,
   SelectValue,
@@ -50,10 +51,12 @@ import {
   GroupedFilter,
   type GroupedFilterValue,
 } from "../../../../src/ui/grouped-filter";
+import { RadioGroup, RadioGroupItem } from "../../../../src/ui/radio-group";
 import { Checkbox } from "../../../../src/ui/checkbox";
 import { Switch } from "../../../../src/ui/switch";
 import { Toggle } from "../../../../src/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "../../../../src/ui/toggle-group";
+import { DatePicker } from "../../../../src/ui/date-picker";
 import { Calendar } from "../../../../src/ui/calendar";
 import {
   FileUpload,
@@ -421,18 +424,19 @@ export default function UiDemo({ id }: { id: string }) {
       return (
         <div className="w-full max-w-xs">
           <Label>阅读视图</Label>
-          <Select value={value} onValueChange={setValue}>
-            <SelectTrigger className="mt-2" aria-label="阅读视图">
-              <SelectValue placeholder="选择一种视图" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="list">紧凑列表</SelectItem>
-              <SelectItem value="calendar">日历</SelectItem>
-              <SelectItem value="timeline" disabled>
-                时间线（不可用）
-              </SelectItem>
-            </SelectContent>
-          </Select>
+          <OptionSelect
+            className="mt-2"
+            aria-label="阅读视图"
+            value={value}
+            onValueChange={setValue}
+            placeholder="选择一种视图"
+            options={[
+              { value: "", label: "默认视图" },
+              { value: "list", label: "紧凑列表" },
+              { value: "calendar", label: "日历" },
+              { value: "timeline", label: "时间线（不可用）", disabled: true },
+            ]}
+          />
           <p className="mt-3 text-xs text-muted-foreground">
             当前值：{value || "未选择"}
           </p>
@@ -444,6 +448,23 @@ export default function UiDemo({ id }: { id: string }) {
       return <MultiSelectDemo />;
     case "grouped-filter":
       return <GroupedFilterDemo />;
+    case "radio-group":
+      return (
+        <RadioGroup aria-label="布局" defaultValue="list">
+          <label className="flex items-center gap-2">
+            <RadioGroupItem value="list" />
+            列表
+          </label>
+          <label className="flex items-center gap-2">
+            <RadioGroupItem value="grid" />
+            网格
+          </label>
+          <label className="flex items-center gap-2 text-muted-foreground">
+            <RadioGroupItem value="board" disabled />
+            看板
+          </label>
+        </RadioGroup>
+      );
     case "checkbox":
       return (
         <div className="space-y-5">
@@ -523,6 +544,12 @@ export default function UiDemo({ id }: { id: string }) {
           <p className="text-xs text-muted-foreground">
             当前筛选：{value || "all"}
           </p>
+        </div>
+      );
+    case "date-picker":
+      return (
+        <div className="w-48">
+          <DatePicker aria-label="截止日期" name="deadline" clearable />
         </div>
       );
     case "calendar":
