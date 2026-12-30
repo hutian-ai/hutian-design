@@ -908,7 +908,8 @@ function SteerAction({
         <DialogHeader>
           <DialogTitle>补充当前工作</DialogTitle>
           <DialogDescription>
-            仅发给{member || "这位成员"}，其他成员的工作不变。
+            仅发给{member || "这位成员"}
+            ，沿用本轮的模型和授权，其他成员的工作不变。
           </DialogDescription>
         </DialogHeader>
         <form

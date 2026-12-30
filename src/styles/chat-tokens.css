@@ -8,7 +8,7 @@
   --os-tools-gap: 8px;
   --os-groups-gap: 4px;
   --os-body-slots: thread profile;
-  --os-nav-slots: inbox chat members knowledge memory schedules runtimes;
+  --os-nav-slots: inbox chat projects schedules members knowledge extensions;
   --os-groups-slots: channel group direct;
   --os-tools-slots: search appearance;
 }

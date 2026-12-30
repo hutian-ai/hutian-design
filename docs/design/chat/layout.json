@@ -13,11 +13,11 @@
   "nav": [
     "inbox",
     "chat",
+    "projects",
+    "schedules",
     "members",
     "knowledge",
-    "memory",
-    "schedules",
-    "runtimes"
+    "extensions"
   ],
   "groups": [
     "channel",
