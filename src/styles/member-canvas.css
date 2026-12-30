@@ -61,10 +61,9 @@
     --memory: #0f838f;
     --knowledge: #386ecc;
   }
-  /* The shared checkbox owns its button reset and icon visibility. */
-  button:where(:not([data-slot="checkbox"])),
+  /* Shared checkboxes and selects provide their own button styles. */
+  button:where(:not([data-slot="checkbox"], [data-slot="select-trigger"])),
   input,
-  select,
   textarea {
     font: inherit;
     color: inherit;
@@ -75,7 +74,7 @@
     margin: 0;
     min-width: 0;
   }
-  button:where(:not([data-slot="checkbox"])) {
+  button:where(:not([data-slot="checkbox"], [data-slot="select-trigger"])) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -88,7 +87,9 @@
       background 0.13s,
       color 0.13s;
   }
-  button:where(:not([data-slot="checkbox"])):enabled:hover {
+  button:where(
+      :not([data-slot="checkbox"], [data-slot="select-trigger"])
+    ):enabled:hover {
     background: var(--hover);
     color: var(--text);
   }
@@ -99,7 +100,6 @@
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
-  select:focus-visible,
   textarea:focus-visible {
     outline: 1px solid var(--accent);
     outline-offset: 1px;
@@ -174,8 +174,6 @@
   .tools,
   .symbol,
   .ghost,
-  .popTitle,
-  .popActions,
   .body,
   .sub {
     display: flex;
@@ -793,7 +791,6 @@
   }
   .edgeActions,
   .ghost,
-  .popup,
   .toast,
   .pill {
     background: var(--panel);
@@ -905,28 +902,6 @@
     z-index: 50;
     background: #080a0d88;
     place-items: center;
-  }
-  .popup {
-    width: min(405px, 92vw);
-    max-height: 90vh;
-    overflow: auto;
-    padding: 18px 21px;
-  }
-  .popTitle {
-    justify-content: space-between;
-  }
-  .popup p {
-    font-size: 13px;
-    line-height: 1.8;
-    color: var(--muted);
-    margin: 14px 0;
-  }
-  .popup b {
-    color: var(--text);
-  }
-  .popActions {
-    justify-content: flex-end;
-    gap: 10px;
   }
   @media (max-width: 984px) {
     .directory-sidebar {
@@ -1193,9 +1168,9 @@
   }
   .ne-field input,
   .ne-field textarea,
-  .ne-field select,
+  .ne-field [data-slot="select-trigger"],
   .ne-row input[type="search"],
-  .ne-source select,
+  .ne-source [data-slot="select-trigger"],
   .ne-soul,
   .ne-markdown {
     font: inherit;
@@ -1223,12 +1198,12 @@
     padding: 12px;
     min-height: 220px;
   }
-  .ne-field select,
-  .ne-source select {
+  .ne-field [data-slot="select-trigger"],
+  .ne-source [data-slot="select-trigger"] {
     cursor: pointer;
     padding: 7px 6px;
   }
-  .node-editor select:disabled {
+  .node-editor [data-slot="select-trigger"]:disabled {
     opacity: 0.58;
     cursor: default;
   }
@@ -1256,7 +1231,7 @@
   }
   .ne-field input:focus,
   .ne-field textarea:focus,
-  .ne-field select:focus,
+  .ne-field [data-slot="select-trigger"]:focus,
   .ne-soul:focus {
     outline: none;
     border-color: var(--tone);
@@ -1830,7 +1805,7 @@
   .mc-source > :first-child {
     flex: 1;
   }
-  .mc-source select {
+  .mc-source [data-slot="select-trigger"] {
     border: 1px solid var(--border);
     border-radius: 5px;
     background: var(--field);
@@ -1847,26 +1822,6 @@
   a:hover,
   .ne-link:hover {
     color: var(--accent);
-  }
-  .popup {
-    color: var(--text);
-    margin: auto;
-  }
-  .popup::backdrop {
-    background: #080a0d88;
-  }
-  .popup [role="alert"] {
-    color: var(--danger);
-  }
-  .popup ul {
-    margin: 12px 0;
-    max-height: 42vh;
-    overflow: auto;
-  }
-  .popup li {
-    padding: 7px 0;
-    border-bottom: 1px solid var(--line);
-    overflow-wrap: anywhere;
   }
   @media (max-width: 680px) {
     .mc-status:not(.dirty) {
