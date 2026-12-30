@@ -5,6 +5,7 @@ import { ThemeProvider, useTheme } from "next-themes";
 import { useEffect, type ReactNode } from "react";
 import { layoutChange } from "../hooks/use-workbench-layout.js";
 import { themeOptions } from "../lib/theme.js";
+import { StoragePrefix } from "../lib/storage-scope.js";
 import { Button } from "./button.js";
 import {
   DropdownMenu,
@@ -28,9 +29,11 @@ export function useAppearanceMode() {
 export function AppearanceProvider({
   children,
   forcedTheme,
+  storagePrefix = "",
 }: {
   children: ReactNode;
   forcedTheme?: "light" | "dark";
+  storagePrefix?: string;
 }) {
   useEffect(() => {
     // Local static previews only. Swap variables without remounting a live thread.
@@ -83,9 +86,16 @@ export function AppearanceProvider({
     };
   }, []);
   return (
-    <ThemeProvider {...themeOptions} forcedTheme={forcedTheme}>
-      {children}
-    </ThemeProvider>
+    <StoragePrefix.Provider value={storagePrefix}>
+      <ThemeProvider
+        key={storagePrefix}
+        {...themeOptions}
+        storageKey={storagePrefix + themeOptions.storageKey}
+        forcedTheme={forcedTheme}
+      >
+        {children}
+      </ThemeProvider>
+    </StoragePrefix.Provider>
   );
 }
 

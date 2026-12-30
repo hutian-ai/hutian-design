@@ -1,4 +1,5 @@
 "use client";
+import { useStorageKey } from "../lib/storage-scope.js";
 import {
   type ComponentProps,
   useEffect,
@@ -973,7 +974,7 @@ export function ChatExecution({
   );
   const stoppedWait =
     activity.state === "cancelled" ? projection.wait : undefined;
-  const openKey = `hutian:run-open:${runId}`;
+  const openKey = useStorageKey(`hutian:run-open:${runId}`);
   const [manual, setManual] = useState<{ key: string; open: boolean } | null>(
     null,
   );

@@ -19,10 +19,11 @@ import { useIsMobile } from "../hooks/use-mobile.js";
 import { useLayoutVariable } from "../hooks/use-workbench-layout.js";
 import { Button } from "./button.js";
 import { cn } from "../lib/utils.js";
+import { useStorageKey } from "../lib/storage-scope.js";
 
 /** Use the same width for the directory, its toolbar and the space reserved by the page. */
 export function useDirectoryResize({
-  storageKey,
+  storageKey: name,
   defaultWidth,
   minWidth: minimum,
   maxWidth,
@@ -34,6 +35,7 @@ export function useDirectoryResize({
   maxWidth: number;
   label?: string;
 }) {
+  const storageKey = useStorageKey(name);
   const [width, setWidth] = useState<number | null>(() => {
     try {
       const saved = Number(localStorage.getItem(storageKey));
@@ -133,7 +135,7 @@ export type DirectoryResize = ReturnType<typeof useDirectoryResize>;
 export const DirectoryToggleTarget = createContext<HTMLElement | null>(null);
 
 export function useDirectoryCollapse(storageKey: string) {
-  const key = storageKey + ":collapsed";
+  const key = useStorageKey(storageKey + ":collapsed");
   const [collapsed, update] = useState(() => {
     try {
       return localStorage.getItem(key) === "true";
