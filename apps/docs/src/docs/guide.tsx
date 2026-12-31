@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { layoutChange } from "../../../../src/hooks/use-workbench-layout";
 import { useTheme } from "next-themes";
 import {
@@ -14,6 +14,11 @@ import { componentPages, chatPages, type DocPage } from "./catalog";
 import { Badge } from "../../../../src/ui/badge";
 import { Alert, AlertDescription } from "../../../../src/ui/alert";
 import { CodeBlock } from "./parts";
+import {
+  defaultFamily,
+  blueGlassFamily,
+} from "../../../../src/ui/appearance-themes";
+
 const swatches = [
   ["background", "画布"],
   ["card", "内容表面"],
@@ -26,21 +31,33 @@ const swatches = [
   ["brand", "工作台强调色"],
   ["button-primary", "主操作底色"],
   ["primary-text", "交互文字"],
+  ["button-primary-foreground", "主操作文字"],
+  ["tone-jade", "青绿标识"],
+  ["tone-blue", "蓝色标识"],
+  ["tone-violet", "紫色标识"],
+  ["tone-amber", "琥珀标识"],
+  ["tone-rose", "玫红标识"],
+  ["tone-ink", "标识上的图文"],
+  ["positive-text", "成功"],
   ["warning", "等待"],
   ["destructive", "失败"],
 ] as const;
 
 function ColorSwatches() {
   const { resolvedTheme } = useTheme();
+  const preview = useRef<HTMLDivElement>(null);
+  const mode = resolvedTheme === "dark" ? "dark" : "light";
   const [values, setValues] = useState<Record<string, string>>({});
   useEffect(() => {
     const update = () => {
-      const styles = getComputedStyle(document.body);
+      const colors =
+        preview.current?.querySelectorAll<HTMLElement>("[data-swatch]");
+      if (!colors) return;
       setValues(
         Object.fromEntries(
-          swatches.map(([token]) => [
-            token,
-            styles.getPropertyValue(`--${token}`).trim(),
+          Array.from(colors, (el) => [
+            el.dataset.swatch,
+            getComputedStyle(el).backgroundColor,
           ]),
         ),
       );
@@ -53,18 +70,70 @@ function ColorSwatches() {
     };
   }, [resolvedTheme]);
   return (
-    <div className="docs-swatches">
-      {swatches.map(([token, label]) => (
-        <div key={token} className="docs-swatch">
-          <div style={{ background: `var(--${token})` }} />
-          <strong>{label}</strong>
-          <code>--{token}</code>
-          <span>{values[token]}</span>
-        </div>
-      ))}
-    </div>
+    <>
+      <div className="mb-5 grid gap-3 sm:grid-cols-2">
+        {[defaultFamily, blueGlassFamily].map((family) => {
+          const glass = family.glass[mode];
+          const palette = family[mode];
+          return (
+            <div key={family.id} className="overflow-hidden rounded-xl border">
+              <div
+                className="flex items-center gap-3 p-4"
+                style={{
+                  background:
+                    "linear-gradient(120deg, " +
+                    [glass.start, glass.end, glass.glow].join(",") +
+                    ")",
+                  color: palette.text,
+                }}
+              >
+                <strong>{family.name}</strong>
+                <span className="ml-auto text-xs">
+                  {mode === "light" ? "浅色" : "深色"}
+                </span>
+              </div>
+              <div
+                className="flex items-center justify-between gap-2 p-4 text-xs"
+                style={{ background: palette.panel, color: palette.text }}
+              >
+                <span>阅读区</span>
+                <span style={{ color: glass.link }}>交互文字</span>
+                <code className="inline-flex items-center gap-1.5">
+                  <span
+                    className="size-3 rounded-full"
+                    style={{ background: palette.accent }}
+                  />
+                  {palette.accent}
+                </code>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div ref={preview} className="docs-swatches">
+        {swatches.map(([token, label]) => (
+          <div key={token} className="docs-swatch">
+            <div
+              data-swatch={token}
+              style={{ background: `var(--${token})` }}
+            />
+            <strong>{label}</strong>
+            <code>--{token}</code>
+            <span>{values[token]}</span>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
+
+const typeRoles = [
+  ["title", "工作台页面标题", "strong"],
+  ["heading", "目录和分区标题", "strong"],
+  ["label", "目录行标题", "medium"],
+  ["detail", "来源、状态与辅助说明", null],
+  ["time", "时间与日期 · 16:40", null],
+] as const;
 
 export default function Guide({ page }: { page: DocPage }) {
   switch (page.id) {
@@ -290,7 +359,7 @@ export default function Guide({ page }: { page: DocPage }) {
           <section id="overview">
             <h2>语义颜色</h2>
             <p>
-              组件通过语义变量使用颜色。调整主题时修改共享变量，避免在业务页面散落新的色值。
+              上方两组色样比较预设的渐变取色、阅读区和强调色。下方显示文档当前使用的基础变量。可在右上角切换浅色和深色。
             </p>
             <ColorSwatches />
           </section>
@@ -306,7 +375,18 @@ export default function Guide({ page }: { page: DocPage }) {
           <section id="guidelines">
             <h2>颜色使用约定</h2>
             <ul>
-              <li>主操作与焦点随主题取色，品牌标记始终使用 Logo 青绿。</li>
+              <li>
+                主操作与焦点随主题取色，浅底交互文字使用
+                primary-text。类别颜色独立于当前主题的强调色。
+              </li>
+              <li>
+                渐变用于外框，玻璃用于导航、输入框和浮层。正文保持清晰，避免在每一行叠加模糊和描边。
+              </li>
+              <li>
+                在目录中用 DirectoryFilters 筛选，用{" "}
+                <a href="#/components/selection-bar">SelectionBar</a>{" "}
+                批量勾选。预览、勾选和键盘焦点需要各自可辨。
+              </li>
               <li>失败、等待、取消等状态始终同时提供文字。</li>
               <li>分层优先使用表面明度差与 1px 边线，不堆重阴影。</li>
               <li>
@@ -322,29 +402,32 @@ export default function Guide({ page }: { page: DocPage }) {
           <section id="overview">
             <h2>文字层级</h2>
             <div className="docs-type-specimen">
-              <p style={{ fontSize: 30, lineHeight: 1.2, fontWeight: 570 }}>
-                持续协作，清晰呈现
-              </p>
-              <p style={{ fontSize: 16, fontWeight: 600 }}>
-                区块标题 / Section heading
-              </p>
-              <p style={{ fontSize: 15, lineHeight: "28px" }}>
-                聊天正文 15px /
-                28px。让公开说明、正式回答和引用片段保持舒适的阅读节奏。
-              </p>
-              <p style={{ fontSize: 13, lineHeight: 1.7 }}>
-                界面正文 12–14px，适合目录、配置与长时间工作。
-              </p>
-              <p className="text-xs text-muted-foreground">
-                次要说明与辅助状态
-              </p>
+              {typeRoles.map(([role, label, weight]) => (
+                <p
+                  key={role}
+                  className="flex flex-wrap items-baseline justify-between gap-2"
+                >
+                  <span
+                    style={{
+                      fontSize: "var(--ui-" + role + ")",
+                      fontWeight: weight ? "var(--ui-" + weight + ")" : 400,
+                      color: weight
+                        ? "var(--foreground)"
+                        : "var(--muted-foreground)",
+                    }}
+                  >
+                    {label}
+                  </span>
+                  <code className="text-xs">--ui-{role}</code>
+                </p>
+              ))}
               <p className="font-mono text-xs text-faint">
                 run_20261116 · 版本与机器标识使用等宽字体
               </p>
             </div>
           </section>
           <section id="api">
-            <h2>尺寸参考</h2>
+            <h2>默认界面字号下的尺寸参考</h2>
             <div className="docs-table-wrap">
               <Table>
                 <TableHeader>
@@ -356,12 +439,12 @@ export default function Guide({ page }: { page: DocPage }) {
                 </TableHeader>
                 <TableBody>
                   {[
-                    ["页面标题", "25–34px", "页面主题"],
-                    ["区块标题", "14–16px", "内容分组"],
-                    ["界面正文", "12–14px", "列表、表单与说明"],
-                    ["聊天正文", "15px / 28px", "正式回答与公开说明"],
-                    ["过程行", "14px / 20px", "工具与思考状态"],
-                    ["元数据", "9–10px", "低强调辅助信息"],
+                    ["页面标题", "20px，窄屏 18px", "工作台页面"],
+                    ["分区标题", "17px", "紧凑目录和分区"],
+                    ["列表标题", "13.5px", "普通行 500，未读行 600"],
+                    ["辅助信息", "12px", "来源、状态和说明"],
+                    ["时间", "11.5px", "日期和时间使用等宽数字"],
+                    ["聊天正文", "15px", "消息与公开说明"],
                   ].map((r) => (
                     <TableRow key={r[0]}>
                       {r.map((c) => (
@@ -420,11 +503,14 @@ export default function Guide({ page }: { page: DocPage }) {
                 </TableHeader>
                 <TableBody>
                   {[
-                    ["控件高度", "32–40px"],
+                    ["桌面命令栏", "45px"],
+                    ["桌面主导航", "宽 61px，入口 50px"],
+                    ["目录搜索与分段筛选", "32px / 31px"],
+                    ["表单控件高度", "32–40px"],
                     ["面板内容边距", "14–18px"],
                     ["同类内容间距", "10–12px"],
                     ["工作台桌面横向留白", "20–36px"],
-                    ["聊天阅读列", "64rem 上限"],
+                    ["聊天阅读列", "随可用宽度和阅读偏好调整"],
                     ["过程图标 / 图文间距", "16px / 8px"],
                     ["常用圆角", "6–8px"],
                   ].map((r) => (

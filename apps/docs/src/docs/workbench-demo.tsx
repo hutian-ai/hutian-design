@@ -73,7 +73,11 @@ const sections = [
     icon: Type,
     columns: ["用途", "规则"],
     rows: [
-      ["界面标题", "主标题 20px，窄屏 18px，目录标题 16px"],
+      ["界面标题", "--ui-title"],
+      ["分区标题", "--ui-heading"],
+      ["目录行标题", "--ui-label"],
+      ["说明", "--ui-detail"],
+      ["时间", "--ui-time"],
       ["列表和控件", "名称与状态分层，辅助文字使用次要色"],
       ["代码与标识符", "使用等宽字体"],
     ],
@@ -229,6 +233,10 @@ export default function WorkbenchDemo() {
                           className="size-4 rounded-sm border"
                           style={{ background: "var(" + value + ")" }}
                         />
+                        {value}
+                      </span>
+                    ) : value?.startsWith("--ui-") ? (
+                      <span style={{ fontSize: "var(" + value + ")" }}>
                         {value}
                       </span>
                     ) : value?.startsWith("--os-") ? (

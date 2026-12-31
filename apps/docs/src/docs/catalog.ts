@@ -44,7 +44,8 @@ export const guidePages: DocPage[] = [
     title: "颜色与主题",
     subtitle: "Color",
     group: "设计基础",
-    description: "深浅画布、细分隔线与单一绿色强调，颜色表达语义而非装饰。",
+    description:
+      "对照工作台的浅色和深色，选择合适的背景、交互文字、分类色和状态色。",
     source: "src/styles/index.css",
   },
   {

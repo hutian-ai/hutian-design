@@ -303,6 +303,21 @@ export function DirectorySearch({
   );
 }
 
+/** Single-choice filters keep the consumer's button semantics and counts. */
+export function DirectoryFilters({
+  className,
+  ...props
+}: ComponentProps<"div">) {
+  return (
+    <div
+      role="group"
+      data-slot="directory-filters"
+      className={className}
+      {...props}
+    />
+  );
+}
+
 export function DirectoryList({ className, ...props }: ComponentProps<"nav">) {
   return <nav className={cn("directory-list", className)} {...props} />;
 }

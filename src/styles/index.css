@@ -13,6 +13,7 @@
 @import "./member-canvas.css";
 @import "./directory-sidebar.css";
 @import "./appearance.css";
+@import "./blue-glass.css";
 @import "./typography.css";
 
 /* Include library utilities even when consumed from node_modules. */
@@ -54,6 +55,15 @@
   --ring: var(--primary);
   --warning: #f2c94c;
   --faint: #818783;
+  /* Identifiers keep their hue when the workspace accent changes. */
+  --tone-jade: light-dark(#08765c, #56dbb6);
+  --tone-blue: light-dark(#225fc2, #91bcff);
+  --tone-violet: light-dark(#6c4bb8, #cbb4ff);
+  --tone-amber: light-dark(#a65308, #ffc078);
+  --tone-rose: light-dark(#ae406f, #ffabcb);
+  --tone-ink: light-dark(#fff, #151a25);
+  --layer-scrim: light-dark(#25386223, #0006);
+  --layer-shadow: 0 20px 65px light-dark(#07142c26, #0006);
   --avatar-background: color-mix(in oklab, var(--primary) 10%, transparent);
   --avatar-foreground: var(--primary);
   --surface-raised: #202124;

@@ -1180,41 +1180,57 @@ export default function UiDemo({ id }: { id: string }) {
 
 function SelectionDemo() {
   const [selected, setSelected] = useState<number[]>([]);
+  const [active, setActive] = useState(false);
+  function leave() {
+    setSelected([]);
+    setActive(false);
+  }
   return (
     <div className="w-full max-w-md overflow-hidden rounded-md border">
       <SelectionBar
+        mode={{ active, onEnter: () => setActive(true) }}
         selectedCount={selected.length}
         totalCount={3}
-        onSelectAll={(value) => setSelected(value ? [1, 2, 3] : [])}
-        onClear={() => setSelected([])}
+        onSelectAll={(value) => {
+          setActive(true);
+          setSelected(value ? [1, 2, 3] : []);
+        }}
+        onClear={leave}
         description="演示数据，仅展示选择和批量反馈。"
       >
         <Button
+          variant="ghost"
           size="sm"
           onClick={() => {
             toast.success(`演示：已处理 ${selected.length} 项`);
-            setSelected([]);
+            leave();
           }}
         >
           标为已处理
         </Button>
       </SelectionBar>
-      {[1, 2, 3].map((id) => (
-        <Label
-          key={id}
-          className="flex cursor-pointer items-center gap-3 border-b p-3 last:border-0"
-        >
-          <Checkbox
-            checked={selected.includes(id)}
-            onCheckedChange={(value) =>
-              setSelected((items) =>
-                value ? [...items, id] : items.filter((item) => item !== id),
-              )
-            }
-          />
-          演示通知 {id}
-        </Label>
-      ))}
+      {[1, 2, 3].map((id) =>
+        active ? (
+          <Label
+            key={id}
+            className="flex cursor-pointer items-center gap-3 border-b p-3 last:border-0"
+          >
+            <Checkbox
+              checked={selected.includes(id)}
+              onCheckedChange={(value) =>
+                setSelected((items) =>
+                  value ? [...items, id] : items.filter((item) => item !== id),
+                )
+              }
+            />
+            演示通知 {id}
+          </Label>
+        ) : (
+          <div key={id} className="border-b p-3 text-sm last:border-0">
+            演示通知 {id}
+          </div>
+        ),
+      )}
     </div>
   );
 }

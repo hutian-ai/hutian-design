@@ -4,6 +4,10 @@
   --directory-muted: var(--muted-foreground);
   --directory-faint: var(--muted-foreground);
   --directory-active: var(--chat-label, var(--accent-foreground));
+  --directory-checked: var(
+    --glass-checked,
+    color-mix(in srgb, var(--primary-text) 10%, transparent)
+  );
   --directory-input: color-mix(in srgb, var(--foreground) 6%, transparent);
   --directory-hover: color-mix(in srgb, var(--foreground) 6%, transparent);
   --directory-selection: light-dark(var(--background), var(--chat-selected));
@@ -116,7 +120,8 @@
   flex: 1;
   padding-bottom: 20px;
   scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
+  scrollbar-color: color-mix(in srgb, var(--directory-muted) 35%, transparent)
+    transparent;
 }
 .directory-row {
   display: flex;
@@ -207,17 +212,16 @@
   background: var(--directory-input);
 }
 @media (min-width: 821px) {
-  :root.light:where(
-      :not([data-palette], [data-cindy-theme], [data-wallpaper-active])
-    )
+  :root[data-glass-palette]:where(:not([data-wallpaper-active]))
     aside.directory-sidebar:where(:not(.member-canvas *)) {
-    --directory-muted: #4e6281;
-    --directory-faint: #536582;
-    --directory-active: #135dae;
-    --directory-input: #ffffff85;
-    --directory-hover: #ffffff68;
-    --directory-selection: #ffffffad;
-    --directory-shadow: inset 0 0 0 1px #ffffff96, 0 3px 10px #33456d0a;
+    --directory-muted: var(--glass-muted);
+    --directory-faint: var(--glass-muted);
+    --directory-active: var(--glass-link);
+    --directory-input: var(--glass-input);
+    --directory-hover: var(--glass-hover);
+    --directory-selection: var(--glass-selected);
+    --directory-shadow:
+      inset 0 0 0 1px var(--glass-edge), var(--glass-control-shadow);
     padding-inline: 12px 14px;
     background: transparent;
     border-right: 0;
@@ -226,27 +230,29 @@
       margin-inline: 3px;
       gap: 8px;
       border-radius: 22px;
-      border-color: #ffffffc2;
-      color: #5c6c87;
+      border-color: var(--glass-edge);
+      background: var(--directory-input);
+      box-shadow: var(--glass-rim);
+      color: var(--glass-muted);
       & input {
         font-size: 12.5px;
         &::placeholder {
-          color: #57688a;
+          color: var(--glass-muted);
         }
       }
       &:focus-within {
-        background: #ffffffd9;
-        border-color: white;
-        box-shadow: 0 0 0 2px #006bdb25;
+        background: var(--glass-paper);
+        border-color: var(--glass-edge);
+        box-shadow: 0 0 0 2px var(--glass-focus);
       }
     }
     & .directory-row[data-selected]:not([data-compact]) {
       color: var(--heading);
     }
     & .directory-row[data-compact]:not([data-selected]) {
-      color: #263856;
+      color: var(--glass-text);
       & > .directory-row-target > svg {
-        color: #465c80;
+        color: var(--glass-muted);
       }
     }
     & .directory-resize:not(:hover, :focus-visible, :active)::after {
@@ -264,5 +270,94 @@
   }
   .workbench-directory [data-slot="workbench-search"] input[data-slot="input"] {
     font-size: 16px;
+  }
+}
+
+/* Keep single-choice filters, current page and multi-selection distinct. */
+[data-slot="directory-filters"] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-width: 0;
+}
+@media (min-width: 821px) {
+  :root[data-glass-palette]:not([data-wallpaper-active])
+    .directory-sidebar
+    [data-slot="directory-filters"] {
+    gap: 2px;
+    padding: 3px;
+    margin-inline: 3px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--glass-track);
+    & > button {
+      height: 25px;
+      border-radius: 20px;
+      color: var(--glass-text);
+      &:enabled:hover {
+        background: var(--glass-hover);
+      }
+      &[aria-pressed="true"] {
+        background: var(--glass-selected);
+        color: var(--glass-tab-ink, var(--glass-text));
+        box-shadow: var(--glass-control-shadow);
+        font-weight: var(--ui-strong);
+      }
+    }
+  }
+}
+
+[data-slot="selection-bar"][data-inline] {
+  margin: 0 4px 4px;
+  padding-block: 1px 4px;
+  border-color: var(--glass-divider, var(--border));
+  color: var(--glass-text, var(--foreground));
+  & > div {
+    gap: 3px;
+  }
+  & label {
+    cursor: pointer;
+    margin-inline-end: auto;
+    border-radius: 9px;
+    padding: 0 6px;
+    font-size: var(--ui-detail);
+    font-weight: var(--ui-medium);
+  }
+  & [data-slot="button"] {
+    font-size: var(--ui-detail);
+    border-radius: 10px;
+    height: 28px;
+    padding-inline: 7px;
+    gap: 4px;
+  }
+  & :is(label, [data-slot="button"]):hover {
+    background: var(--directory-hover, var(--accent));
+  }
+  & p {
+    padding: 3px 6px;
+    color: var(--directory-muted, var(--muted-foreground));
+    font-size: var(--ui-detail);
+  }
+}
+:is(
+    [data-slot="selection-bar"][data-inline],
+    .directory-sidebar [data-selection-target]
+  )
+  [data-slot="checkbox"] {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--glass-input, var(--background));
+  border: 1.5px solid var(--directory-muted, var(--muted-foreground));
+  &:is([data-state="indeterminate"], [data-state="checked"]) {
+    background: var(--button-primary);
+    border-color: var(--button-primary);
+    color: var(--button-primary-foreground);
+  }
+}
+
+@media (max-width: 820px) {
+  [data-slot="selection-bar"][data-inline] :is(label, [data-slot="button"]) {
+    min-height: 42px;
   }
 }

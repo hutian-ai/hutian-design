@@ -475,15 +475,35 @@
 
 /* Use the thread's own width: opening a side conversation can make either
    pane narrow without changing the width of the desktop window. */
-:root.light:where(
-    :not([data-palette], [data-cindy-theme], [data-wallpaper-active])
-  ) {
-  --chat-default-bubble-fill: linear-gradient(148deg, #0b71e6, #066be1 85%);
-  --chat-default-bubble-ink: white;
+:root[data-glass-palette]:where(:not([data-wallpaper-active])) {
+  --chat-default-bubble-fill: var(--glass-bubble);
+  --chat-default-bubble-ink: var(--glass-bubble-ink);
   & .chat-surface {
     --chat-grid: none;
+    & .aui-thread-viewport-footer {
+      background: transparent;
+      &::before {
+        content: "";
+        position: absolute;
+        pointer-events: none;
+        inset: 0 0 -2px;
+        z-index: -1;
+        background: linear-gradient(transparent, var(--background) 54%);
+        mask-image: linear-gradient(
+          to right,
+          transparent,
+          black 7%,
+          black 93%,
+          transparent
+        );
+      }
+    }
+    & [data-slot="turn-byline"] > :first-child {
+      font-size: var(--hutian-ui-size, 14.5px);
+      font-weight: 500;
+    }
     --part-bubble-fill: var(--chat-default-bubble-fill);
-    --part-composer-fill: #ffffffdb;
+    --part-composer-fill: var(--glass-popup);
 
     & [data-slot="aui_thread-viewport"] {
       --thread-message-max-width: var(--chat-reading-width, 870px);
@@ -495,7 +515,8 @@
     }
     & [data-role="user"] [data-slot="chat-bubble"] {
       color: var(--own-bubble-foreground, var(--chat-default-bubble-ink));
-      box-shadow: 0 3px 9px #0d76fa12;
+      box-shadow: 0 3px 9px
+        color-mix(in srgb, var(--glass-bubble) 7%, transparent);
       & > a,
       & [role="status"],
       & [data-slot="chat-inline-receipt"] > a,
@@ -518,8 +539,8 @@
       }
       &::selection,
       & ::selection {
-        color: #17385c;
-        background: #d7ebff;
+        color: var(--button-primary-foreground);
+        background: var(--chat-action);
       }
     }
     & [data-slot="chat-turn"] .aui-md-p {
@@ -531,10 +552,12 @@
     }
     & [data-slot="turn-answer"] .aui-md-table {
       padding-inline: var(--message-table-inset);
-      background: white;
-      border-color: #293e5a18;
+      background: var(--popover);
+      border-color: var(--border);
       border-radius: 18px;
-      box-shadow: 0 4px 14px #23385808;
+      box-shadow:
+        0 4px 14px light-dark(#12272508, #0001),
+        var(--glass-rim);
       & :is(th, td) {
         height: var(--message-cell-height);
         padding: 4px 6px;
@@ -548,19 +571,21 @@
       }
     }
     & [data-slot="aui_composer-shell"]:not([data-dragging="true"]) {
-      border-color: white;
+      border-color: var(--glass-elevated-line);
+      background: var(--glass-sheen), var(--part-composer-fill);
+      backdrop-filter: var(--glass-blur);
       box-shadow:
-        0 5px 19px #283d6910,
-        0 0 0 1px #1632610d;
+        0 5px 19px light-dark(#102c2410, #0003),
+        var(--glass-rim);
       &:focus-within {
-        border-color: #a7ceff;
+        border-color: color-mix(in srgb, var(--glass-link) 42%, var(--popover));
         box-shadow:
-          0 1px 3px #387fe810,
-          0 5px 19px #2467b515;
+          0 1px 3px var(--glass-focus),
+          0 5px 19px var(--glass-focus);
       }
     }
     & .aui-composer-input .aui-lexical-placeholder {
-      color: #78869c;
+      color: var(--muted-foreground);
     }
     & [data-slot="chat-send"] {
       min-width: 33px;
@@ -568,7 +593,7 @@
     }
     & [data-action="send"]:disabled {
       border: 0;
-      color: white;
+      color: var(--button-primary-foreground);
       background: var(--chat-action);
       opacity: 0.72;
     }
@@ -691,4 +716,126 @@
       opacity: 1;
     }
   }
+}
+
+/* A group reply carries its own byline. Keep rich results full width and
+   expose the original controls on both hover and keyboard focus. */
+.chat-surface [data-group-chat="true"] {
+  & [data-slot="aui_message-group"] {
+    gap: 16px;
+  }
+  & [data-slot="chat-turn"] {
+    line-height: 1.6;
+    --message-avatar-size: 32px;
+    --message-avatar-gap: 10px;
+  }
+  & [data-role="user"] [data-slot="chat-bubble"] {
+    padding: 9px 15px;
+    border-radius: 16px 5px 16px 16px;
+    max-width: min(705px, 90%);
+  }
+  & [data-slot="turn-member-content"] {
+    align-items: start;
+    & > :first-child {
+      grid-row: 1/3;
+      align-self: start;
+    }
+    & [data-slot="message-body"] {
+      grid-column: 2;
+      margin-top: 3px;
+    }
+  }
+  & [data-slot="turn-byline"] {
+    min-height: 22px;
+    flex-wrap: wrap;
+    gap: 2px 9px;
+    & > :first-child {
+      min-height: 22px;
+      font-size: max(12px, var(--hutian-ui-size, 14px) - 1px);
+      font-weight: 500;
+    }
+    & time,
+    & [data-slot="turn-work-header"] {
+      color: var(--muted-foreground);
+      font-size: 12px;
+      line-height: 20px;
+      min-height: 20px;
+    }
+    & button[data-slot="turn-work-header"]:hover {
+      color: var(--chat-label);
+    }
+    & [data-slot="execution-actions"] {
+      margin: 0;
+      & .flow-record {
+        min-height: 22px;
+      }
+      & .flow-record span {
+        display: none;
+      }
+    }
+  }
+  &
+    [data-slot="turn-answer"]:not(
+      :has(table, pre, [data-slot="output-workspace"], img, video)
+    ) {
+    width: fit-content;
+    max-width: 100%;
+    padding: 9px 15px;
+    background: var(
+      --chat-incoming-fill,
+      color-mix(in srgb, var(--chat-selected) 72%, var(--background))
+    );
+    border-radius: 5px 16px 16px;
+  }
+  & [data-slot="turn-execution-body"] > [hidden] {
+    display: none;
+  }
+  & [data-slot="chat-turn"] [data-slot="turn-actions"] {
+    margin-top: 4px;
+    width: fit-content;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  & [data-slot="message-actions"] {
+    flex-wrap: wrap;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & [data-slot="chat-turn"]:not(:last-child) [data-slot="turn-actions"] {
+      position: absolute;
+      top: -6px;
+      right: 4px;
+      transform: translateY(-68%);
+      z-index: 2;
+      background: var(--popover);
+      box-shadow:
+        0 3px 12px #19264212,
+        0 0 0 1px var(--border);
+      border-radius: 11px;
+      padding: 2px 4px;
+    }
+    &
+      [data-slot="chat-turn"]:not(
+        :last-child,
+        :hover,
+        :focus-within,
+        :has([aria-expanded="true"])
+      )
+      [data-slot="turn-actions"] {
+      pointer-events: none;
+    }
+    &
+      [data-slot="chat-turn"]:first-child:not(:last-child)
+      [data-slot="turn-actions"] {
+      top: auto;
+      bottom: -12px;
+      transform: none;
+    }
+  }
+}
+:root[data-group-messages="plain"]
+  .chat-surface
+  [data-group-chat="true"]
+  [data-slot="turn-answer"] {
+  padding: 0;
+  background: transparent;
 }

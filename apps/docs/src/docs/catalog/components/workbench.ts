@@ -22,8 +22,13 @@ export default {
       prop(
         "compactRail",
         "boolean",
-        "启用 hutianOS 主题和固定图标栏。尺寸来自 Penpot 共享库的 04 页。",
+        "启用紧凑导航。与 commandBar 配合使用时，桌面端主导航宽 61px，入口高 50px。",
         "false",
+      ),
+      prop(
+        "commandBar",
+        "{ search: ReactNode, end?: ReactNode }",
+        "桌面端使用 45px 全宽命令栏。搜索放在中间，当前页面操作放在右侧。",
       ),
       prop(
         "navigationControls",
@@ -40,6 +45,7 @@ export default {
     ],
     [
       "hutianOS 桌面使用 compactRail。图标可直接导航，悬停或键盘聚焦显示名称。布局预览列出当前生效的尺寸和组件顺序。",
+      "目录互斥筛选使用 @hutian-ai/design/ui/directory-sidebar 的 DirectoryFilters 和 aria-pressed。勾选多个条目使用 SelectionBar 的 mode，并保留当前预览。",
       "普通页面将正文放入 WorkbenchPage。标题、工具栏、搜索和列表容器从 @hutian-ai/design/ui/workbench-page 导入。",
       "WorkbenchHeading 用 action 放页面操作。目录标题开启 compact，主区已有一级标题时使用 level={2}。",
       "WorkbenchToolbar 允许换行。WorkbenchSearch 接收 label、value 和 onValueChange。Esc 清空并保留焦点，中文选词时忽略快捷键。应用按需通过 onClear 重置已提交的查询。",

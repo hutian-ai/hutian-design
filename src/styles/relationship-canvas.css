@@ -74,9 +74,7 @@
   }
 }
 @media (min-width: 821px) {
-  :root.light:where(
-      :not([data-palette], [data-cindy-theme], [data-wallpaper-active])
-    )
+  :root[data-glass-palette]:where(:not([data-wallpaper-active]))
     .workbench-compact[data-command-bar]
     .relation-canvas {
     background: transparent;
@@ -228,7 +226,7 @@
     border-color: var(--chat-action);
     box-shadow:
       0 0 0 1px var(--chat-action),
-      0 0 10px #03ce9733;
+      0 0 10px color-mix(in srgb, var(--chat-action) 20%, transparent);
   }
 }
 .relation-info {
@@ -424,11 +422,11 @@
   border-radius: var(--part-graph-events-radius);
   & small {
     font-size: 11px;
-    border: 1px solid #729fea55;
+    border: 1px solid color-mix(in srgb, var(--chat-label) 24%, transparent);
     border-radius: 12px;
     padding: 1px 8px;
-    color: light-dark(#284889, #a3c7fd);
-    background: #4c88ff12;
+    color: var(--chat-label);
+    background: var(--chat-highlight);
   }
   & footer button,
   .relation-play button {
@@ -451,8 +449,8 @@
     opacity: 0.55;
   }
 }
-.light .relation-events {
-  background: #eff3fc;
+:root:is(.light, [data-palette]) .relation-events {
+  background: var(--popover);
 }
 .relation-play,
 .relation-follow {
@@ -577,6 +575,18 @@
   left: auto;
   right: 14px;
 }
+:root[data-glass-palette] .relation-canvas {
+  & :is(.relation-actions, .relation-zoom, .relation-tab, .relation-events) {
+    background: var(--glass-sheen), var(--glass-popup);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-control-shadow);
+    border-radius: 12px;
+  }
+  & .relation-events {
+    box-shadow: var(--glass-elevation);
+    border-radius: 15px;
+  }
+}
 @container relation (min-width:952px) {
   [data-time="open"] > .relation-stage {
     right: calc(var(--right-panel) + 26px);
@@ -616,12 +626,11 @@
     border-radius: var(--part-graph-directory-radius);
   }
   /* The compact directory floats over the graph and must mask its contents. */
-  :root.light:where(
-      :not([data-palette], [data-cindy-theme], [data-wallpaper-active])
-    )
-    .relation-canvas
-    > .relation-directory {
-    background: linear-gradient(154deg, #c2dafc 5%, #e1e5fc 40%, #c5d9fe 93%);
+  :root[data-glass-palette] .relation-canvas > .relation-directory {
+    background: var(--glass-popup);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-elevation);
+    border-radius: 15px;
   }
 }
 @container relation (max-width:600px) {

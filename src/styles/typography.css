@@ -1,3 +1,14 @@
+/* Desktop hierarchy. Keep icon hit targets and column geometry independent. */
+:root {
+  --ui-title: clamp(18px, var(--hutian-ui-size, 15px) + 5px, 28px);
+  --ui-heading: clamp(16px, var(--hutian-ui-size, 15px) + 2px, 22px);
+  --ui-label: clamp(12px, var(--hutian-ui-size, 15px) - 1.5px, 20px);
+  --ui-detail: clamp(11px, var(--hutian-ui-size, 15px) - 3px, 17px);
+  --ui-time: clamp(11px, var(--hutian-ui-size, 15px) - 3.5px, 15px);
+  --ui-medium: 500;
+  --ui-strong: 600;
+}
+
 /* Scale text without changing rem-based grid tracks, pane sizes or icons. */
 :root[data-ui-size] {
   --text-xs: max(11px, var(--hutian-ui-size) - 3px);

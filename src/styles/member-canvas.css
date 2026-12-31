@@ -14,6 +14,7 @@
   --faint: #8e9196;
   --text: #e6e7e9;
   --accent: var(--chat-action, #00e4a6);
+  --mc-on-action: #0d2420;
   --danger: #ff8d8d;
   --tint: color-mix(in srgb, var(--accent) 9%, transparent);
   --hover: color-mix(in srgb, var(--text) 6%, transparent);
@@ -52,6 +53,7 @@
     --faint: #787f86;
     --text: #212627;
     --accent: #008463;
+    --mc-on-action: white;
     --danger: #ba4343;
     --shadow: 0 4px 14px #1928320c;
     --identity: #b84878;
@@ -106,15 +108,14 @@
   }
   button.primary {
     font-weight: 550;
-    background: var(--accent);
-    color: #0d2420;
-  }
-  &.light button.primary {
-    color: white;
-  }
-  button.primary:enabled:hover {
-    background: var(--accent);
-    filter: brightness(1.09);
+    &,
+    &:enabled:hover {
+      background: var(--mc-action, var(--accent));
+      color: var(--mc-on-action);
+    }
+    &:enabled:hover {
+      filter: brightness(1.05);
+    }
   }
   .ib {
     padding: 0;
@@ -297,7 +298,7 @@
     border-radius: 50%;
     object-fit: cover;
     flex: none;
-    outline: 1px solid #ffffff14;
+    outline: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
     outline-offset: -1px;
   }
   .directory-row .ib,
@@ -1703,14 +1704,11 @@
     filter: brightness(1.08);
   }
   .mp-panel button.mp-switch[data-state="checked"] {
-    background: var(--accent);
+    background: var(--mc-action, var(--accent));
   }
   .mp-panel .mp-switch[data-state="checked"] span {
     transform: translateX(15px);
-    background: #0d342a;
-  }
-  &.light .mp-panel .mp-switch[data-state="checked"] span {
-    background: white;
+    background: var(--mc-on-action);
   }
   .mp-footer {
     border-top: 1px solid var(--border);
@@ -1833,6 +1831,119 @@
     }
     .mc-controls button {
       padding: 5px;
+    }
+  }
+}
+
+/* Keep the graph and its node labels opaque. Only controls above the graph
+   and the independent directory use the workbench glass. */
+:root[data-glass-palette] .member-canvas {
+  color-scheme: inherit;
+  --bg: var(--background);
+  --chrome: var(--chat-rail);
+  --side: var(--glass-rail);
+  --panel: var(--popover);
+  --surface: var(--chat-selected);
+  --field: color-mix(in srgb, var(--foreground) 6%, var(--panel));
+  --border: var(--chat-separator);
+  --line: color-mix(in srgb, var(--foreground) 11%, transparent);
+  --grid: color-mix(in srgb, var(--foreground) 17%, var(--bg));
+  --text: var(--foreground);
+  --muted: var(--muted-foreground);
+  --faint: var(--glass-muted);
+  --accent: var(--glass-link);
+  --mc-action: var(--glass-action);
+  --mc-on-action: var(--button-primary-foreground);
+  --mc-background: var(--panel);
+  --mc-border: var(--border);
+  --mc-runtime: var(--accent);
+
+  & :is(.cm, .mp-panel, .panelTip, .toast) {
+    background: var(--glass-sheen), var(--glass-popup);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-elevation);
+    border-radius: 15px;
+  }
+  & .cm-item {
+    border-radius: 9px;
+  }
+  & .pill:where(:not(.primary)) {
+    background: var(--glass-sheen), var(--glass-popup);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-control-shadow);
+  }
+}
+@media (min-width: 821px) {
+  :root[data-glass-palette]:where(:not([data-wallpaper-active]))
+    .workbench-compact[data-command-bar]
+    .member-canvas {
+    background: transparent;
+    & .mc-controls {
+      padding: 5px 14px;
+      border: 0;
+      background: transparent;
+      color: var(--glass-text);
+      font-size: var(--ui-detail);
+      & button {
+        border-radius: 16px;
+        min-height: 30px;
+        gap: 5px;
+        font-size: inherit;
+        &:not(.primary, .danger) {
+          color: inherit;
+        }
+        &:focus-visible {
+          outline: 2px solid var(--ring);
+        }
+        &:enabled:hover:not(.primary) {
+          background: var(--glass-hover);
+        }
+        &:is(.current, [aria-pressed="true"]) {
+          background: var(--glass-selected);
+          box-shadow: var(--glass-control-shadow);
+          color: var(--glass-tab-ink, var(--glass-text));
+          font-weight: var(--ui-strong);
+        }
+      }
+      & .mc-status:not(.dirty) {
+        color: var(--glass-muted);
+      }
+    }
+    &.org-board .mc-controls .primary {
+      color: var(--glass-tab-ink, var(--glass-text));
+      background: var(--glass-input);
+      box-shadow: inset 0 0 0 1px var(--glass-edge);
+      padding-inline: 12px;
+      &:enabled:hover {
+        background: var(--glass-selected);
+      }
+    }
+    & .directory-sidebar {
+      --directory-input: var(--glass-input);
+      --directory-hover: var(--glass-hover);
+      --directory-selection: var(--glass-selected);
+      --directory-shadow: var(--glass-control-shadow);
+      background: transparent;
+      border-right-color: transparent;
+      & .directory-search {
+        background: var(--directory-input);
+        border-color: var(--glass-edge);
+        &:focus-within {
+          background: var(--glass-paper);
+          box-shadow: 0 0 0 2px var(--glass-focus);
+        }
+      }
+    }
+    & .stage {
+      border-radius: var(--workspace-glass-radius);
+      box-shadow: var(--workspace-glass-shadow);
+    }
+    @media (max-width: 984px) {
+      & .directory-sidebar {
+        background: var(--glass-popup);
+        backdrop-filter: var(--glass-blur);
+        box-shadow: var(--glass-elevation);
+      }
     }
   }
 }

@@ -19,21 +19,21 @@
       color: var(--muted-foreground);
     }
     & :is(h1, h2) {
-      font-size: 20px;
-      line-height: 28px;
-      font-weight: 600;
+      font-size: var(--ui-title);
+      line-height: 1.4;
+      font-weight: var(--ui-strong);
       letter-spacing: -0.02em;
       overflow-wrap: anywhere;
     }
   }
   &[data-compact] [data-slot="workbench-title"] :is(h1, h2) {
-    font-size: 16px;
-    line-height: 24px;
+    font-size: var(--ui-heading);
+    line-height: 1.4;
   }
   .directory-heading & [data-slot="workbench-title"] :is(h1, h2) {
-    font-size: clamp(16px, 10.5cqi, 18px);
+    font-size: var(--ui-heading);
     line-height: 1.35;
-    font-weight: 640;
+    font-weight: var(--ui-strong);
   }
   & [data-slot="workbench-actions"] {
     display: flex;

@@ -18,6 +18,11 @@ export default {
         "callback",
         "由消费方更新选择集合；组件不读取业务数据。",
       ),
+      prop(
+        "mode",
+        "{ active: boolean, onEnter: () => void }",
+        "紧凑目录传入受控多选模式。清空勾选后保留取消入口。",
+      ),
       prop("children", "ReactNode", "有选中项时显示的批量操作。"),
       prop("description", "ReactNode", "说明选择范围或操作限制。"),
       prop(

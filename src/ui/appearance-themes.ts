@@ -12,6 +12,18 @@ export type ThemeFamily = {
   name: string;
   light?: Palette;
   dark?: Palette;
+  /** Only built-in glass themes provide a backdrop. Local palette files
+   * and imported themes use their existing wallpaper and decoration rules. */
+  glass?: Record<
+    DisplayMode,
+    {
+      start: string;
+      end: string;
+      glow: string;
+      link: string;
+      bubble: string;
+    }
+  >;
 };
 
 const palette = (
@@ -24,11 +36,117 @@ const palette = (
 export const defaultFamily = {
   id: "hutian",
   name: "hutianOS",
-  light: palette("#ffffff", "#f2f3f5", "#313338", "#007254"),
-  dark: palette("#222222", "#2b2d2f", "#dedfe1", "#03ce97"),
+  light: palette("#ffffff", "#f7faf9", "#19211f", "#007254"),
+  dark: palette("#000000", "#161616", "#ededed", "#03ce97"),
+  glass: {
+    light: {
+      start: "#aee4db",
+      end: "#dbe5f9",
+      glow: "#f8eae5",
+      link: "#006b50",
+      bubble: "#d3f5e9",
+    },
+    dark: {
+      start: "#123e38",
+      end: "#1d2938",
+      glow: "#302933",
+      link: "#03ce97",
+      bubble: "#0b4335",
+    },
+  },
+};
+
+export const blueGlassFamily = {
+  id: "blue-glass",
+  name: "蓝紫玻璃",
+  light: palette("#f6f8fc", "#ffffff", "#182035", "#086adb"),
+  dark: palette("#172036", "#212d44", "#ebf1fd", "#1268d3"),
+  glass: {
+    light: {
+      start: "#afcdfa",
+      end: "#e6ddff",
+      glow: "#ffdeda",
+      link: "#095fbf",
+      bubble: "#0b6fe0",
+    },
+    dark: {
+      start: "#253f65",
+      end: "#272742",
+      glow: "#543852",
+      link: "#91c5ff",
+      bubble: "#1367cd",
+    },
+  },
 };
 export const themeFamilies: ThemeFamily[] = [
   defaultFamily,
+  blueGlassFamily,
+  {
+    id: "bamboo",
+    name: "竹影",
+    light: palette("#f2f8f6", "#fcfffd", "#153730", "#007865"),
+    dark: palette("#102724", "#183731", "#e2f6ee", "#087764"),
+    glass: {
+      light: {
+        start: "#aadbd0",
+        end: "#deefc9",
+        glow: "#aadbe2",
+        link: "#006151",
+        bubble: "#017663",
+      },
+      dark: {
+        start: "#184a40",
+        end: "#1a312a",
+        glow: "#173e4c",
+        link: "#85e4c2",
+        bubble: "#057260",
+      },
+    },
+  },
+  {
+    id: "sunset",
+    name: "落霞",
+    light: palette("#fcf6f1", "#fffefa", "#402822", "#b3442c"),
+    dark: palette("#2b2023", "#39292b", "#fff0e6", "#b54a32"),
+    glass: {
+      light: {
+        start: "#ffc7aa",
+        end: "#ffe7b9",
+        glow: "#f4c4cf",
+        link: "#983520",
+        bubble: "#b4482c",
+      },
+      dark: {
+        start: "#583438",
+        end: "#38252d",
+        glow: "#56402a",
+        link: "#ffb299",
+        bubble: "#b0472d",
+      },
+    },
+  },
+  {
+    id: "iris",
+    name: "鸢尾",
+    light: palette("#f7f5fe", "#fffeff", "#302349", "#7041be"),
+    dark: palette("#201a34", "#2e2545", "#f0edff", "#7843c5"),
+    glass: {
+      light: {
+        start: "#cabbf9",
+        end: "#f4d7f2",
+        glow: "#bdd1fc",
+        link: "#6331a8",
+        bubble: "#7441c2",
+      },
+      dark: {
+        start: "#463367",
+        end: "#2a2344",
+        glow: "#563555",
+        link: "#d7baff",
+        bubble: "#7142b7",
+      },
+    },
+  },
   {
     id: "cindy",
     name: "Cindy",

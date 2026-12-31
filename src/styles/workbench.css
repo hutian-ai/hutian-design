@@ -268,7 +268,7 @@
 }
 .workbench-compact [data-state="collapsed"]:has(.workbench-account) {
   & [data-slot="sidebar-footer"] {
-    padding: 0 4px 6px;
+    padding: 0 4px 11px;
   }
   & [data-rail-lock] {
     bottom: 78px;
@@ -297,7 +297,9 @@
     min-height: 36px;
     & .workbench-account-trigger {
       flex: none;
+      width: 36px;
       height: 36px;
+      border-radius: 50%;
     }
     & .workbench-account-avatar {
       width: 36px;
@@ -305,7 +307,10 @@
       font-size: 16px;
     }
     & .workbench-account-trigger:is(:hover, [aria-expanded="true"]) {
-      box-shadow: 0 0 0 2px var(--account-line);
+      & .workbench-account-badge {
+        color: var(--button-primary-foreground);
+        background: var(--button-primary);
+      }
     }
   }
   & button {
@@ -320,7 +325,22 @@
     }
   }
 }
+.workbench-account-badge {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--popover);
+  color: var(--glass-text, var(--foreground));
+  box-shadow: 0 0 0 1px var(--account-line);
+  pointer-events: none;
+}
 .workbench-account-trigger {
+  position: relative;
   flex: 1;
   height: 100%;
   min-width: 0;
@@ -536,35 +556,31 @@
     }
   }
 
-  /* Keep custom palettes, wallpapers and high contrast surfaces independent. */
-  :root.light:where(
-      :not([data-palette], [data-cindy-theme], [data-wallpaper-active])
-    )
+  /* Keep wallpapers and imported themes independent. */
+  :root[data-glass-palette]:where(:not([data-wallpaper-active]))
     .workbench-compact[data-command-bar] {
     --rail-gutter: 15px;
-    --workspace-glass: linear-gradient(151deg, #ffffffea, #fafbffeb);
-    --workspace-glass-shadow: 0 4px 18px #3549750e, inset 0 0 0 1px #ffffffef;
+    --workspace-glass: linear-gradient(
+      151deg,
+      var(--glass-paper),
+      var(--glass-base)
+    );
+    --workspace-glass-shadow:
+      0 4px 18px #1524480e, inset 0 0 0 1px var(--glass-edge);
     --workspace-glass-radius: 23px;
-    background:
-      radial-gradient(ellipse at 13% 65%, #91baff88, transparent 36%),
-      linear-gradient(
-        148deg,
-        transparent 28%,
-        #ffffff54 37%,
-        transparent 41%,
-        #eff7ff88 55%,
-        transparent 60%
-      ),
-      radial-gradient(ellipse at 9% 102%, #b4d4ff, transparent 45%),
-      radial-gradient(ellipse at 26% 59%, #e1dcff 2%, transparent 48%),
-      linear-gradient(
-        146deg,
-        #afcdfa 1%,
-        #dfebfd 28%,
-        #e6ddff 48%,
-        #ffdeda 80%,
-        #bfdffd
-      );
+    background: var(--glass-backdrop);
+    /* Document-scrolling pages pass behind the sticky command bar. Mirror
+       the shell at viewport scale without creating another scroll owner. */
+    & .workbench-header::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: var(--glass-backdrop);
+      background-color: var(--background);
+      background-size: 100vw 100dvh;
+    }
     & [data-slot="sidebar-inset"],
     & .workbench-header,
     & [data-slot="sidebar-inner"] {
@@ -575,11 +591,12 @@
       bottom: 11px;
       border: 0;
       border-radius: 30px;
-      background: #ffffff42;
-      backdrop-filter: blur(32px);
+      background: var(--glass-rail);
+      backdrop-filter: var(--glass-blur);
       box-shadow:
-        0 6px 18px #38548912,
-        inset 0 0 0 1px #ffffff90;
+        0 6px 22px light-dark(#1d484612, #0002),
+        inset 0 0 0 1px var(--glass-edge),
+        var(--glass-rim);
     }
     & [data-state="expanded"] > [data-slot="sidebar-container"] {
       border-radius: 20px;
@@ -587,21 +604,21 @@
     &[data-rail-pinned="false"]
       [data-state="expanded"]
       > [data-slot="sidebar-container"] {
-      background: #f3f7ffe8;
+      background: var(--glass-popup);
       box-shadow:
-        0 6px 22px #324d8230,
-        inset 0 0 0 1px #ffffffd9;
+        var(--glass-elevation),
+        inset 0 0 0 1px var(--glass-edge);
     }
     & [data-slot="sidebar-menu-button"] {
-      color: #344460;
+      color: var(--glass-text);
       &:is(:hover, :focus-visible) {
-        color: var(--primary);
-        background: #ffffff77;
+        color: var(--glass-link);
+        background: var(--glass-hover);
       }
       &:is([aria-current], [data-active="true"]) {
-        color: #0072f7;
-        background: #ffffffc4;
-        box-shadow: 0 2px 6px #2739640f;
+        color: var(--glass-link);
+        background: var(--glass-rail-active, var(--glass-selected));
+        box-shadow: var(--glass-control-shadow);
       }
     }
     & [data-slot="sidebar-menu-button"] > span:nth-of-type(2) {
@@ -611,7 +628,8 @@
       border: 0;
     }
     & .workbench-account-avatar {
-      box-shadow: 0 0 0 1.5px #ffffffae;
+      border: 0;
+      box-shadow: 0 0 0 1px var(--glass-edge);
     }
   }
 }

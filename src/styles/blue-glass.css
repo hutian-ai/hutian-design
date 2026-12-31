@@ -1,0 +1,135 @@
+/* The original light blue glass has two reflections behind the workbench.
+   Keep both fixed to the window, independent of list scrolling and resizing. */
+@media (min-width: 821px) and (not (prefers-reduced-transparency: reduce)) {
+  :root.light[data-glass-palette="blue-glass"]:not([data-wallpaper-active]) {
+    --glass-backdrop:
+      radial-gradient(ellipse at 9% 102%, #b4d4ff, transparent 45%),
+      radial-gradient(ellipse at 26% 59%, #efd9fa 2%, transparent 48%),
+      linear-gradient(
+        146deg,
+        #afcdfa 1%,
+        #dfebfd 28%,
+        #e6ddff 48%,
+        #ffdeda 80%,
+        #bfdffd
+      );
+    --glass-rail: #ffffff42;
+    --glass-rail-active: #ffffffc4;
+    --glass-input: #ffffff85;
+    --glass-hover: #ffffff77;
+    --glass-edge: #ffffffc2;
+    --glass-track: #647ba119;
+    --glass-selected: #ffffffda;
+    --glass-text: #344767;
+    --glass-muted: #57688a;
+    --glass-rail-tint: var(--glass-rail);
+    --glass-brand: #1c2c48;
+    --glass-tab-ink: #273f63;
+    --glass-aside: #f6f8fe;
+    --glass-aside-muted: #526589;
+    --glass-aside-ink: #455676;
+    --glass-aside-selected: #e4eaf5;
+    --glass-aside-link: #0756be;
+    --glass-aside-card: #ffffffde;
+    --glass-aside-line: #36547f1a;
+    --glass-paper: #ffffffea;
+    --glass-base: #fafbffeb;
+    --glass-control-shadow: 0 1px 5px #3c57891f;
+    --chat-default-bubble-fill: linear-gradient(128deg, #147bf4, #116de6);
+    --chat-incoming-fill: #edf1f8;
+
+    & .workbench-compact[data-command-bar] {
+      isolation: isolate;
+      --heading: #182035;
+      --workspace-glass-shadow: 0 4px 18px #3549750e, inset 0 0 0 1px #ffffffef;
+      &::before,
+      &::after {
+        content: "";
+        position: fixed;
+        z-index: -1;
+        pointer-events: none;
+      }
+      &::before {
+        inset: 0;
+        background: linear-gradient(
+          148deg,
+          transparent 26%,
+          #ffffff63 38%,
+          transparent 38.2%,
+          #ffffff33 53%,
+          #eff7ffad 56%,
+          transparent 56.3%
+        );
+        filter: blur(15px);
+      }
+      &::after {
+        width: 1140px;
+        height: 920px;
+        left: -287px;
+        top: 321px;
+        border-radius: 50%;
+        background:
+          radial-gradient(ellipse at 66% 15%, #bcceff80, transparent 57%),
+          linear-gradient(125deg, #f2faffaa 25%, #82b4ff66 44%, transparent 56%);
+        transform: rotate(-38deg);
+        filter: blur(17px);
+        @media (min-width: 1650px) {
+          top: 34vh;
+          left: -330px;
+          height: 102vh;
+          background:
+            radial-gradient(ellipse at 62% 17%, #cfcbffba, transparent 60%),
+            linear-gradient(
+              125deg,
+              #f2faffaa 23%,
+              #82b4ff66 44%,
+              transparent 56%
+            );
+        }
+      }
+      & [data-state="collapsed"] > [data-slot="sidebar-container"],
+      &[data-rail-pinned="true"] [data-slot="sidebar-container"] {
+        backdrop-filter: blur(32px);
+        box-shadow:
+          0 6px 18px #38548912,
+          inset 0 0 0 1px #ffffff90;
+      }
+      & [data-slot="sidebar-menu-button"] {
+        --glass-text: #344460;
+        --glass-link: #0072f7;
+        --glass-control-shadow: 0 2px 6px #2739640f;
+        & > span:nth-of-type(2) {
+          background: #fd6855;
+          box-shadow: 0 0 0 1px #e1ecff;
+        }
+      }
+      & .directory-sidebar {
+        /* Text is drawn over the tinted background, not over a white card. */
+        --directory-muted: #435674;
+        --directory-faint: var(--directory-muted);
+        --directory-active: #174e96;
+        --primary-text: var(--directory-active);
+        --positive-text: #075d4a;
+        --warning: #804505;
+        --destructive: #952f39;
+        --directory-selection: #ffffffad;
+        --directory-shadow: inset 0 0 0 1px #ffffff70, 0 2px 10px #25479104;
+      }
+      & :is(.directory-search, [data-slot="workbench-search"]) {
+        --glass-rim: 0 1px 4px #32396204;
+        --glass-control-shadow: var(--glass-rim);
+      }
+    }
+    & .chat-surface {
+      --chat-action: #087bfd;
+      --heading: #182035;
+      --foreground: #182035;
+      --muted-foreground: #5f6f8c;
+      --part-composer-fill: #ffffffed;
+      --glass-elevated-line: var(--glass-aside-line);
+      & [data-slot="turn-byline"] > :first-child {
+        color: #455676;
+      }
+    }
+  }
+}

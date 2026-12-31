@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Lock, LockOpen, type LucideIcon } from "lucide-react";
+import { Lock, LockOpen, Settings, type LucideIcon } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -304,6 +304,7 @@ export function WorkbenchAccount<T extends string>({
   items,
   onSelect,
   inHeader = false,
+  showSettingsBadge = false,
 }: {
   name: string;
   src?: string | undefined;
@@ -312,6 +313,7 @@ export function WorkbenchAccount<T extends string>({
   items: readonly AccountAction<T>[];
   onSelect: (value: T) => void;
   inHeader?: boolean;
+  showSettingsBadge?: boolean;
 }) {
   const { isMobile, state, setOpenMobile, afterMobileClose } = useSidebar();
   const collapsed = !isMobile && (inHeader || state === "collapsed");
@@ -346,6 +348,11 @@ export function WorkbenchAccount<T extends string>({
         src={src}
         className="workbench-account-avatar"
       />
+      {showSettingsBadge && collapsed && (
+        <span className="workbench-account-badge">
+          <Settings size={11} aria-hidden />
+        </span>
+      )}
       {!collapsed && (
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold leading-[18px]">
@@ -423,8 +430,8 @@ export function WorkbenchAccount<T extends string>({
           <DropdownMenu onOpenChange={toggleMenu}>
             <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
             <DropdownMenuContent
-              side={inHeader ? "bottom" : "top"}
-              align={inHeader ? "end" : "start"}
+              side={inHeader ? "bottom" : collapsed ? "right" : "top"}
+              align={inHeader || collapsed ? "end" : "start"}
               sideOffset={8}
               collisionPadding={6}
               aria-label="个人设置"
@@ -437,12 +444,17 @@ export function WorkbenchAccount<T extends string>({
                 onSelect(value);
               }}
             >
-              {inHeader && (
-                <div className="border-b px-2 py-2">
-                  <p className="truncate font-semibold">{name}</p>
-                  {subtitle && (
-                    <p className="text-xs text-muted-foreground">{subtitle}</p>
-                  )}
+              {collapsed && (
+                <div className="flex items-center gap-3 border-b px-2 py-2 mb-1">
+                  <AccountAvatar name={name} src={src} className="size-9" />
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{name}</p>
+                    {subtitle && (
+                      <p className="text-xs text-muted-foreground">
+                        {subtitle}
+                      </p>
+                    )}
+                  </div>
                 </div>
               )}
               {rows}
