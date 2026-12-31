@@ -1,9 +1,15 @@
 .directory-sidebar {
   position: relative;
-  --directory-line: light-dark(#e2e4e6, #303133);
-  --directory-muted: light-dark(#5c666c, #a6a8ad);
-  --directory-faint: light-dark(#686f76, #94979d);
-  --directory-active: var(--chat-action, light-dark(#008463, #03ce97));
+  --directory-line: var(--border);
+  --directory-muted: var(--muted-foreground);
+  --directory-faint: var(--muted-foreground);
+  --directory-active: var(--chat-label, var(--accent-foreground));
+  --directory-input: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --directory-hover: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --directory-selection: light-dark(var(--background), var(--chat-selected));
+  --directory-shadow:
+    inset 0 0 0 1px var(--directory-line),
+    0 2px 5px color-mix(in srgb, var(--foreground) 4%, transparent);
   display: flex;
   flex-direction: column;
   flex: none;
@@ -11,11 +17,15 @@
   min-width: 0;
   min-height: 0;
   padding-inline: 10px;
-  background: light-dark(#fafbfb, #191a1b);
-  color: light-dark(#212627, #e6e7e9);
+  background: var(--sidebar);
+  color: var(--foreground);
   border-right: 1px solid var(--directory-line);
   font-size: 13px;
   line-height: 1.5;
+}
+:root[data-palette] .directory-sidebar {
+  --directory-selection: var(--chat-selected);
+  --directory-shadow: none;
 }
 .directory-sidebar[hidden] {
   display: none !important;
@@ -29,12 +39,46 @@
   color: var(--directory-muted);
 }
 .directory-heading {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   flex: none;
-  min-height: 54px;
+  min-height: 48px;
   padding: 0 2px;
   gap: 5px;
+}
+.directory-heading [data-slot="tabs-list"] {
+  padding: 0;
+  background: none;
+  gap: clamp(4px, 4cqi, 14px);
+  & [data-slot="tabs-trigger"] {
+    flex: none;
+    padding-inline: 2px;
+    border: 0;
+    background: none;
+    font-size: clamp(14px, 6cqi, 15px);
+    color: var(--directory-muted);
+    transition-property: color;
+    &:hover,
+    &[data-state="active"] {
+      color: var(--heading);
+    }
+    &[data-state="active"] {
+      font-size: clamp(16px, 8cqi, 18px);
+      font-weight: 640;
+      letter-spacing: -0.02em;
+    }
+  }
+}
+/* Keep both unread counters and the directory actions reachable at minimum width. */
+@container (max-width: 215px) {
+  .directory-heading [data-slot="tabs-list"] {
+    gap: 2px;
+    & [data-slot="tabs-trigger"] {
+      padding-inline: 0;
+      gap: 2px;
+    }
+  }
 }
 .directory-search {
   display: flex;
@@ -42,13 +86,13 @@
   align-items: center;
   gap: 7px;
   margin: 0 4px;
-  padding-inline: 10px;
-  height: 32px;
-  font-size: 12px;
+  padding-inline: 12px;
+  height: 36px;
+  font-size: 13px;
   color: var(--directory-faint);
-  background: light-dark(#f0f2f2, #202123);
-  border: 1px solid var(--directory-line);
-  border-radius: 6px;
+  background: var(--directory-input);
+  border: 1px solid transparent;
+  border-radius: 18px;
 }
 .directory-search:focus-within {
   border-color: var(--directory-active);
@@ -61,7 +105,7 @@
   background: none;
   outline: none;
   font: inherit;
-  color: light-dark(#212627, #e6e7e9);
+  color: var(--foreground);
 }
 .directory-search input::placeholder {
   color: var(--directory-faint);
@@ -79,16 +123,20 @@
   align-items: center;
   gap: 2px;
   margin: 2px 0;
-  border-radius: 6px;
+  border-radius: 16px;
+}
+.directory-row[data-compact] {
+  border-radius: 12px;
 }
 .directory-row:has(> :nth-child(2)) {
   padding-right: 6px;
 }
 .directory-row:hover {
-  background: light-dark(#2126270f, #e6e7e90f);
+  background: var(--directory-hover);
 }
 .directory-row[data-selected] {
-  background: color-mix(in srgb, var(--directory-active) 9%, transparent);
+  background: var(--directory-selection);
+  box-shadow: var(--directory-shadow);
   color: var(--directory-active);
 }
 .directory-sidebar .directory-row > .directory-row-target {
@@ -98,17 +146,18 @@
   flex: 1;
   min-width: 0;
   gap: 11px;
-  height: 54px;
-  padding: 6px 9px;
+  min-height: 58px;
+  padding: 8px 11px;
   text-align: left;
   color: inherit;
   background: transparent;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   border-radius: inherit;
 }
 .directory-sidebar .directory-row[data-compact] > .directory-row-target {
-  height: 36px;
+  min-height: 37px;
+  padding-block: 5px;
 }
 .directory-row-target:focus-visible {
   outline: 2px solid var(--directory-active);
@@ -136,7 +185,7 @@
   inset: 0 3px 0 4px;
   margin: auto 0;
   height: 36px;
-  background: light-dark(#b3b6ba, #606368);
+  background: color-mix(in srgb, var(--directory-muted) 35%, transparent);
   border-radius: 3px;
 }
 .directory-resize:is(:hover, :focus-visible, :active)::after {
@@ -152,13 +201,58 @@
 }
 .directory-sidebar [data-slot="workbench-search"] {
   margin-inline: 4px;
-  height: 32px;
-  border-radius: 6px;
-  border-color: var(--directory-line);
-  background: light-dark(#f0f2f2, #202123);
+  height: 36px;
+  border-radius: 18px;
+  border-color: transparent;
+  background: var(--directory-input);
 }
-.directory-sidebar [data-slot="workbench-search"] input[data-slot="input"] {
-  font-size: 12px;
+@media (min-width: 821px) {
+  :root.light:where(
+      :not([data-palette], [data-cindy-theme], [data-wallpaper-active])
+    )
+    aside.directory-sidebar:where(:not(.member-canvas *)) {
+    --directory-muted: #4e6281;
+    --directory-faint: #536582;
+    --directory-active: #135dae;
+    --directory-input: #ffffff85;
+    --directory-hover: #ffffff68;
+    --directory-selection: #ffffffad;
+    --directory-shadow: inset 0 0 0 1px #ffffff96, 0 3px 10px #33456d0a;
+    padding-inline: 12px 14px;
+    background: transparent;
+    border-right: 0;
+    & :is(.directory-search, [data-slot="workbench-search"]) {
+      height: 32px;
+      margin-inline: 3px;
+      gap: 8px;
+      border-radius: 22px;
+      border-color: #ffffffc2;
+      color: #5c6c87;
+      & input {
+        font-size: 12.5px;
+        &::placeholder {
+          color: #57688a;
+        }
+      }
+      &:focus-within {
+        background: #ffffffd9;
+        border-color: white;
+        box-shadow: 0 0 0 2px #006bdb25;
+      }
+    }
+    & .directory-row[data-selected]:not([data-compact]) {
+      color: var(--heading);
+    }
+    & .directory-row[data-compact]:not([data-selected]) {
+      color: #263856;
+      & > .directory-row-target > svg {
+        color: #465c80;
+      }
+    }
+    & .directory-resize:not(:hover, :focus-visible, :active)::after {
+      background: transparent;
+    }
+  }
 }
 @media (max-width: 820px) {
   .directory-sidebar.workbench-directory {

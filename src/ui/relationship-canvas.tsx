@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import {
@@ -350,6 +351,7 @@ function Explorer(props: Props) {
   return (
     <section
       className="relation-canvas"
+      style={{ "--relation-list-width": `${listWidth}px` } as CSSProperties}
       data-editing={props.editor ? "" : undefined}
       aria-label={title + "关系画布"}
       ref={host}
@@ -428,11 +430,7 @@ function Explorer(props: Props) {
         </DirectoryList>
         <footer>{count}</footer>
       </DirectorySidebar>
-      <div
-        className="relation-stage"
-        ref={stage}
-        style={listWidth ? { left: listWidth + 10 } : undefined}
-      >
+      <div className="relation-stage" ref={stage}>
         {props.editor ??
           (items.length ? (
             <>

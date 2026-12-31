@@ -1,8 +1,8 @@
 @import "./execution-flow.css";
 [data-slot="member-job-title"] {
-  color: light-dark(#505860, #c0c4c9);
-  background: light-dark(rgb(20 28 36 / 6%), rgb(255 255 255 / 7%));
-  border-radius: 4px;
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  border-radius: 6px;
   padding-inline: 5px;
   font-size: 12px;
   font-weight: 400;
@@ -67,23 +67,32 @@
   color-scheme: dark;
 }
 .light .chat-surface {
-  --primary-foreground: #fff;
+  /* Light mode takes its palette from the workbench. Reset the dark
+     aliases above before mapping these colors back to chat tokens. */
+  --background: inherit;
+  --foreground: inherit;
+  --heading: inherit;
+  --muted-foreground: inherit;
+  --faint: inherit;
+  --sidebar: inherit;
+  --muted: inherit;
+  --secondary: inherit;
+  --accent: inherit;
+  --accent-foreground: inherit;
+  --primary: inherit;
+  --primary-foreground: inherit;
+  --button-primary-hover: inherit;
+  --button-primary-foreground: inherit;
+  --border: inherit;
+  --chat-panel: var(--muted);
+  --chat-rail: var(--sidebar);
+  --chat-selected: var(--accent);
+  --chat-composer: var(--secondary);
+  --chat-action: var(--primary);
+  --chat-label: var(--accent-foreground);
+  --chat-member: var(--heading);
+  --chat-separator: var(--border);
   --part-stop-fill: var(--chat-selected);
-  --chat-panel: #f2f3f5;
-  --chat-rail: #e3e5e8;
-  --chat-selected: #e5e9e9;
-  --chat-composer: #f2f3f5;
-  --chat-action: #007254;
-  --button-primary-hover: #006447;
-  --button-primary-foreground: #fff;
-  --chat-label: #006a51;
-  --chat-member: #1a3231;
-  --chat-separator: #dcdfe4;
-  --background: #fff;
-  --foreground: #313338;
-  --heading: #17181c;
-  --muted-foreground: #565d69;
-  --faint: #616875;
   color-scheme: light;
 }
 [data-slot="chat-face"] {
@@ -109,6 +118,12 @@
   & .aui-thread-root {
     --thread-message-max-width: var(--chat-reading-width, 54rem) !important;
     --thread-composer-max-width: var(--thread-message-max-width) !important;
+    --part-bubble-radius: 22px 22px 7px 22px;
+    --part-composer-radius: 23px;
+    --part-send-radius: 999px;
+    --part-enqueue-radius: var(--part-send-radius);
+    --part-stop-radius: var(--part-send-radius);
+    --part-steer-radius: var(--part-send-radius);
     background: transparent;
   }
   & .aui-thread-viewport-footer {
@@ -123,7 +138,7 @@
     display: none;
   }
   & [data-slot="chat-turn"] {
-    --message-avatar-size: 28px;
+    --message-avatar-size: 30px;
     --message-avatar-gap: 11px;
     position: relative;
     min-width: 0;
@@ -140,7 +155,7 @@
   & [data-slot="chat-bubble"] {
     width: fit-content;
     max-width: 80%;
-    padding: 9px 15px;
+    padding: 12px 20px;
     background: var(--part-bubble-fill, var(--chat-selected));
     border-radius: var(--part-bubble-radius, 14px);
     color: var(--heading);
@@ -167,7 +182,7 @@
     min-height: 28px;
   }
   & [data-slot="turn-byline"] > :first-child {
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -176,7 +191,7 @@
   & [data-slot="turn-actions"] {
     margin-top: 4px;
     min-height: 28px;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.4;
     color: var(--muted-foreground);
   }
@@ -208,17 +223,17 @@
   }
   & [data-slot="chat-reply-preview"] {
     background: var(--chat-selected);
-    border-radius: 0 4px 4px 0;
+    border-radius: 0 10px 10px 0;
   }
   & [data-slot="turn-actions"] button {
     color: var(--muted-foreground);
     height: 28px;
     width: 28px;
     padding: 0;
-    border-radius: 4px;
+    border-radius: 9px;
   }
   & [data-slot="turn-actions"] button:hover {
-    color: var(--heading);
+    color: var(--chat-label);
     background: var(--chat-panel);
   }
   & [data-slot="turn-actions"] svg {
@@ -226,8 +241,9 @@
     height: 15px;
   }
   & [data-slot="message-body"] {
+    grid-column: 1 / -1;
     min-width: 0;
-    margin-top: 3px;
+    margin-top: 8px;
   }
   & [data-slot="turn-work-header"] {
     color: var(--muted-foreground);
@@ -253,6 +269,29 @@
     font-size: inherit;
     line-height: inherit;
   }
+  & [data-slot="turn-answer"] .aui-md-table {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    & th {
+      background: var(--chat-panel);
+      color: var(--muted-foreground);
+      font-size: 0.9em;
+      font-weight: 600;
+      &:first-child {
+        border-start-start-radius: 13px;
+      }
+      &:last-child {
+        border-start-end-radius: 13px;
+      }
+    }
+    & td {
+      border-inline: 0;
+      border-color: var(--border);
+    }
+    & tr:last-child td {
+      border-bottom: 0;
+    }
+  }
   & [data-slot="turn-working"],
   & [data-slot="turn-stop-receipt"],
   & [data-slot="turn-pending"] {
@@ -261,15 +300,6 @@
   }
   & [data-slot="turn-stop-receipt"] [data-variant="link"] {
     text-decoration-line: underline;
-  }
-  @container (width > 500px) {
-    &
-      [data-slot="chat-execution"]:has([data-slot="turn-member-content"])
-      > :is([data-slot="turn-working"], [data-slot="turn-stop-receipt"]) {
-      padding-inline-start: calc(
-        var(--message-avatar-size) + var(--message-avatar-gap)
-      );
-    }
   }
   & :is([data-slot="chat-approval"], [data-slot="chat-file"]) {
     border: 1px solid var(--border);
@@ -354,25 +384,26 @@
   }
   & [data-slot="aui_composer-shell"] {
     background: var(--part-composer-fill);
-    border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+    border: 1px solid var(--border);
     border-radius: var(--part-composer-radius);
-    padding: 9px;
-    gap: 6px;
+    padding: 12px 14px 10px;
+    gap: 8px;
   }
   & [data-slot="aui_composer-shell"]:focus-within {
-    border-color: color-mix(in srgb, var(--chat-label) 85%, transparent);
+    border-color: color-mix(in srgb, var(--chat-action) 70%, var(--border));
   }
   & [data-slot="aui_composer-shell"][data-dragging="true"] {
     border: 1px dashed var(--chat-label);
   }
   & .aui-composer-input {
-    font-size: 14px;
-    min-height: 40px;
+    font-size: 15px;
+    min-height: 44px;
     caret-color: var(--chat-label);
   }
   & [data-slot="chat-send"] {
     border-radius: var(--part-send-radius);
-    min-height: 34px;
+    min-width: 36px;
+    min-height: 36px;
     background: var(--part-send-fill);
     color: var(--button-primary-foreground);
   }
@@ -411,8 +442,8 @@
     filter: brightness(1.1);
   }
   & [data-slot="chat-send"] svg {
-    width: 17px;
-    height: 17px;
+    width: 19px;
+    height: 19px;
   }
   @container (max-width: 500px) {
     & [data-slot="aui_thread-viewport"] > div {
@@ -420,19 +451,206 @@
     }
     & [data-slot="chat-bubble"] {
       max-width: 90%;
+      padding: 10px 14px;
     }
     & [data-slot="turn-member-content"] {
       column-gap: 8px;
     }
-    & [data-slot="message-body"] {
-      margin-top: 7px;
-      grid-column: 1 / -1;
+    & [data-slot="turn-answer"] .aui-md-table :is(th, td) {
+      padding-inline: 6px;
     }
     & [data-slot="aui_composer-shell"] {
-      padding: 7px;
+      padding: 9px 10px 8px;
+    }
+    & [data-slot="chat-send"] {
+      min-width: 32px;
+      min-height: 32px;
+      padding-inline: 0;
     }
     & [data-slot="chat-send"] span {
       display: none;
+    }
+  }
+}
+
+/* Use the thread's own width: opening a side conversation can make either
+   pane narrow without changing the width of the desktop window. */
+:root.light:where(
+    :not([data-palette], [data-cindy-theme], [data-wallpaper-active])
+  ) {
+  --chat-default-bubble-fill: linear-gradient(148deg, #0b71e6, #066be1 85%);
+  --chat-default-bubble-ink: white;
+  & .chat-surface {
+    --chat-grid: none;
+    --part-bubble-fill: var(--chat-default-bubble-fill);
+    --part-composer-fill: #ffffffdb;
+
+    & [data-slot="aui_thread-viewport"] {
+      --thread-message-max-width: var(--chat-reading-width, 870px);
+      --thread-composer-max-width: var(--thread-message-max-width);
+      --part-bubble-radius: 23px 23px 6px 23px;
+      --part-composer-radius: 26px;
+      --message-cell-height: 47px;
+      --message-table-inset: 18px;
+    }
+    & [data-role="user"] [data-slot="chat-bubble"] {
+      color: var(--own-bubble-foreground, var(--chat-default-bubble-ink));
+      box-shadow: 0 3px 9px #0d76fa12;
+      & > a,
+      & [role="status"],
+      & [data-slot="chat-inline-receipt"] > a,
+      & :is(.aui-md-a, .aui-md-blockquote) {
+        color: inherit;
+        border-color: color-mix(in srgb, currentColor 60%, transparent);
+      }
+      & .aui-md-inline-code {
+        background: color-mix(in srgb, currentColor 13%, transparent);
+      }
+      &
+        :is(
+          .aui-md-pre,
+          .aui-code-header-root,
+          .aui-md-th,
+          [data-slot="chat-mention-chip"]
+        ) {
+        background: var(--background);
+        color: var(--foreground);
+      }
+      &::selection,
+      & ::selection {
+        color: #17385c;
+        background: #d7ebff;
+      }
+    }
+    & [data-slot="chat-turn"] .aui-md-p {
+      line-height: inherit;
+    }
+    & [data-slot="turn-byline"] [data-slot="member-job-title"] {
+      background: transparent;
+      padding-inline: 0;
+    }
+    & [data-slot="turn-answer"] .aui-md-table {
+      padding-inline: var(--message-table-inset);
+      background: white;
+      border-color: #293e5a18;
+      border-radius: 18px;
+      box-shadow: 0 4px 14px #23385808;
+      & :is(th, td) {
+        height: var(--message-cell-height);
+        padding: 4px 6px;
+      }
+      & th {
+        height: min(40px, var(--message-cell-height));
+        border-bottom: 1px solid var(--border);
+        background: transparent;
+        font-size: 0.87em;
+        font-weight: 550;
+      }
+    }
+    & [data-slot="aui_composer-shell"]:not([data-dragging="true"]) {
+      border-color: white;
+      box-shadow:
+        0 5px 19px #283d6910,
+        0 0 0 1px #1632610d;
+      &:focus-within {
+        border-color: #a7ceff;
+        box-shadow:
+          0 1px 3px #387fe810,
+          0 5px 19px #2467b515;
+      }
+    }
+    & .aui-composer-input .aui-lexical-placeholder {
+      color: #78869c;
+    }
+    & [data-slot="chat-send"] {
+      min-width: 33px;
+      min-height: 33px;
+    }
+    & [data-action="send"]:disabled {
+      border: 0;
+      color: white;
+      background: var(--chat-action);
+      opacity: 0.72;
+    }
+
+    @container (min-width: 601px) {
+      & [data-slot="aui_message-group"] {
+        gap: 8px;
+      }
+      & [data-slot="chat-turn"] {
+        --message-avatar-size: 32px;
+        --message-avatar-gap: 10px;
+        line-height: 1.74;
+      }
+      & [data-slot="chat-bubble"] {
+        max-width: min(664px, 90%);
+        padding: 16px 21px;
+      }
+      & [data-role="assistant"] [data-slot="turn-actions"] {
+        margin-top: 10px;
+      }
+      & [data-slot="aui_composer-shell"] {
+        padding: 14px 12px 12px;
+      }
+      @media (min-height: 821px) {
+        & .aui-thread-viewport-footer {
+          padding-bottom: 24px;
+        }
+      }
+    }
+    @container (min-width: 740px) {
+      & [data-slot="turn-member-content"] [data-slot="message-body"] {
+        grid-column: 2;
+        max-width: 720px;
+      }
+    }
+    @container (min-width: 1080px) {
+      & [data-slot="aui_thread-viewport"] {
+        --thread-message-max-width: var(--chat-reading-width, 1004px);
+      }
+      & [data-slot="chat-bubble"] {
+        max-width: min(705px, 90%);
+      }
+      & [data-slot="turn-member-content"] [data-slot="message-body"] {
+        max-width: 795px;
+      }
+    }
+    @container (max-width: 600px) {
+      & [data-slot="aui_thread-viewport"] {
+        --part-bubble-radius: 18px 18px 5px 18px;
+        --part-composer-radius: 20px;
+        --message-table-inset: 6px;
+        --message-cell-height: 38px;
+      }
+      & [data-slot="chat-bubble"] {
+        max-width: 94%;
+        padding: 11px 15px;
+      }
+      & [data-slot="turn-answer"] .aui-md-table :is(th, td) {
+        padding-inline: 4px;
+      }
+    }
+    /* A custom reading width already applies to the parent column. */
+    @container style(--chat-reading-width) {
+      & [data-slot="turn-member-content"] [data-slot="message-body"] {
+        max-width: none;
+      }
+      & [data-slot="chat-bubble"] {
+        max-width: 80%;
+      }
+    }
+    @media (max-height: 820px) {
+      & [data-slot="aui_thread-viewport"] {
+        --message-cell-height: 38px;
+        --part-composer-radius: 21px;
+      }
+      & [data-slot="chat-bubble"] {
+        padding-block: 12px;
+        line-height: 1.65;
+      }
+      & .aui-composer-input {
+        min-height: 38px;
+      }
     }
   }
 }

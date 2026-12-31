@@ -30,6 +30,11 @@
     font-size: 16px;
     line-height: 24px;
   }
+  .directory-heading & [data-slot="workbench-title"] :is(h1, h2) {
+    font-size: clamp(16px, 10.5cqi, 18px);
+    line-height: 1.35;
+    font-weight: 640;
+  }
   & [data-slot="workbench-actions"] {
     display: flex;
     flex-wrap: wrap;

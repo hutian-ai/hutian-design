@@ -13,7 +13,7 @@
     padding-inline: 16px;
     box-shadow: none;
   }
-  & .workbench-header .workspace-search-trigger {
+  & .workspace-tools .workspace-search-trigger {
     width: 32px;
     min-width: 32px;
     flex: 0 0 32px;
@@ -22,7 +22,7 @@
     background: none;
     padding: 0;
   }
-  & .workspace-search-trigger :is(span, kbd) {
+  & .workspace-tools .workspace-search-trigger :is(span, kbd) {
     display: none;
   }
   & .workspace-tools {
@@ -40,14 +40,13 @@
   overflow: hidden;
   container: relation / inline-size;
   --right-panel: clamp(216px, 19.5cqw, 250px);
-  background:
-    radial-gradient(
-        circle,
-        color-mix(in srgb, var(--foreground) 20%, transparent) 0.94px,
-        transparent 1px
-      )
-      0 0 / 19px 19px,
-    var(--background);
+  --relation-grid: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--foreground) 20%, transparent) 0.94px,
+      transparent 1px
+    )
+    0 0 / 19px 19px;
+  background: var(--relation-grid), var(--background);
   font-size: 13px;
   & button:not(:disabled) {
     cursor: pointer;
@@ -74,9 +73,27 @@
     text-decoration: underline;
   }
 }
+@media (min-width: 821px) {
+  :root.light:where(
+      :not([data-palette], [data-cindy-theme], [data-wallpaper-active])
+    )
+    .workbench-compact[data-command-bar]
+    .relation-canvas {
+    background: transparent;
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0 0 0 var(--relation-list-width);
+      background: var(--relation-grid), var(--workspace-glass);
+      box-shadow: var(--workspace-glass-shadow);
+      border-radius: var(--workspace-glass-radius);
+    }
+  }
+}
 .relation-stage {
   position: absolute;
-  inset: 44px 10px 56px;
+  inset: 44px 10px 56px calc(var(--relation-list-width, 0px) + 10px);
   display: flex;
   min-width: 0;
 }
@@ -331,6 +348,12 @@
   z-index: 4;
   & .directory-heading {
     justify-content: space-between;
+    & > strong {
+      color: var(--heading);
+      font-size: clamp(16px, 10.5cqi, 18px);
+      font-weight: 640;
+      letter-spacing: -0.02em;
+    }
   }
   & .directory-heading button {
     display: flex;
@@ -591,6 +614,14 @@
   .relation-canvas > .relation-directory {
     inset: 16px auto 16px 15px;
     border-radius: var(--part-graph-directory-radius);
+  }
+  /* The compact directory floats over the graph and must mask its contents. */
+  :root.light:where(
+      :not([data-palette], [data-cindy-theme], [data-wallpaper-active])
+    )
+    .relation-canvas
+    > .relation-directory {
+    background: linear-gradient(154deg, #c2dafc 5%, #e1e5fc 40%, #c5d9fe 93%);
   }
 }
 @container relation (max-width:600px) {

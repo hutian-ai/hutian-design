@@ -417,3 +417,201 @@
     height: 32px;
   }
 }
+
+/* The title bar spans both columns. Wider hover previews leave it in place. */
+@media (min-width: 821px) {
+  .workbench-compact[data-command-bar] {
+    --workspace-topbar-height: 45px;
+    --workspace-rail-width: 61px;
+    --rail-gutter: 0px;
+    --rail-button-size: 50px;
+    --bar-overhang: var(--workspace-rail-width);
+    &[data-rail-pinned="true"] {
+      --bar-overhang: var(--workspace-nav-width);
+    }
+    & [data-slot="sidebar-container"] {
+      top: var(--workspace-topbar-height);
+      height: auto;
+    }
+    & [data-slot="sidebar-gap"] {
+      margin-inline-end: var(--rail-gutter);
+      transition: none;
+    }
+    & .workbench-header {
+      margin-inline-start: calc(
+        -1 * (var(--bar-overhang) + var(--rail-gutter))
+      );
+      padding-inline: 16px;
+      background: var(--chat-rail);
+      border: 0;
+      box-shadow: none;
+    }
+    & :is(.workbench-bar-start, .workbench-bar-end) {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 0;
+      min-width: min-content;
+    }
+    & .workbench-bar-end {
+      justify-content: flex-end;
+    }
+    & .workbench-brand {
+      display: flex;
+      padding-right: 12px;
+      margin-right: 4px;
+      position: relative;
+      &::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        inset-block: 25%;
+        border-right: 1px solid var(--input);
+      }
+      & strong {
+        font-size: 16px;
+        font-weight: 650;
+        line-height: 1.2;
+        letter-spacing: -0.04em;
+      }
+    }
+    & .workbench-account[data-collapsed="true"] .workbench-account-avatar {
+      width: 28px;
+      height: 28px;
+      font-size: 13px;
+    }
+    & [data-slot="sidebar-group"] {
+      padding: 8px;
+    }
+    & [data-state="collapsed"] [data-slot="sidebar-group"] {
+      padding-inline: 0;
+    }
+    & [data-state="collapsed"] [data-slot="sidebar-menu"] {
+      align-items: center;
+      gap: 7px;
+    }
+    & [data-slot="sidebar-menu-button"] {
+      height: 42px;
+      border-radius: 13px;
+      color: var(--muted-foreground);
+      &:is(:hover, :focus-visible) {
+        border-radius: 13px;
+        color: var(--heading);
+      }
+      & svg {
+        width: 18px;
+        height: 18px;
+        stroke-width: 1.8;
+      }
+      &:is([aria-current], [data-active="true"]) {
+        background: var(--background);
+        color: var(--chat-label);
+        box-shadow: 0 0 0 1px var(--border);
+      }
+    }
+    & [data-slot="sidebar-menu-item"]::before {
+      display: none;
+    }
+    & [data-state="collapsed"] [data-slot="sidebar-menu-button"] {
+      flex-direction: column;
+      padding: 0 !important;
+      gap: 3px;
+      border-radius: 18px;
+      font-size: 11px;
+      line-height: 14px;
+      & > span:first-of-type {
+        display: block;
+        max-width: var(--rail-button-size);
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      & > span:nth-of-type(2) {
+        top: 2px;
+        right: 2px;
+        min-width: 14px;
+        text-align: center;
+        box-shadow: 0 0 0 2px var(--chat-rail);
+      }
+    }
+  }
+
+  /* Keep custom palettes, wallpapers and high contrast surfaces independent. */
+  :root.light:where(
+      :not([data-palette], [data-cindy-theme], [data-wallpaper-active])
+    )
+    .workbench-compact[data-command-bar] {
+    --rail-gutter: 15px;
+    --workspace-glass: linear-gradient(151deg, #ffffffea, #fafbffeb);
+    --workspace-glass-shadow: 0 4px 18px #3549750e, inset 0 0 0 1px #ffffffef;
+    --workspace-glass-radius: 23px;
+    background:
+      radial-gradient(ellipse at 13% 65%, #91baff88, transparent 36%),
+      linear-gradient(
+        148deg,
+        transparent 28%,
+        #ffffff54 37%,
+        transparent 41%,
+        #eff7ff88 55%,
+        transparent 60%
+      ),
+      radial-gradient(ellipse at 9% 102%, #b4d4ff, transparent 45%),
+      radial-gradient(ellipse at 26% 59%, #e1dcff 2%, transparent 48%),
+      linear-gradient(
+        146deg,
+        #afcdfa 1%,
+        #dfebfd 28%,
+        #e6ddff 48%,
+        #ffdeda 80%,
+        #bfdffd
+      );
+    & [data-slot="sidebar-inset"],
+    & .workbench-header,
+    & [data-slot="sidebar-inner"] {
+      background: transparent;
+    }
+    & [data-slot="sidebar-container"] {
+      left: 9px;
+      bottom: 11px;
+      border: 0;
+      border-radius: 30px;
+      background: #ffffff42;
+      backdrop-filter: blur(32px);
+      box-shadow:
+        0 6px 18px #38548912,
+        inset 0 0 0 1px #ffffff90;
+    }
+    & [data-state="expanded"] > [data-slot="sidebar-container"] {
+      border-radius: 20px;
+    }
+    &[data-rail-pinned="false"]
+      [data-state="expanded"]
+      > [data-slot="sidebar-container"] {
+      background: #f3f7ffe8;
+      box-shadow:
+        0 6px 22px #324d8230,
+        inset 0 0 0 1px #ffffffd9;
+    }
+    & [data-slot="sidebar-menu-button"] {
+      color: #344460;
+      &:is(:hover, :focus-visible) {
+        color: var(--primary);
+        background: #ffffff77;
+      }
+      &:is([aria-current], [data-active="true"]) {
+        color: #0072f7;
+        background: #ffffffc4;
+        box-shadow: 0 2px 6px #2739640f;
+      }
+    }
+    & [data-slot="sidebar-menu-button"] > span:nth-of-type(2) {
+      background: #e24e41;
+    }
+    & [data-slot="sidebar-footer"] {
+      border: 0;
+    }
+    & .workbench-account-avatar {
+      box-shadow: 0 0 0 1.5px #ffffffae;
+    }
+  }
+}

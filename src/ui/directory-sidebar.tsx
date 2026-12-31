@@ -162,6 +162,7 @@ export type DirectoryCollapse = ReturnType<typeof useDirectoryCollapse>;
 export function DirectorySidebar({
   className,
   heading,
+  headingTarget,
   resize,
   collapse,
   style,
@@ -170,6 +171,7 @@ export function DirectorySidebar({
   ...props
 }: ComponentProps<"aside"> & {
   heading: ReactNode;
+  headingTarget?: HTMLElement | null;
   resize?: DirectoryResize;
   collapse?: DirectoryCollapse;
 }) {
@@ -205,6 +207,15 @@ export function DirectorySidebar({
       {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
     </Button>
   );
+  const controls = (
+    <div
+      className="directory-heading"
+      style={headingTarget && resize ? { width: resize.width } : undefined}
+    >
+      {heading}
+      {!collapsed && button}
+    </div>
+  );
   return (
     <>
       {collapsed && (target ? createPortal(button, target) : button)}
@@ -215,10 +226,9 @@ export function DirectorySidebar({
         className={cn("directory-sidebar", className)}
         style={resize ? { ...style, width: resize.width } : style}
       >
-        <div className="directory-heading">
-          {heading}
-          {!collapsed && button}
-        </div>
+        {headingTarget
+          ? !collapsed && createPortal(controls, headingTarget)
+          : controls}
         {children}
         {resize?.handle}
       </aside>

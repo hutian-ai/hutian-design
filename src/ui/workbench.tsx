@@ -33,6 +33,8 @@ type WorkbenchProps = {
   navigation: ReactNode;
   navigationLabel: string;
   navigationControls?: ReactNode;
+  /** A full-width desktop title bar above a compact rail with visible labels. */
+  commandBar?: { search: ReactNode; end?: ReactNode };
   footer?: ReactNode;
   location: ReactNode;
   directoryTarget?: HTMLElement | null;
@@ -52,6 +54,7 @@ function WorkbenchFrame({
   navigation,
   navigationLabel,
   navigationControls,
+  commandBar,
   footer,
   location,
   directoryTarget,
@@ -63,7 +66,8 @@ function WorkbenchFrame({
   children,
 }: WorkbenchProps & { setPreview: (open: boolean) => void }) {
   const { isMobile, toggleSidebar } = useSidebar();
-  const showControls = compactRail && !isMobile && !!navigationControls;
+  const bar = compactRail && !isMobile ? commandBar : undefined;
+  const showControls = compactRail && !isMobile && !!navigationControls && !bar;
   const canPreview = compactRail && !isMobile && !railPinned;
   const delay = useRef<number | undefined>(undefined);
   const cancelDelay = () => window.clearTimeout(delay.current);
@@ -110,7 +114,7 @@ function WorkbenchFrame({
           if (!e.currentTarget.contains(e.relatedTarget)) dismiss();
         }}
       >
-        {!showControls && (
+        {!showControls && !bar && (
           <SidebarHeader
             onPointerEnter={preview}
             className="h-(--workspace-topbar-height) flex-row items-center gap-1 border-b px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
@@ -153,10 +157,34 @@ function WorkbenchFrame({
       </Sidebar>
       <SidebarInset className="min-w-0">
         <header className="workbench-header sticky top-0 z-20 flex shrink-0 items-center border-b bg-background">
-          {isMobile && <SidebarTrigger className="size-[42px]" />}
-          <span ref={setToggleTarget} className="flex shrink-0 empty:hidden" />
-          {location}
-          {actions}
+          {bar ? (
+            <>
+              <div className="workbench-bar-start">
+                <div className="workbench-brand">{brand}</div>
+                {navigationControls}
+                <span
+                  ref={setToggleTarget}
+                  className="flex shrink-0 empty:hidden"
+                />
+                {location}
+              </div>
+              {bar.search}
+              <div className="workbench-bar-end">
+                {actions}
+                {bar.end}
+              </div>
+            </>
+          ) : (
+            <>
+              {isMobile && <SidebarTrigger className="size-[42px]" />}
+              <span
+                ref={setToggleTarget}
+                className="flex shrink-0 empty:hidden"
+              />
+              {location}
+              {actions}
+            </>
+          )}
         </header>
         <DirectoryToggleTarget.Provider value={directoryTarget ?? toggleTarget}>
           {children}
@@ -204,6 +232,7 @@ export function Workbench({
         className,
       )}
       data-rail-pinned={frame.compactRail ? fixed : undefined}
+      data-command-bar={frame.commandBar ? "" : undefined}
       open={frame.compactRail ? fixed || preview || menuPreview : undefined}
       onOpenChange={frame.compactRail ? togglePin : undefined}
       defaultOpen={defaultOpen}
@@ -274,6 +303,7 @@ export function WorkbenchAccount<T extends string>({
   onMenuOpen,
   items,
   onSelect,
+  inHeader = false,
 }: {
   name: string;
   src?: string | undefined;
@@ -281,9 +311,10 @@ export function WorkbenchAccount<T extends string>({
   onMenuOpen?: () => void;
   items: readonly AccountAction<T>[];
   onSelect: (value: T) => void;
+  inHeader?: boolean;
 }) {
   const { isMobile, state, setOpenMobile, afterMobileClose } = useSidebar();
-  const collapsed = !isMobile && state === "collapsed";
+  const collapsed = !isMobile && (inHeader || state === "collapsed");
   const keepPreview = useContext(AccountMenuContext);
   const selected = useRef<T | null>(null);
   const [showItems, setShowItems] = useState(false);
@@ -392,8 +423,8 @@ export function WorkbenchAccount<T extends string>({
           <DropdownMenu onOpenChange={toggleMenu}>
             <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
             <DropdownMenuContent
-              side="top"
-              align="start"
+              side={inHeader ? "bottom" : "top"}
+              align={inHeader ? "end" : "start"}
               sideOffset={8}
               collisionPadding={6}
               aria-label="个人设置"
@@ -406,6 +437,14 @@ export function WorkbenchAccount<T extends string>({
                 onSelect(value);
               }}
             >
+              {inHeader && (
+                <div className="border-b px-2 py-2">
+                  <p className="truncate font-semibold">{name}</p>
+                  {subtitle && (
+                    <p className="text-xs text-muted-foreground">{subtitle}</p>
+                  )}
+                </div>
+              )}
               {rows}
             </DropdownMenuContent>
           </DropdownMenu>
