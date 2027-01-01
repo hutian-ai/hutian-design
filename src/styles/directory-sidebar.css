@@ -51,36 +51,25 @@
   padding: 0 2px;
   gap: 5px;
 }
-.directory-heading [data-slot="tabs-list"] {
-  padding: 0;
-  background: none;
-  gap: clamp(4px, 4cqi, 14px);
-  & [data-slot="tabs-trigger"] {
-    flex: none;
-    padding-inline: 2px;
-    border: 0;
-    background: none;
-    font-size: clamp(14px, 6cqi, 15px);
-    color: var(--directory-muted);
-    transition-property: color;
-    &:hover,
-    &[data-state="active"] {
-      color: var(--heading);
-    }
-    &[data-state="active"] {
-      font-size: clamp(16px, 8cqi, 18px);
-      font-weight: 640;
-      letter-spacing: -0.02em;
-    }
+.directory-heading
+  > [data-slot="tabs-list"][data-variant="default"][aria-orientation="horizontal"] {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  min-width: 0;
+  & > [data-slot="tabs-trigger"] {
+    min-width: 0;
+    gap: 4px;
   }
 }
-/* Keep both unread counters and the directory actions reachable at minimum width. */
-@container (max-width: 215px) {
-  .directory-heading [data-slot="tabs-list"] {
+/* Keep both counts visible alongside the directory actions. */
+@container (max-width: 230px) {
+  .directory-heading
+    > [data-slot="tabs-list"][data-variant="default"]
+    > [data-slot="tabs-trigger"] {
     gap: 2px;
-    & [data-slot="tabs-trigger"] {
-      padding-inline: 0;
-      gap: 2px;
+    & [data-slot="conversation-unread"] {
+      padding-inline: 2px;
     }
   }
 }
