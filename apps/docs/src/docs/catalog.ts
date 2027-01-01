@@ -21,7 +21,15 @@ export const guidePages: DocPage[] = [
     subtitle: "设计系统",
     group: "开始使用",
     description:
-      "为持续协作统一视觉与交互。基础组件、聊天阅读与执行呈现，共用一份源码和一套设计约定。",
+      "在项目、收件箱、设置和聊天中试用组件。所有场景使用本地示例数据。",
+  },
+  {
+    id: "scenes/workspace",
+    title: "协作动效",
+    subtitle: "组织全景 项目看板 执行过程",
+    group: "开始使用",
+    description:
+      "播放演示，看看任务如何从分工走到验收。三个场景使用本地数据，不会创建真实项目或发起执行。",
   },
   {
     id: "installation",

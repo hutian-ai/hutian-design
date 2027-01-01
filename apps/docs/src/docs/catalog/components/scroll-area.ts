@@ -8,7 +8,10 @@ export default {
     "ScrollArea",
     '<ScrollArea className="h-48">\n  <div className="p-4">较长的内容…</div>\n</ScrollArea>',
     basic,
-    ["调用方提供有界高度；不要让内部内容造成页面级横向溢出。"],
+    [
+      "在「最近更新」中向下滚动，可查看更早的记录，标题和总数留在原位。",
+      "由调用方限定滚动区高度。长内容在区域内滚动，避免撑宽整个页面。",
+    ],
   ),
   order: 37,
 };

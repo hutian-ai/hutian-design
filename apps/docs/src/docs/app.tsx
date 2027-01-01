@@ -1,14 +1,40 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   ArrowLeft,
   ArrowRight,
   Search,
   Menu,
+  PanelLeft,
+  ChevronDown,
   ChevronRight,
 } from "lucide-react";
 import { Button } from "../../../../src/ui/button";
-import { AppearanceMenu } from "../../../../src/ui/appearance";
-import { Badge } from "../../../../src/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "../../../../src/ui/dropdown-menu";
+import { Nav, nameOf, categoryFor, readingOrder as pages } from "./navigation";
+import {
+  themeFamilies,
+  defaultFamily,
+} from "../../../../src/ui/appearance-themes";
+import { applyPalette } from "../../../../src/ui/palette";
+import { layoutChange } from "../../../../src/hooks/use-workbench-layout";
+import {
+  AppearanceMenu,
+  useAppearanceMode,
+} from "../../../../src/ui/appearance";
+
 import { TooltipProvider } from "../../../../src/ui/tooltip";
 import { Toaster } from "../../../../src/ui/sonner";
 import {
@@ -31,15 +57,8 @@ import {
   CommandGroup,
   CommandItem,
 } from "../../../../src/ui/command";
-import {
-  pages,
-  groups,
-  sections,
-  componentPages,
-  chatPages,
-  type DocPage,
-} from "./catalog";
-import { ApiTable, CodeBlock, Preview, SourceView } from "./parts";
+import { groups } from "./catalog";
+import { Preview, SourceView } from "./parts";
 const Guide = lazy(() => import("./guide"));
 const readRoute = () => {
   const [id = "introduction", query = ""] = location.hash
@@ -50,48 +69,96 @@ const readRoute = () => {
     section: new URLSearchParams(query).get("section"),
   };
 };
-const guideSections = (page: DocPage) =>
-  page.id === "principles"
-    ? ["overview", "guidelines"]
-    : page.id === "installation"
-      ? ["overview", "usage", "guidelines"]
-      : page.id === "foundations/typography" ||
-          page.id === "foundations/spacing"
-        ? ["overview", "api", "guidelines"]
-        : page.id === "foundations/colors"
-          ? ["overview", "usage", "guidelines", "source"]
-          : ["overview", "usage", "guidelines"];
-function Nav({ id, onNavigate }: { id: string; onNavigate?: () => void }) {
-  const nav = useRef<HTMLElement>(null);
+const demoThemes = themeFamilies.filter(
+  (family) => family.light && family.dark,
+);
+export function DemoPalette({ standalone = false }: { standalone?: boolean }) {
+  const [family, setFamily] = useState(
+    () =>
+      demoThemes.find(
+        (item) => item.id === sessionStorage.getItem("docs-family"),
+      )?.id ?? defaultFamily.id,
+  );
+  const selected =
+    demoThemes.find((item) => item.id === family) ?? defaultFamily;
+  const mode = useAppearanceMode();
+  useLayoutEffect(() => {
+    const theme = selected;
+    applyPalette(
+      document.documentElement,
+      theme,
+      mode === "dark" ? "dark" : "light",
+    );
+    window.dispatchEvent(new Event(layoutChange));
+  }, [selected, mode]);
   useEffect(() => {
-    nav.current
-      ?.querySelector<HTMLElement>('[aria-current="page"]')
-      ?.scrollIntoView({ block: "nearest" });
-  }, [id]);
+    if (!standalone) return;
+    const sync = (e: StorageEvent) => {
+      if (e.key === "docs-family" && e.newValue) setFamily(e.newValue);
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [standalone]);
+  if (standalone) return null;
+  const sample = (item: typeof selected) => {
+    const colors = mode === "dark" ? item.dark! : item.light!;
+    const glass = item.glass?.[mode === "dark" ? "dark" : "light"];
+    return (
+      <span
+        className="docs-sample"
+        style={{
+          background: glass
+            ? "linear-gradient(135deg," +
+              glass.start +
+              " 12%," +
+              glass.end +
+              " 58%," +
+              glass.glow +
+              ")"
+            : "linear-gradient(135deg," +
+              colors.accent +
+              " 50%," +
+              colors.canvas +
+              " 50%)",
+        }}
+      />
+    );
+  };
   return (
-    <nav ref={nav} aria-label="文档目录" className="docs-nav-list">
-      {groups.map((group) => (
-        <div key={group} className="docs-nav-group">
-          <div className="docs-nav-group-label">
-            {group}
-            <span>{pages.filter((p) => p.group === group).length}</span>
-          </div>
-          {pages
-            .filter((p) => p.group === group)
-            .map((p) => (
-              <a
-                key={p.id}
-                href={`#/${p.id}`}
-                aria-current={p.id === id ? "page" : undefined}
-                onClick={onNavigate}
-                className="docs-nav-link"
-              >
-                {p.title === "Hutian Design" ? "介绍" : p.title}
-              </a>
-            ))}
-        </div>
-      ))}
-    </nav>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="docs-palette"
+          aria-label={"预览主题，" + selected.name}
+        >
+          {sample(selected)}
+          <span>{selected.name}</span>
+          <ChevronDown />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        className="min-w-44"
+        aria-label="预览主题"
+      >
+        <DropdownMenuRadioGroup
+          value={family}
+          onValueChange={(v) => {
+            setFamily(v);
+            sessionStorage.setItem("docs-family", v);
+          }}
+        >
+          {demoThemes.map((item) => (
+            <DropdownMenuRadioItem key={item.id} value={item.id}>
+              {sample(item)}
+              {item.name}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 export default function DocsApp() {
@@ -99,6 +166,7 @@ export default function DocsApp() {
   const [search, setSearch] = useState(false);
   const [mobile, setMobile] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const [collapsed, setCollapsed] = useState(false);
   const previous = useRef(route.id);
   useEffect(() => {
     const listener = () => setRoute(readRoute());
@@ -107,7 +175,12 @@ export default function DocsApp() {
   }, []);
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if (
+        !e.isComposing &&
+        !e.repeat &&
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === "k"
+      ) {
         e.preventDefault();
         setSearch((v) => !v);
       }
@@ -118,13 +191,17 @@ export default function DocsApp() {
   const page = pages.find((p) => p.id === route.id);
   const index = pages.findIndex((p) => p.id === route.id);
   useEffect(() => {
-    document.title = `${page?.title || "页面不存在"} · Hutian Design`;
+    document.title = `${page ? nameOf(page) : "页面不存在"} · Hutian Design`;
     if (previous.current !== route.id) {
-      window.scrollTo(0, 0);
+      document.getElementById("main-content")?.scrollTo(0, 0);
       heading.current?.focus({ preventScroll: true });
       previous.current = route.id;
     }
-    if (route.section) {
+    if (
+      route.section &&
+      page?.group !== "基础组件" &&
+      page?.group !== "Chat UI"
+    ) {
       requestAnimationFrame(() =>
         document
           .getElementById(route.section!)
@@ -132,18 +209,16 @@ export default function DocsApp() {
       );
     }
   }, [route.id, route.section, page?.title]);
-  const toc = page
-    ? page.group === "基础组件" || page.group === "Chat UI"
-      ? sections
-      : sections.filter((s) => guideSections(page).includes(s.id))
-    : [];
+  const example =
+    page && (page.group === "基础组件" || page.group === "Chat UI");
+  const intro = page?.id === "introduction";
   const navigate = (id: string) => {
     location.hash = `/${id}`;
     setSearch(false);
     setMobile(false);
   };
   return (
-    <TooltipProvider>
+    <TooltipProvider delayDuration={350}>
       <a
         href="#main-content"
         className="docs-skip"
@@ -154,80 +229,79 @@ export default function DocsApp() {
       >
         跳转到文档正文
       </a>
-      <header className="docs-header">
-        <div className="docs-header-inner">
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="打开文档目录"
-            className="docs-mobile-button"
-            onClick={() => setMobile(true)}
-          >
-            <Menu />
-          </Button>
+      <div className="docs-layout" data-collapsed={collapsed}>
+        <aside className="docs-sidebar" aria-label="设计系统">
           <a className="docs-brand" href="#/introduction">
-            <span className="docs-brand-mark">
-              <img
-                src={`${import.meta.env.BASE_URL}brand/hutian-mark.png`}
-                width="26"
-                height="26"
-                alt=""
-              />
-            </span>
+            <img
+              src={import.meta.env.BASE_URL + "brand/hutian-mark.png"}
+              width="26"
+              height="26"
+              alt=""
+            />
             <span>
-              hutian<span className="font-normal text-faint"> / </span>design
+              hutian<span> Design</span>
             </span>
           </a>
-          <nav className="docs-top-nav" aria-label="主导航">
-            <a
-              href="#/introduction"
-              aria-current={
-                page?.group === "开始使用" || page?.group === "设计基础"
-                  ? "page"
-                  : undefined
-              }
-            >
-              文档
-            </a>
-            <a
-              href="#/components/button"
-              aria-current={page?.group === "基础组件" ? "page" : undefined}
-            >
-              组件
-            </a>
-            <a
-              href="#/chat/thread"
-              aria-current={page?.group === "Chat UI" ? "page" : undefined}
-            >
-              Chat UI
-            </a>
-          </nav>
-          <div className="ml-auto flex items-center gap-4">
-            <Button
-              variant="outline"
-              className="docs-search-trigger"
-              onClick={() => setSearch(true)}
-            >
-              <Search className="size-4" />
-              <span>搜索文档…</span>
-              <kbd>⌘ K</kbd>
-            </Button>
-            <AppearanceMenu />
-            <Badge variant="outline" className="docs-version">
-              v0.1.0
-            </Badge>
-          </div>
-        </div>
-      </header>
-      <div className="docs-layout">
-        <aside className="docs-sidebar">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="docs-search-trigger"
+            onClick={() => setSearch(true)}
+          >
+            <Search />
+            <span>搜索组件与文档</span>
+            <kbd>⌘ K</kbd>
+          </Button>
           <Nav id={route.id} />
-          <div className="docs-sidebar-footer">
-            <span className="docs-status-dot" />
-            开源设计系统
-          </div>
         </aside>
         <main id="main-content" tabIndex={-1} className="docs-main">
+          <header className="docs-header">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="docs-mobile-button"
+              aria-label="打开文档目录"
+              onClick={() => setMobile(true)}
+            >
+              <Menu />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="docs-collapse-button"
+              aria-label={collapsed ? "展开目录" : "收起目录"}
+              aria-expanded={!collapsed}
+              onClick={() => setCollapsed((v) => !v)}
+            >
+              <PanelLeft />
+            </Button>
+            <nav className="docs-path" aria-label="当前位置">
+              <a href="#/introduction">Hutian Design</a>
+              {page && !intro && (
+                <>
+                  <ChevronRight />
+                  <span>
+                    {page.id === "scenes/workspace"
+                      ? "协作动效"
+                      : categoryFor(page)}
+                  </span>
+                </>
+              )}
+            </nav>
+            <div className="docs-tools">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="docs-tool-search"
+                onClick={() => setSearch(true)}
+                aria-label="搜索文档"
+              >
+                <Search />
+              </Button>
+              <DemoPalette />
+              <AppearanceMenu />
+            </div>
+          </header>
           <div className="docs-main-inner">
             {!page ? (
               <>
@@ -239,114 +313,67 @@ export default function DocsApp() {
               </>
             ) : (
               <>
-                <div className="docs-breadcrumb">
-                  <a href="#/introduction">文档</a>
-                  <ChevronRight className="size-3" />
-                  <span>{page.group}</span>
-                </div>
-                <div className="docs-page-header">
+                <div
+                  className={intro ? "sr-only" : "docs-page-header"}
+                  id={example ? "overview" : undefined}
+                >
                   <h1 ref={heading} tabIndex={-1}>
-                    {page.title}
+                    {nameOf(page)}
+                    {example && (
+                      <span>
+                        {page.title.slice(0, -nameOf(page).length).trim()}
+                      </span>
+                    )}
                   </h1>
-                  <p className="docs-page-description">{page.description}</p>
-                  {page.source && (
-                    <div className="docs-page-meta">
-                      <Badge variant="outline">
-                        {page.group === "Chat UI" ? "Chat UI" : "组件"}
-                      </Badge>
-                      <span className="font-mono">{page.source}</span>
-                    </div>
+                  {!intro && (
+                    <p className="docs-page-description">{page.description}</p>
                   )}
                 </div>
                 <article className="docs-article" key={page.id}>
-                  {page.group === "开始使用" || page.group === "设计基础" ? (
-                    <Suspense fallback={<p>正在读取文档…</p>}>
-                      <Guide page={page} />
-                    </Suspense>
+                  {example ? (
+                    <Preview page={page} section={route.section} />
                   ) : (
-                    <>
-                      <section
-                        id="overview"
-                        className="docs-component-overview"
-                      >
-                        <p>
-                          下方预览使用当前本地组件。查看代码可以复制最小用法，实际数据与动作由调用方提供。
-                        </p>
-                      </section>
-                      <section id="preview">
-                        <Preview page={page} />
-                      </section>
-                      <section id="usage">
-                        <h2>使用方法</h2>
-                        <CodeBlock code={page.code || ""} />
-                        {page.group === "Chat UI" && (
-                          <p>
-                            需要消息、Composer 或滚动上下文的组件放在{" "}
-                            <code>AssistantRuntimeProvider</code>{" "}
-                            内。数据映射与授权动作保留在消费应用。
-                          </p>
-                        )}
-                      </section>
-                      {page.props && (
-                        <section id="api">
-                          <h2>常用属性</h2>
-                          <ApiTable rows={page.props} />
+                    <Suspense fallback={<p>正在读取文档…</p>}>
+                      <Guide page={page} section={route.section} />
+                      {page.source && (
+                        <section id="source">
+                          <h2>组件源码</h2>
+                          <SourceView path={page.source} />
                         </section>
                       )}
-                      <section id="guidelines">
-                        <h2>交互约定</h2>
-                        <ul>
-                          {(page.notes?.length
-                            ? page.notes
-                            : [
-                                "沿用共享语义颜色、字体与密度，不在页面重造同类基础控件。",
-                                "状态有明确文字，键盘焦点可见；受控数据与业务结果由调用方提供。",
-                              ]
-                          ).map((n) => (
-                            <li key={n}>{n}</li>
-                          ))}
-                        </ul>
-                      </section>
-                    </>
-                  )}
-                  {page.source && (
-                    <section id="source">
-                      <h2>组件源码</h2>
-                      <p>
-                        按需读取当前设计项目的实际源码，便于确认完整接口与修改归属。
-                      </p>
-                      <SourceView path={page.source} />
-                    </section>
+                    </Suspense>
                   )}
                 </article>
                 <footer className="docs-page-footer">
-                  <div className="docs-pagination">
-                    {index > 0 ? (
-                      <a href={`#/${pages[index - 1].id}`}>
-                        <span>
-                          <ArrowLeft className="size-3" />
-                          上一篇
-                        </span>
-                        <strong>{pages[index - 1].title}</strong>
-                      </a>
-                    ) : (
-                      <span />
-                    )}
-                    {index < pages.length - 1 && (
-                      <a
-                        href={`#/${pages[index + 1].id}`}
-                        className="text-right"
-                      >
-                        <span className="justify-end">
-                          下一篇
-                          <ArrowRight className="size-3" />
-                        </span>
-                        <strong>{pages[index + 1].title}</strong>
-                      </a>
-                    )}
-                  </div>
+                  {!intro && (
+                    <div className="docs-pagination">
+                      {index > 0 ? (
+                        <a href={`#/${pages[index - 1].id}`}>
+                          <span>
+                            <ArrowLeft className="size-3" />
+                            上一篇
+                          </span>
+                          <strong>{pages[index - 1].title}</strong>
+                        </a>
+                      ) : (
+                        <span />
+                      )}
+                      {index < pages.length - 1 && (
+                        <a
+                          href={`#/${pages[index + 1].id}`}
+                          className="text-right"
+                        >
+                          <span className="justify-end">
+                            下一篇
+                            <ArrowRight className="size-3" />
+                          </span>
+                          <strong>{pages[index + 1].title}</strong>
+                        </a>
+                      )}
+                    </div>
+                  )}
                   <div className="docs-footer-note">
-                    <span>Hutian Design · 统一的视觉与交互</span>
+                    <span>Hutian Design · 本地交互示例</span>
                     <span>MIT · 开源项目</span>
                   </div>
                 </footer>
@@ -354,21 +381,6 @@ export default function DocsApp() {
             )}
           </div>
         </main>
-        <aside className="docs-toc">
-          <p>本页目录</p>
-          <nav aria-label="本页目录">
-            {toc.map((s) => (
-              <a key={s.id} href={`#/${route.id}?section=${s.id}`}>
-                {s.label}
-              </a>
-            ))}
-          </nav>
-          <div className="docs-toc-note">
-            <span>{componentPages.length} 个基础组件</span>
-            <span>{chatPages.length} 篇 Chat UI 文档</span>
-            <span>预览使用示例数据</span>
-          </div>
-        </aside>
       </div>
       <Dialog open={search} onOpenChange={setSearch}>
         <DialogContent
@@ -379,7 +391,7 @@ export default function DocsApp() {
           <DialogDescription className="sr-only">
             按组件名称、中文用途搜索，使用方向键选择，Enter 打开。
           </DialogDescription>
-          <Command>
+          <Command loop>
             <CommandInput
               placeholder="搜索组件、规范或 Chat UI…"
               aria-label="搜索文档"
@@ -395,10 +407,13 @@ export default function DocsApp() {
                     .map((p) => (
                       <CommandItem
                         key={p.id}
-                        value={`${p.title} ${p.subtitle} ${p.description}`}
+                        value={`${nameOf(p)} ${p.title} ${p.subtitle} ${p.description}`}
                         onSelect={() => navigate(p.id)}
                       >
-                        <span className="flex-1">{p.title}</span>
+                        <span className="flex-1">{nameOf(p)}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {p.subtitle}
+                        </span>
                         <ChevronRight className="size-3 text-faint" />
                       </CommandItem>
                     ))}

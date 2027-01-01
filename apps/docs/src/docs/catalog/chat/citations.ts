@@ -16,6 +16,7 @@ export default {
       prop("summary", "string", "由调用方提供的资料和片段摘要。"),
       prop("onExpandedChange", "() => void", "可接入已有滚动保护。"),
     ],
+    ["展开引用核对来源，在不离开对话的情况下查看原文。"],
   ),
   order: 7,
 };

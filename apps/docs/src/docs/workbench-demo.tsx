@@ -151,7 +151,7 @@ export default function WorkbenchDemo() {
       brand={
         <strong
           aria-label="hutian design"
-          className="rounded-xl bg-button-primary p-2 text-sm text-white"
+          className="rounded-xl bg-button-primary p-2 text-sm text-button-primary-foreground"
         >
           hd
         </strong>

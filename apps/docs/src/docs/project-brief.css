@@ -1,0 +1,186 @@
+.project-brief[data-slot="dialog-content"] {
+  max-width: min(100vw - 2rem, clamp(42rem, 62vw, 53rem));
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  font-size: var(--ui-label);
+  line-height: var(--ui-compact);
+
+  & .brief-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: -5px;
+    padding: 5px;
+  }
+
+  & [data-slot="dialog-footer"] {
+    min-height: var(--space-8);
+  }
+
+  /* Grow the grid inside one centered dialog, keeping its controls stable. */
+  & .brief-reveal {
+    display: grid;
+    grid-template-rows: 0fr;
+
+    & > div {
+      overflow: hidden;
+      min-height: 0;
+    }
+  }
+
+  &[data-review="true"] .brief-reveal {
+    grid-template-rows: 1fr;
+  }
+
+  & .brief-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+    padding-block-start: var(--space-4);
+
+    & section {
+      padding: var(--space-4);
+      border-radius: var(--desktop-radius-md);
+      background: var(--desktop-inset);
+      overflow-wrap: anywhere;
+      line-height: var(--ui-reading);
+    }
+
+    & h3 {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      color: var(--desktop-secondary);
+      font-weight: var(--ui-medium);
+      font-size: var(--ui-detail);
+      margin-bottom: var(--space-2);
+    }
+
+    & h3 svg,
+    & .brief-checks svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    & .brief-done {
+      margin-left: auto;
+      color: var(--desktop-success);
+      stroke-width: 2.5;
+    }
+
+    & .brief-goal {
+      font-weight: var(--ui-medium);
+      font-size: var(--ui-body);
+    }
+
+    & small {
+      color: var(--desktop-secondary);
+      font-size: var(--ui-detail);
+    }
+  }
+
+  & .brief-members {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-1);
+    font-size: var(--ui-detail);
+    line-height: var(--ui-compact);
+
+    & li {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
+    & small {
+      font-size: var(--ui-time);
+    }
+  }
+
+  & .brief-stages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    & li {
+      padding: 2px 7px;
+      border-radius: var(--desktop-radius-sm);
+      background: var(--desktop-track);
+      font-size: var(--ui-detail);
+    }
+  }
+
+  & .brief-checks li {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+
+    & svg {
+      align-self: start;
+      margin-top: 0.25em;
+      color: var(--desktop-secondary);
+    }
+
+    & + li {
+      margin-top: var(--space-1);
+    }
+  }
+
+  @media (width < 670px) {
+    & .brief-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width < 475px), (height < 500px) {
+    padding: var(--space-4);
+
+    & .brief-grid section {
+      padding: var(--space-3);
+    }
+  }
+
+  @media (width < 475px) {
+    & .brief-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    & .brief-reveal {
+      transition: grid-template-rows var(--motion-panel) var(--desktop-ease);
+    }
+
+    &[data-review="true"] .brief-grid section {
+      --start: calc(var(--order) * var(--motion-panel));
+      animation: brief-appear var(--motion-panel) var(--desktop-ease)
+        var(--start) backwards;
+
+      & > div {
+        animation: brief-appear var(--motion-standard) var(--desktop-ease)
+          calc(var(--start) + var(--motion-fast)) backwards;
+      }
+
+      & .brief-done {
+        animation: brief-appear var(--motion-standard) var(--desktop-ease)
+          calc(var(--start) + var(--motion-panel)) backwards;
+      }
+    }
+
+    & .brief-submit {
+      animation: brief-appear var(--motion-standard) var(--desktop-ease)
+        calc(6 * var(--motion-panel)) backwards;
+    }
+  }
+}
+
+@keyframes brief-appear {
+  from {
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 var(--space-1);
+  }
+  to {
+    visibility: visible;
+    opacity: 1;
+    translate: none;
+  }
+}

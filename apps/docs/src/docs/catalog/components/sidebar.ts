@@ -15,6 +15,7 @@ export default {
       ),
       prop("collapsible", "offcanvas | icon | none", "Sidebar 收起方式。"),
     ],
+    ["切到「已收藏」，打开一篇文档。点「清溪展馆」返回，侧栏仍停在已收藏。"],
   ),
   order: 23,
 };

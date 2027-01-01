@@ -16,6 +16,10 @@ export default {
       prop("aria-invalid", "boolean", "与字段错误共同表达校验结果。"),
       prop("disabled / readOnly", "boolean", "区分暂不可编辑与只读内容。"),
     ],
+    [
+      "改写活动名称后，按回车或点「完成」保留新名称。按 Esc 恢复上次确认的名称。",
+      "清空名称会显示错误。展开「活动信息」后可复制只读的活动编号，公开链接暂不可用。",
+    ],
   ),
   order: 1,
 };

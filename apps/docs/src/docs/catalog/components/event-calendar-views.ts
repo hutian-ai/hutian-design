@@ -4,7 +4,7 @@ export default {
   ...ui(
     "event-calendar-views",
     "Event Calendar 事件日历",
-    "复用 FullCalendar Forma 展示事件，业务周期仍由服务端产生。",
+    "点击本月的活动查看安排，周一为一周的开始。",
     "EventCalendarViews",
     '<EventCalendarViews\n  plugins={[dayGridPlugin]}\n  initialView="dayGridMonth"\n  initialDate="2026-11-16"\n  popoverCloseContent="关闭"\n  events={[{ title: "设计评审", start: "2026-11-16" }]}\n/>',
     [

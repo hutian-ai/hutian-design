@@ -11,6 +11,9 @@ export default {
       prop("orientation", "horizontal | vertical", "分隔方向。", "horizontal"),
       prop("decorative", "boolean", "是否仅为视觉装饰。"),
     ],
+    [
+      "切换「概览」「来源」和「版本」，横线下方的说明随之更新。竖线分隔三个入口。",
+    ],
   ),
   order: 36,
 };

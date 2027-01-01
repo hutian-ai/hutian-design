@@ -11,6 +11,9 @@ export default {
       prop("state", "string", "原请求的实际状态，不由动画推断。"),
       prop("finishedAt", "string | null", "未记录时不伪造完成时间。"),
     ],
+    [
+      "从右上角切换「失败」「停止」「结果待核对」。遇到未知结果，先核对原请求的回执，避免重复执行。",
+    ],
   ),
   order: 11,
 };

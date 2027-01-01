@@ -1,0 +1,317 @@
+.ws-board-content {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / clamp(152px, 17%, 210px) minmax(0, 1fr);
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  animation: ws-arrive 290ms var(--desktop-ease) both;
+}
+@keyframes ws-arrive {
+  0%,
+  24% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+/* Scale the board as one sheet until it lands. Nested layout projections
+   otherwise counter-scale the cards and push them outside their lanes. */
+@media (prefers-reduced-motion: no-preference) {
+  .ws-board-content[data-arriving="true"] .ws-task-place {
+    animation: ws-land 420ms linear;
+  }
+}
+@keyframes ws-land {
+  from,
+  to {
+    transform: none;
+  }
+}
+:is(.ws-preview, .ws-owner, .ws-member-pop) [data-lane="核验中"] {
+  --ws-tone: var(--tone-violet);
+}
+.ws-brief {
+  grid-row: span 2;
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--ui-detail);
+  line-height: 1.5;
+  border-right: 1px solid var(--desktop-line);
+  background: color-mix(in srgb, var(--desktop-paper) 45%, transparent);
+  overflow: auto;
+  scrollbar-width: thin;
+  & > strong {
+    overflow-wrap: anywhere;
+    font-size: var(--ui-label);
+  }
+  & > small:not(:first-child) {
+    margin-top: var(--space-3);
+  }
+  & > span,
+  & > button {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  & > span svg {
+    color: var(--desktop-success);
+    width: 14px;
+    height: 14px;
+  }
+  & > button {
+    cursor: pointer;
+    text-align: left;
+    min-width: 0;
+    margin-inline: -5px;
+    padding: 5px;
+    border-radius: var(--control-radius);
+    &:hover {
+      background: var(--control-selected);
+    }
+    & span {
+      min-width: 0;
+    }
+    & small {
+      overflow: hidden;
+      display: block;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-size: var(--ui-time);
+      animation: ws-change var(--motion-standard) var(--desktop-ease);
+    }
+  }
+}
+.ws-board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(132px, 1fr));
+  align-items: start;
+  gap: clamp(6px, 0.72cqi, 12px);
+  padding: 10px 10px 5px;
+  height: 100%;
+  min-width: 0;
+  position: relative;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  scroll-padding-top: 38px;
+  scroll-behavior: smooth;
+}
+.ws-board section {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100%;
+  padding: 0 5px 5px;
+  border-radius: var(--desktop-radius-md);
+  --lane-bg: color-mix(in srgb, var(--desktop-inset) 75%, var(--desktop-panel));
+  background: var(--lane-bg);
+  transition: background-color var(--motion-standard);
+  &[data-lane="待确认"] {
+    --lane-bg: color-mix(
+      in srgb,
+      var(--desktop-warning) 10%,
+      var(--desktop-panel)
+    );
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--desktop-warning) 25%, transparent);
+    & header,
+    & header span {
+      color: var(--desktop-warning);
+    }
+  }
+  &[data-target] {
+    outline: 1px dashed var(--ring);
+    outline-offset: -1px;
+  }
+  &[data-target="hover"] {
+    background: var(--control-selected);
+  }
+}
+.ws-board header {
+  display: flex;
+  align-items: center;
+  position: sticky;
+  top: -10px;
+  z-index: 3;
+  gap: 5px;
+  font-weight: var(--ui-medium);
+  padding: 9px 5px 3px;
+  font-size: var(--ui-detail);
+  color: var(--foreground);
+  background: var(--lane-bg);
+  border-radius: var(--desktop-radius-md) var(--desktop-radius-md) 0 0;
+  & svg {
+    color: var(--ws-tone, var(--desktop-secondary));
+  }
+  & span {
+    margin-left: auto;
+    color: var(--desktop-secondary);
+  }
+}
+.ws-task-place {
+  min-width: 0;
+}
+.ws-task-place:has([data-moving="true"]) {
+  position: relative;
+  animation: ws-above 740ms linear;
+}
+@keyframes ws-above {
+  0%,
+  100% {
+    z-index: 2;
+  }
+}
+.ws-task-place:focus-within,
+.ws-task-place:hover {
+  position: relative;
+  z-index: 3;
+}
+.ws-board .ws-task {
+  padding: 9px 9px 8px;
+  border-radius: var(--control-radius);
+  background: var(--popover);
+  font-size: var(--ui-detail);
+  box-shadow:
+    0 1px 3px var(--desktop-line),
+    0 0 0 0.5px var(--desktop-line);
+  & strong {
+    display: block;
+    font-weight: var(--ui-medium);
+  }
+  & > span,
+  & > small {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  & > span {
+    margin: 5px 0;
+    font-size: var(--ui-time);
+  }
+  & > span small {
+    margin-left: auto;
+  }
+  & small {
+    font-size: var(--ui-time);
+  }
+  & > small {
+    color: var(--ws-tone, var(--desktop-secondary));
+  }
+  &:hover {
+    box-shadow:
+      0 0 0 1px var(--control-focus),
+      var(--desktop-float);
+  }
+  &[draggable="true"] {
+    cursor: grab;
+  }
+  &[draggable="true"]:active {
+    cursor: grabbing;
+  }
+  &[data-moving="true"] {
+    animation: ws-carry 460ms ease-in-out;
+  }
+  &[data-recent="true"] {
+    box-shadow:
+      0 0 0 1px var(--control-focus),
+      var(--desktop-float);
+  }
+  &[data-owner="景澄"] {
+    --owner-color: var(--tone-violet);
+  }
+  &[data-owner="温砚"] {
+    --owner-color: var(--desktop-warning);
+  }
+  &[data-owner="晏迟"] {
+    --owner-color: var(--desktop-success);
+  }
+  & .ws-step-track {
+    display: block;
+    margin: 4px 0 0;
+    background: var(--desktop-track);
+    border-radius: 4px;
+    height: 2px;
+    & i {
+      display: block;
+      border-radius: inherit;
+      width: 40%;
+      background: var(--owner-color, var(--primary-text));
+      height: 100%;
+      animation: ws-step-in 560ms var(--desktop-ease) both;
+    }
+  }
+}
+.ws-board [data-lane="核验中"] .ws-step-track i {
+  width: 75%;
+}
+.ws-board [data-lane="待确认"] .ws-task {
+  background: color-mix(in srgb, var(--desktop-warning) 7%, var(--popover));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--desktop-warning) 27%, transparent),
+    0 3px 6px var(--desktop-line);
+  &:hover,
+  &:focus-visible {
+    background: var(--popover);
+    box-shadow: 0 0 0 1px var(--desktop-warning);
+  }
+}
+.ws-board [data-lane="待确认"] .ws-task-place:not(:last-child) {
+  height: 26px;
+  transition: height var(--motion-panel) var(--desktop-ease);
+  &:not(:hover):not(:focus-within) .ws-task {
+    & > span,
+    & > small {
+      display: none;
+    }
+    padding-bottom: 12px;
+  }
+  &:hover,
+  &:focus-within {
+    height: 76px;
+  }
+}
+@keyframes ws-carry {
+  0%,
+  100% {
+    rotate: 0deg;
+    translate: 0 0;
+    scale: 1;
+  }
+  40% {
+    rotate: 2.2deg;
+    translate: 0 -9px;
+    scale: 1.025;
+    box-shadow:
+      0 12px 22px var(--desktop-line),
+      var(--desktop-depth);
+  }
+}
+@keyframes ws-step-in {
+  from {
+    width: 0;
+  }
+}
+@container docs (max-width:925px) {
+  .ws-board-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-brief {
+    display: none;
+  }
+}
+@container docs (max-width:560px) {
+  .ws-board {
+    grid-template-columns: repeat(5, minmax(150px, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-board .ws-task[data-moving="true"],
+  .ws-board-content,
+  .ws-board .ws-step-track i {
+    animation: none;
+  }
+}

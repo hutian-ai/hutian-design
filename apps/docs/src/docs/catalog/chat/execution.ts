@@ -4,7 +4,7 @@ export default {
   ...chat(
     "execution",
     "Execution 执行过程",
-    "按实际回执展开检索与辅助分析。切换到「完成与过程折叠」，点结论中的引文核对原文，点模型署名展开过程。",
+    "点「播放演示」看两馆并行核对、逐条返回回执，再收起过程。点分支或执行详情会暂停播放，点「继续演示」接着看。完成后可点结论里的引文核对原文。",
     "src/chat/execution.tsx",
     'import { ActivityMarkdown } from "@hutian-ai/design/assistant-ui/markdown-text";\nimport { ChatExecution } from "@hutian-ai/design/chat/execution";\n\n<ChatExecution\n  runId={runId}\n  activity={view}\n  projection={projection}\n  onControl={control}\n  onRetrieveOutputs={retrieve}\n  hasAnswer={Boolean(answer)}\n>\n  <ActivityMarkdown text={answer} />\n</ChatExecution>',
     [
@@ -65,6 +65,9 @@ export default {
         "(content: ReactNode, controls?: ReactNode) => ReactNode",
         "把 controls 放在成员名旁，显示收起和执行详情入口。成员身份与正式答案始终可见。",
       ),
+    ],
+    [
+      "演示仅使用本地资料。中途点「停止」保留已返回的回执，未完成的分支不生成结果。点模型署名可回看完整过程。",
     ],
   ),
   order: 8,

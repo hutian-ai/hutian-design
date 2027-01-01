@@ -35,6 +35,7 @@ export default {
       ),
       prop("form.mode", "string", "form 或外部 url 授权流程。"),
     ],
+    ["逐组完成提问，检查选择和补充内容。取消、填写和确认应有清楚的区别。"],
   ),
   order: 10,
 };

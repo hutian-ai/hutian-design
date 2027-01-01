@@ -1,5 +1,20 @@
-import { Component, lazy, Suspense, useState, type ReactNode } from "react";
-import { Check, Copy, ChevronDown, Code2 } from "lucide-react";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  Check,
+  Copy,
+  RotateCcw,
+  ChevronDown,
+  Code2,
+  PanelsTopLeft,
+  Wallpaper,
+} from "lucide-react";
 import { Button } from "../../../../src/ui/button";
 import {
   Tabs,
@@ -22,6 +37,9 @@ import {
   TableCell,
 } from "../../../../src/ui/table";
 import type { DocPage, PropRow } from "./catalog";
+const TaskList = lazy(() =>
+  import("./date-demo").then((m) => ({ default: m.DateDemo })),
+);
 const UiDemo = lazy(() => import("./ui-demos"));
 const ChatDemo = lazy(() => import("./chat-demos"));
 const rawSources = import.meta.glob("../../../../src/**/*.{ts,tsx,css}", {
@@ -121,32 +139,21 @@ export function ApiTable({ rows }: { rows: PropRow[] }) {
       </Table>
       <p className="docs-table-note">
         列出当前本地实现的常用属性。原生和上游 primitive
-        属性继续透传；完整接口可展开组件源码。
+        属性继续透传；完整接口见「源码」。
       </p>
     </div>
   );
 }
-export function SourceView({ path }: { path: string }) {
-  const [source, setSource] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+export function SourceView({
+  path,
+  initiallyOpen = false,
+}: {
+  path: string;
+  initiallyOpen?: boolean;
+}) {
+  const [open, toggle] = useState(initiallyOpen);
   return (
-    <Collapsible
-      onOpenChange={async (open) => {
-        if (!open || source || loading) return;
-        setLoading(true);
-        setError("");
-        try {
-          const load = rawSources[`../../../../${path}`];
-          if (!load) throw new Error();
-          setSource(String(await load()));
-        } catch {
-          setError("源码暂不可读取，请核对本地构建。");
-        } finally {
-          setLoading(false);
-        }
-      }}
-    >
+    <Collapsible open={open} onOpenChange={toggle}>
       <CollapsibleTrigger asChild>
         <Button variant="outline" className="w-full justify-between gap-3">
           <span className="flex min-w-0 items-center gap-2">
@@ -157,26 +164,78 @@ export function SourceView({ path }: { path: string }) {
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-3">
-        {loading ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            正在读取源码…
-          </p>
-        ) : error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        ) : (
-          <CodeBlock
-            code={source}
-            language={path.endsWith(".css") ? "CSS" : "TSX"}
-          />
-        )}
+        <SourceCode path={path} />
       </CollapsibleContent>
     </Collapsible>
   );
 }
-export function Preview({ page }: { page: DocPage }) {
-  const chat = page.group === "Chat UI";
+
+function SourceCode({ path }: { path: string }) {
+  const [source, show] = useState<string | null>();
+  useEffect(() => {
+    let current = true;
+    const load = rawSources[`../../../../${path}`];
+    if (!load) {
+      show(null);
+      return;
+    }
+    load().then(
+      (value) => {
+        if (current) show(String(value));
+      },
+      () => {
+        if (current) show(null);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [path]);
+  return source === undefined ? (
+    <p role="status">正在读取源码…</p>
+  ) : source === null ? (
+    <p role="alert">源码暂不可读取，请核对本地构建。</p>
+  ) : (
+    <CodeBlock code={source} language={path.endsWith(".css") ? "CSS" : "TSX"} />
+  );
+}
+export function PreviewTools({ onReset }: { onReset: () => void }) {
+  const [plain, setPlain] = useState(
+    () => sessionStorage.getItem("docs-plain") === "1",
+  );
+  return (
+    <div className="docs-preview-tools">
+      <Button
+        size="sm"
+        variant="ghost"
+        title={plain ? "恢复主题背景" : "在纯色背景上查看"}
+        aria-label="纯色背景"
+        aria-pressed={plain}
+        data-plain={plain}
+        onClick={() => {
+          sessionStorage.setItem("docs-plain", plain ? "0" : "1");
+          setPlain(!plain);
+        }}
+      >
+        {plain ? <Wallpaper /> : <PanelsTopLeft />}
+        <span>{plain ? "主题背景" : "纯色背景"}</span>
+      </Button>
+
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={onReset}
+        className="docs-reset"
+        title="重置示例"
+        aria-label="重置示例"
+      >
+        <RotateCcw />
+        <span>重置</span>
+      </Button>
+    </div>
+  );
+}
+export function Stage({ id, chat = false }: { id: string; chat?: boolean }) {
   const full =
     chat &&
     [
@@ -187,32 +246,93 @@ export function Preview({ page }: { page: DocPage }) {
       "approval",
       "questions",
       "states",
-    ].includes(page.subtitle);
+    ].includes(id);
   return (
-    <Tabs defaultValue="preview" className="docs-preview">
+    <div className="docs-stage" data-example={id}>
+      <PreviewBoundary>
+        <Suspense fallback={<Skeleton className="h-32 w-full max-w-lg" />}>
+          {chat ? (
+            <div
+              className={
+                "docs-demo-paper " + (full ? "docs-chat" : "docs-chat-mini")
+              }
+            >
+              <ChatDemo id={id} />
+            </div>
+          ) : id === "date-picker" ? (
+            <TaskList />
+          ) : (
+            <UiDemo id={id} />
+          )}
+        </Suspense>
+      </PreviewBoundary>
+    </div>
+  );
+}
+const views = {
+  preview: "预览",
+  code: "用法",
+  api: "属性",
+  guidelines: "交互",
+  source: "源码",
+};
+function viewOf(section?: string | null) {
+  if (section === "usage") return "code";
+  return section && Object.hasOwn(views, section) ? section : "preview";
+}
+export function Preview({
+  page,
+  section,
+}: {
+  page: DocPage;
+  section?: string | null;
+}) {
+  const [value, setValue] = useState(() => viewOf(section));
+  const [rev, reset] = useState(0);
+  useEffect(() => setValue(viewOf(section)), [section]);
+  return (
+    <Tabs value={value} onValueChange={setValue} className="docs-preview">
       <div className="docs-preview-toolbar">
-        <TabsList variant="line">
-          <TabsTrigger value="preview">预览</TabsTrigger>
-          <TabsTrigger value="code">代码</TabsTrigger>
+        <TabsList aria-label="组件文档">
+          {Object.entries(views).map(([key, title]) => (
+            <TabsTrigger key={key} value={key}>
+              {title}
+            </TabsTrigger>
+          ))}
         </TabsList>
-        <span className="text-xs text-faint">可交互 · 示例数据</span>
+        {value === "preview" && (
+          <PreviewTools onReset={() => reset((i) => i + 1)} />
+        )}
       </div>
-      <TabsContent
-        value="preview"
-        className={full ? "docs-preview-full" : "docs-preview-stage"}
-      >
-        <PreviewBoundary key={page.id}>
-          <Suspense fallback={<Skeleton className="h-32 w-full" />}>
-            {chat ? (
-              <ChatDemo id={page.subtitle} />
-            ) : (
-              <UiDemo id={page.subtitle} />
-            )}
-          </Suspense>
-        </PreviewBoundary>
+      <TabsContent value="preview" forceMount hidden={value !== "preview"}>
+        <Stage key={rev} chat={page.group === "Chat UI"} id={page.subtitle} />
       </TabsContent>
-      <TabsContent value="code" className="docs-preview-code">
+      <TabsContent value="code">
         <CodeBlock code={page.code || ""} />
+      </TabsContent>
+      <TabsContent value="api">
+        <ApiTable rows={page.props ?? []} />
+      </TabsContent>
+      <TabsContent value="guidelines">
+        <section className="docs-notes">
+          <h2>使用建议</h2>
+          <ul>
+            {(page.notes?.length
+              ? page.notes
+              : [
+                  page.description,
+                  "用 Tab 检查焦点顺序，用键盘完成选择，关闭浮层后回到触发位置。",
+                  "切换浅色与深色，核对文字、状态和边界的辨识度。",
+                ]
+            ).map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+          <a href="#/principles">查看设计原则</a>
+        </section>
+      </TabsContent>
+      <TabsContent value="source">
+        {page.source && <SourceView path={page.source} initiallyOpen />}
       </TabsContent>
     </Tabs>
   );

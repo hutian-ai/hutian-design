@@ -4,9 +4,9 @@ export default {
   ...ui(
     "button",
     "Button 按钮",
-    "承载页面主操作、行级动作和可访问的图标按钮。",
+    "添加、选择和移除成员。主动作随进度变化，次要操作留在对应成员旁边。",
     "Button",
-    '<Button><Plus aria-hidden="true" />新增成员</Button>',
+    '<Button size="sm">添加成员</Button>',
     [
       prop(
         "variant",
@@ -24,8 +24,8 @@ export default {
       prop("disabled", "boolean", "阻止当前不可用或重复提交的动作。"),
     ],
     [
-      "列表新增、表单提交和聊天发送使用 default。浅色模式下使用黑底白字，图标继承文字颜色。表单取消使用 outline，放在提交左侧。",
-      "异步操作使用 Spinner 配合 disabled；等待真实回执后再显示成功。",
+      "点「添加成员」后选人，确认时显示人数。移除单个成员后可在短提示里撤销。",
+      "每个操作区保留一个主动作。取消用 ghost，放在确认左侧。异步提交时禁用重复点击，收到回执后再提示结果。",
       "图标按钮必须提供 aria-label，Tooltip 不能代替错误提示。",
     ],
   ),

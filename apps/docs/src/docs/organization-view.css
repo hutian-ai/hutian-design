@@ -1,0 +1,307 @@
+.ws-map.ws-atlas {
+  --ws-gap: clamp(9px, 1.35cqi, 16px);
+  --ws-gutter: clamp(10px, 1.36cqi, 14px);
+  padding: var(--ws-gutter);
+  background-size: 16px 16px;
+  & [data-lane="核验中"] {
+    --ws-tone: var(--tone-violet);
+  }
+  & .ws-node {
+    border-radius: var(--desktop-radius-md);
+  }
+  & .ws-branches {
+    height: clamp(22px, 4vh, 38px);
+    flex-grow: 0.5;
+  }
+  & .ws-packet {
+    color: var(--ws-tone, var(--primary-text));
+    stroke-dasharray: 1.8 100;
+    stroke-width: 3.5px;
+    filter: drop-shadow(0 0 3px currentColor);
+    animation-duration: 860ms;
+  }
+  & .ws-projects,
+  & .ws-sources {
+    margin: calc(var(--ws-gap) * 1.25) 0 0;
+  }
+  & .ws-people,
+  & .ws-sources {
+    flex-grow: 0.65;
+  }
+  & .ws-projects {
+    flex-grow: 1;
+  }
+  & .ws-person,
+  & .ws-project,
+  & .ws-reference {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    padding: 9px var(--ws-gutter);
+    gap: 6px;
+    background: var(--desktop-panel);
+    &:hover,
+    &[data-state="open"] {
+      background: var(--popover);
+    }
+  }
+  & .ws-person::after,
+  & .ws-project-wrap::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    height: calc(var(--ws-gap) * 1.25);
+    left: 50%;
+    width: 1px;
+    background: var(--control-border);
+    pointer-events: none;
+  }
+  & .ws-project-wrap {
+    position: relative;
+  }
+  & .ws-activity {
+    margin: 0;
+    padding-top: 6px;
+    border-top: 1px solid var(--desktop-line);
+  }
+  & .ws-track-row {
+    margin: 0;
+  }
+  & .ws-project-line strong {
+    margin: 0;
+    min-width: 0;
+    flex: 1;
+  }
+  & .ws-project-line svg {
+    flex: none;
+  }
+  & .ws-project-line .ws-symbol {
+    width: 25px;
+    height: 25px;
+    border-radius: 8px;
+  }
+  & .ws-create {
+    border-radius: var(--desktop-radius-md);
+    min-height: 132px;
+    font-weight: var(--ui-medium);
+    gap: 4px;
+    & svg {
+      width: 32px;
+      height: 32px;
+      padding: 7px;
+      background: var(--control-selected);
+      border-radius: 9px;
+      margin-bottom: 3px;
+    }
+  }
+  & .ws-load {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--desktop-secondary);
+    gap: 4px;
+    & [data-lane] {
+      color: var(--ws-tone, var(--desktop-secondary));
+    }
+  }
+  & .ws-cast {
+    display: flex;
+    align-items: center;
+    & > span {
+      box-shadow: 0 0 0 1.5px var(--popover);
+    }
+    & > span + span {
+      margin-left: -4px;
+    }
+    & small {
+      margin-left: 8px;
+    }
+  }
+}
+.ws-map-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ws-gap);
+  flex-grow: 0.45;
+  & .ws-root {
+    grid-row: 1;
+    grid-column: 2;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 4px;
+    align-self: end;
+    margin: 0;
+    padding: 10px 14px;
+    gap: 4px 10px;
+    & strong {
+      white-space: nowrap;
+    }
+  }
+  & .ws-attention {
+    grid-column: 1/-1;
+    justify-self: center;
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+}
+.ws-figures {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  & > div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 3px;
+  }
+  & dt {
+    font-size: var(--ui-detail);
+    color: var(--desktop-secondary);
+  }
+  & dd {
+    font-size: clamp(20px, 2.55cqi, 28px);
+    font-weight: var(--ui-strong);
+    margin: 0;
+    letter-spacing: -0.035em;
+  }
+  & div:first-child dd {
+    color: var(--primary-text);
+  }
+}
+.ws-distribution {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  color: var(--desktop-secondary);
+  align-items: end;
+  font-size: var(--ui-time);
+  & > span {
+    display: grid;
+    gap: 3px;
+    text-align: center;
+  }
+  & i {
+    display: block;
+    min-height: 2px;
+    border-radius: 4px 4px 1px 1px;
+    background: color-mix(
+      in srgb,
+      var(--ws-tone, var(--desktop-tertiary)) 55%,
+      transparent
+    );
+    transition:
+      height 380ms var(--desktop-ease),
+      background-color 240ms;
+  }
+  & [data-current="true"] i {
+    background: var(--ws-tone, var(--primary-text));
+  }
+}
+.ws-figures dd,
+.ws-distribution strong {
+  animation: ws-change var(--motion-panel) var(--desktop-ease);
+}
+.ws-atlas .ws-sources {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ws-gap);
+  & .ws-reference {
+    background: color-mix(
+      in srgb,
+      var(--desktop-panel) 94%,
+      var(--tone-violet)
+    );
+    & > span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    & svg {
+      color: var(--tone-violet);
+      flex: none;
+    }
+    & svg:last-child {
+      margin-left: auto;
+      color: var(--desktop-secondary);
+    }
+    & > small {
+      border-top: 1px solid var(--desktop-line);
+      padding-top: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+.ws-reference-pop {
+  max-width: 90vw;
+  & strong {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--ui-label);
+  }
+  & p {
+    font-size: var(--ui-label);
+    line-height: 1.65;
+    margin: 8px 0 0;
+  }
+}
+@container docs (max-width: 760px) {
+  .ws-map.ws-atlas {
+    & .ws-map-head {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .ws-root {
+      grid-column: 1/-1;
+      justify-self: center;
+    }
+    & .ws-person::after,
+    & .ws-project-wrap::after {
+      display: none;
+    }
+    & .ws-people {
+      margin-top: var(--ws-gap);
+    }
+    & .ws-sources {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+@container docs (max-width: 515px) {
+  .ws-map.ws-atlas {
+    & .ws-map-head {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .ws-root {
+      display: flex;
+      justify-content: center;
+    }
+    & .ws-root .ws-attention {
+      display: none;
+    }
+    & .ws-distribution {
+      display: none;
+    }
+    & .ws-reference span small,
+    & .ws-project-line > svg {
+      display: none;
+    }
+    & .ws-person,
+    & .ws-project,
+    & .ws-reference {
+      padding: 8px;
+    }
+    & .ws-cast > span + span {
+      margin-left: -7px;
+    }
+    & .ws-cast small {
+      font-size: var(--ui-time);
+      margin-left: 5px;
+    }
+  }
+}

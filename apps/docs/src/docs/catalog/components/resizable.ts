@@ -16,6 +16,9 @@ export default {
       prop("defaultSize", "number | string", "ResizablePanel 初始尺寸。"),
       prop("withHandle", "boolean", "ResizableHandle 显示可见拖动柄。"),
     ],
+    [
+      "在目录中打开「讲解安排」，拖动中间的分隔线调整正文宽度。也可以用 Tab 聚焦分隔线，再按左右方向键调整。",
+    ],
   ),
   order: 38,
 };

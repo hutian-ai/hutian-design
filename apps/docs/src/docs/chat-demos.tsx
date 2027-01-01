@@ -4,7 +4,15 @@ import {
   useExternalStoreRuntime,
   type ThreadMessageLike,
 } from "@assistant-ui/react";
-import { Terminal, Search, BookOpen, Pencil, Plug } from "lucide-react";
+import {
+  Terminal,
+  Search,
+  BookOpen,
+  Pencil,
+  Plug,
+  RotateCcw,
+  Square,
+} from "lucide-react";
 import { ActivityMarkdown } from "../../../../src/assistant-ui/markdown-text";
 import ThinkingState from "../../../../src/beautiful-ui/thinking-state";
 import ToolChips, {
@@ -16,7 +24,14 @@ import {
   UserMessageBubble,
 } from "../../../../src/chat/message";
 import { Button } from "../../../../src/ui/button";
-import { ChatShowcase } from "../chat-showcase";
+import { OptionSelect } from "../../../../src/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../../../../src/ui/popover";
+import { ChatShowcase, hallNotes } from "../chat-showcase";
+import { DemoPortrait } from "./date-demo";
 
 export function RuntimeScope({ children }: { children: ReactNode }) {
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
@@ -31,68 +46,74 @@ export function RuntimeScope({ children }: { children: ReactNode }) {
     </AssistantRuntimeProvider>
   );
 }
+const outcomes = [
+  { value: "complete", label: "已完成" },
+  { value: "running", label: "进行中" },
+  { value: "neutral", label: "未找到匹配内容" },
+  { value: "failed", label: "失败" },
+  { value: "unconfirmed", label: "结果待确认" },
+] as const;
 function ToolsDemo() {
-  const [state, setState] = useState<
-    "complete" | "running" | "neutral" | "failed" | "unconfirmed"
-  >("complete");
+  const [state, setState] =
+    useState<(typeof outcomes)[number]["value"]>("running");
   const steps: ToolStep[] = [
     {
       id: "search",
       kind: "search",
       icon: <Search className="size-4" />,
       label: "搜索文件",
-      chip: "组件边界 · src",
+      chip: "开放安排 · 策展组",
       mono: false,
       status: "complete",
       statusLabel: "已完成",
-      detail: <p>示例搜索结果：src/chat/message.tsx</p>,
+      detail: <p>找到东展厅、西展厅两份开放安排。</p>,
     },
     {
       id: "file",
       kind: "read",
       icon: <BookOpen className="size-4" />,
       label: "读取文件",
-      chip: "src/chat/message.tsx",
+      chip: "开放安排.md",
       mono: false,
       status: "complete",
       statusLabel: "已完成",
-      detail: <p>演示文件内容，非真实执行回执。</p>,
+      detail: <p>{hallNotes.map((note) => note.quote).join(" ")}</p>,
     },
     {
       id: "edit",
       kind: "edit",
       icon: <Pencil className="size-4" />,
       label: "修改文件",
-      chip: "src/chat/message.tsx",
+      chip: "预约指南.md",
       mono: false,
       status: "complete",
       statusLabel: "已完成",
-      detail: <p>演示修改内容，非真实执行回执。</p>,
+      detail: <p>在两个展厅的标题旁补充开放日期和预约上限。</p>,
     },
     {
       id: "mcp",
       kind: "mcp",
       icon: <Plug className="size-4" />,
       label: "MCP",
-      chip: "文档查询",
+      chip: "场馆知识库",
       mono: false,
       status: "complete",
       statusLabel: "已完成",
-      detail: <p>示例文档查询结果。</p>,
+      detail: <p>{hallNotes[0].detail}</p>,
     },
     {
       id: "read",
       kind: "execute",
       icon: <Terminal className="size-4" />,
       label: "终端",
-      chip: "pnpm typecheck",
+      chip: "pnpm check:guide",
       mono: false,
       hideChipWhenOpen: true,
       status: "complete",
       statusLabel: "已完成",
       detail: (
         <pre className="font-mono text-xs">
-          {"$ pnpm typecheck\n示例输出：类型检查通过。此处不是实际执行回执。"}
+          {"$ pnpm check:guide\n已核对 2 个展厅，共计 235 个预约名额。"}
         </pre>
       ),
     },
@@ -101,7 +122,7 @@ function ToolsDemo() {
       kind: "execute",
       icon: <Terminal className="size-4" />,
       label: "终端",
-      chip: state === "neutral" ? "rg -n keyword example.txt" : "pnpm build",
+      chip: state === "neutral" ? "rg 待定 预约指南.md" : "pnpm build:guide",
       mono: false,
       hideChipWhenOpen: true,
       status: state === "neutral" ? "complete" : state,
@@ -114,99 +135,128 @@ function ToolsDemo() {
       }[state],
       detail: (
         <pre className="font-mono text-xs">
-          {state === "neutral"
-            ? "$ rg -n keyword example.txt\n无输出（演示）"
-            : state === "failed"
-              ? "示例错误：组件导出无法解析。"
-              : state === "unconfirmed"
-                ? "未取得执行端的结果回执。"
-                : "示例输出：构建产物已生成。"}
+          {
+            {
+              neutral: "$ rg 待定 预约指南.md\n没有标记为「待定」的内容。",
+              failed: "无法加载展馆导览图，请检查文件路径。",
+              unconfirmed: "未收到执行设备的结果回执。",
+              running: "正在排版预约指南…",
+              complete: "已生成 清溪展馆预约指南.pdf",
+            }[state]
+          }
         </pre>
       ),
     },
   ];
   return (
-    <div className="w-full space-y-5">
-      <div className="flex flex-wrap gap-2">
-        {(
-          ["complete", "running", "neutral", "failed", "unconfirmed"] as const
-        ).map((s, i) => (
-          <Button
-            key={s}
-            variant={s === state ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => setState(s)}
-          >
-            {["完成", "进行中", "正常空结果", "失败", "未知"][i]}
-          </Button>
-        ))}
+    <>
+      <div className="gallery-tools-heading">
+        <strong>整理预约指南</strong>
+        <OptionSelect
+          size="sm"
+          aria-label="最后一步的演示状态"
+          options={outcomes}
+          value={state}
+          onValueChange={(value) => setState(value as typeof state)}
+        />
       </div>
       <ToolChips steps={steps} />
-    </div>
+    </>
   );
 }
 function ThinkingDemo() {
   const [active, setActive] = useState(false);
   return (
-    <div className="w-full space-y-5">
-      <div className="flex items-center gap-3">
-        <Button size="sm" variant="outline" onClick={() => setActive(!active)}>
-          {active ? "切换为已结束" : "切换为思考中"}
-        </Button>
-        <span className="text-xs text-muted-foreground">公开摘要示例</span>
-      </div>
+    <>
       <ThinkingState
         label={active ? "思考中" : "思考 · 持续了 3 秒"}
         active={active}
         summary={
-          "**核对组件与交互**\n\n1. 核对组件边界。\n2. 检查可访问性与关键异常状态。\n\n这里是公开摘要示例，不是原始思维流。"
+          "**预约信息核对**\n\n东展厅和西展厅分两天开放。东展厅按入场时段分配名额，西展厅按全天预约。"
         }
       />
-    </div>
+      {!active && (
+        <p className="mt-2">
+          建议分开写两个展厅的日期，把开放时间和剩余名额放在同一行。
+        </p>
+      )}
+      <Button
+        className="mt-3"
+        size="sm"
+        variant="ghost"
+        onClick={() => setActive(!active)}
+      >
+        {active ? <Square aria-hidden /> : <RotateCcw aria-hidden />}
+        {active ? "结束演示" : "重播思考状态"}
+      </Button>
+    </>
   );
 }
 function CitationsDemo() {
   return (
-    <div className="w-full">
+    <div className="space-y-3">
+      <p>
+        两个展厅共开放 <strong>235 个名额</strong>。东展厅 5 月 2 日开放，限 140
+        人。西展厅 5 月 3 日开放，限 95 人。
+      </p>
       <ContextCards
         summary="2 份资料 · 2 个片段"
-        chunks={[
-          {
-            id: "foundation",
-            title: "Hutian 颜色与主题",
-            reference: "1",
-            body: "颜色来自统一语义变量。绿色用于主操作、选中、焦点和真实的正常状态。",
-            source: (
-              <a
-                className="text-xs text-primary underline"
-                href="#/foundations/colors"
+        chunks={hallNotes.map(({ title, quote, detail }, index) => ({
+          id: "hall-" + index,
+          title,
+          reference: String(index + 1),
+          body: quote,
+          source: (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="link"
+                  size="xs"
+                  aria-label={"查看原文 · " + title}
+                >
+                  查看原文
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="space-y-2 text-sm leading-relaxed"
               >
-                阅读颜色规范
-              </a>
-            ),
-          },
-          {
-            id: "chat",
-            title: "Chat UI 交互约定",
-            reference: "2",
-            body: "运行中按顺序展开公开内容；只有完成且有答案才默认收起过程，成员身份和正式回答始终保留。",
-            source: (
-              <a
-                className="text-xs text-primary underline"
-                href="#/chat/execution"
-              >
-                阅读执行过程
-              </a>
-            ),
-          },
-        ]}
+                <strong>{title}</strong>
+                <p>{quote}</p>
+                <p>{detail}</p>
+              </PopoverContent>
+            </Popover>
+          ),
+        }))}
       />
     </div>
   );
 }
-const markdown =
-  '# 组件阅读示例\n\n一套组件支持 **持续协作**，并保留清晰的来源与状态。\n\n## 工作结果\n\n- 基础组件统一视觉与交互。\n- Chat UI 负责消息与执行过程呈现。\n\n> 检索候选不代表回答引用；结果提交不代表执行完成。\n\n| 组件层 | 负责内容 |\n| --- | --- |\n| 基础 UI | 控件与可访问交互 |\n| Chat UI | 阅读、输入和执行呈现 |\n\n```tsx\nimport { Button } from "@hutian-ai/design/ui/button";\n\n<Button variant="outline">查看来源</Button>\n```\n\n[继续阅读接入说明](#/installation)';
-export default function ChatDemo({ id }: { id: string }) {
+const markdown = [
+  "# 清溪展馆 · 预约指南",
+  "两馆共开放 **235 个名额**，请按预约日期到场。",
+  "| 展厅 | 开放日期 | 开放时间 | 名额 |\n|---|---|---|---:|\n| 东展厅 | 5 月 2 日 | 09:00–15:00 | 140 |\n| 西展厅 | 5 月 3 日 | 10:00–16:00 | 95 |",
+  "## 入场提醒",
+  "- 东展厅分三场，首场 40 人，后两场各 50 人。\n- 西展厅接受全天预约，入场时请出示预约码。",
+  "> 临时调整参观日期，请先取消原预约。",
+  "[核对两馆的开放安排](#/chat/citations)",
+  "## 预约页配置",
+  '```json\n{ "east": [40, 50, 50], "west": [95] }\n```',
+].join("\n\n");
+const prompts: Record<string, string> = {
+  messages: "东厅入口窄，140 个名额怎么分？",
+  thinking: "预约页怎么排才不容易看错日期？",
+  tools: "江弈，帮我核对名额，出一版预约指南。",
+  citations: "这两天一共能接待多少人？把原文也附上吧。",
+  markdown: "把入场提醒和预约页配置发我看看。",
+};
+export default function ChatDemo({
+  id,
+  afterPlayback,
+}: {
+  id: string;
+  afterPlayback?: ReactNode;
+}) {
   if (
     [
       "thread",
@@ -221,6 +271,7 @@ export default function ChatDemo({ id }: { id: string }) {
     return (
       <ChatShowcase
         key={id}
+        afterPlayback={afterPlayback}
         initialScene={
           id === "approval"
             ? "approval"
@@ -236,26 +287,34 @@ export default function ChatDemo({ id }: { id: string }) {
     );
   return (
     <RuntimeScope>
-      {id === "thinking" ? (
-        <ThinkingDemo />
-      ) : id === "tools" ? (
-        <ToolsDemo />
-      ) : id === "citations" ? (
-        <CitationsDemo />
-      ) : id === "markdown" ? (
-        <ActivityMarkdown text={markdown} />
-      ) : id === "messages" ? (
-        <div className="w-full space-y-8">
-          <div className="flex justify-end">
-            <UserMessageBubble>
-              帮我整理这份资料，并保留引用来源。
-            </UserMessageBubble>
-          </div>
-          <AssistantMessageBody name="林" jobTitle="产品设计师">
-            <ActivityMarkdown text="已整理为三部分：背景、已经确认的约束和下一步行动。\n\n- 核对事实与原始来源。\n- 将待确认项单独说明。\n- 保留后续可执行的动作。" />
-          </AssistantMessageBody>
+      <div className="gallery-chat-snippet chat-surface">
+        <div data-role="user" className="flex justify-end">
+          <UserMessageBubble>{prompts[id]}</UserMessageBubble>
         </div>
-      ) : null}
+        <AssistantMessageBody
+          name="江弈"
+          jobTitle="策略分析"
+          portrait={<DemoPortrait name="江弈" className="size-7" />}
+        >
+          {id === "thinking" ? (
+            <ThinkingDemo />
+          ) : id === "tools" ? (
+            <ToolsDemo />
+          ) : id === "citations" ? (
+            <CitationsDemo />
+          ) : id === "markdown" ? (
+            <div data-slot="turn-answer">
+              <ActivityMarkdown text={markdown} />
+            </div>
+          ) : id === "messages" ? (
+            <ActivityMarkdown
+              text={
+                "建议分成 **三个时段**，首场少放一点，给入口核验留些时间。\n\n- 09:00–11:00　40 人\n- 11:00–13:00　50 人\n- 13:00–15:00　50 人"
+              }
+            />
+          ) : null}
+        </AssistantMessageBody>
+      </div>
     </RuntimeScope>
   );
 }

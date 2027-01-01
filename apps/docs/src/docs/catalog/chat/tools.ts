@@ -4,7 +4,7 @@ export default {
   ...chat(
     "tools",
     "Tool 工具过程",
-    "连续工具按片段聚合，区分搜索、文件、命令、修改和 MCP；每一步保留独立详情。",
+    "点开各步查看工具返回的结果。切换右上角的状态，可对比未完成、无匹配和回执缺失。",
     "src/beautiful-ui/tool-chips.tsx",
     'import ToolChips from "@hutian-ai/design/beautiful-ui/tool-chips";\n\n<ToolChips steps={steps} />',
     [
@@ -35,6 +35,7 @@ export default {
         "false",
       ),
     ],
+    ["切换工具状态，再展开某一步。没有匹配内容、执行失败和缺少回执分别呈现。"],
   ),
   order: 6,
 };

@@ -15,6 +15,9 @@ export default {
       ),
       prop("delayDuration", "number", "TooltipProvider 的等待时间。"),
     ],
+    [
+      "将指针悬停在书签上，或按 Tab 聚焦。收藏后提示改为「取消收藏」，按 Esc 收起提示。",
+    ],
   ),
   order: 18,
 };

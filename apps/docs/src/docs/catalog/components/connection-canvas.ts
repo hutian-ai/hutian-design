@@ -46,6 +46,7 @@ export default {
     ],
     [
       "ConnectionPort 放在相对定位的行内。左列来源使用 side=right，右列目标使用 side=left。端口 ID 在当前画布唯一，目标行加同值的 data-connection-target 可整行接收。",
+      "拖动连线或点选目标设备，比较原连接和待应用的连接。取消可恢复原连接。",
       "标题加 connection-drag，标题内的交互区加 nodrag。窄窗口改为上下排列，应同时保留可点选的操作和文字状态。",
       "连线状态有 active、pending、removed、offline 和 muted。确认前保留生效值，按需显示变更。",
     ],

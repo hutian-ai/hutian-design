@@ -11,6 +11,10 @@ export default {
       prop("value / onValueChange", "string / callback", "当前高亮条目。"),
       prop("onSelect", "(value: string) => void", "CommandItem 选择回调。"),
     ],
+    [
+      "在搜索框输入「清溪」，用上下方向键在预约指南和策展组之间移动，按回车查看内容。",
+      "点「返回搜索」会保留刚才的关键词。清空输入后重新显示最近访问的条目。",
+    ],
   ),
   order: 20,
 };

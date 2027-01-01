@@ -16,6 +16,10 @@ export default {
       ),
       prop("open / onOpenChange", "boolean / callback", "面板的受控状态。"),
     ],
+    [
+      "点「资料详情」从右侧查看两馆的开放安排，原页面保留在面板后方。",
+      "将指南加入书签后按 Esc，原位置显示「已加入书签」。再次打开面板可以移出书签。",
+    ],
   ),
   order: 15,
 };

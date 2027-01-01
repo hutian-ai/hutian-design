@@ -17,6 +17,7 @@ export default {
       ),
       prop("variant", "default | line", "TabsList 样式。", "default"),
     ],
+    ["先在正文与修订记录间切换，再用方向键切换标签。切换时当前文档保持不变。"],
   ),
   order: 21,
 };

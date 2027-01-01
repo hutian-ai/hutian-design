@@ -11,6 +11,10 @@ export default {
       prop("direction", "top | right | bottom | left", "抽屉展开方向。"),
       prop("open / onOpenChange", "boolean / callback", "受控可见状态。"),
     ],
+    [
+      "点「查看任务」展开底部抽屉。勾选西展厅导览后，抽屉和原页面的完成数会同步更新。",
+      "点「完成」或向下拖动可收起抽屉。再次打开时仍保留本页的勾选状态。",
+    ],
   ),
   order: 16,
 };

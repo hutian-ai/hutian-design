@@ -4,7 +4,7 @@ export default {
   ...chat(
     "composer",
     "Composer 输入与发送",
-    "划选正文后，单条引用显示摘要，多条引用合并计数。点击标签可查看原文、编辑注释或移除。",
+    "划选正文添加引用，点标签查看原文或编辑注释。按回车发送，按 Shift + 回车换行。",
     "src/chat/send-button.tsx",
     'import { ChatSendButton } from "@hutian-ai/design/chat/send-button";\n\n<ChatSendButton\n  busy={sending}\n  stopping={stopping}\n  stop={stopCurrent}\n  attachments={hasFiles}\n  label="发送消息"\n/>',
     [

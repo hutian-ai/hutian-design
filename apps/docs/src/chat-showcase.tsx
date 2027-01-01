@@ -1,6 +1,8 @@
 import {
   createContext,
+  type ReactNode,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useId,
@@ -13,12 +15,19 @@ import {
   useExternalStoreRuntime,
   type ThreadMessageLike,
 } from "@assistant-ui/react";
-import { Terminal } from "lucide-react";
+import { BookOpen, FileSearch, RotateCcw, SquarePen } from "lucide-react";
+import { DemoPortrait } from "./docs/date-demo";
+import { PlaybackControls, usePlayback } from "./docs/playback";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "../../../src/ui/tooltip";
+import "./chat-showcase.css";
 import { Thread } from "../../../src/assistant-ui/thread.aui";
 import {
   AssistantMessageBody,
   ChatMessageRoot,
-  ChatFace,
   ChatMessageActions,
   ChatReplyPreview,
   UserMessageContent,
@@ -79,43 +88,171 @@ const labels: Record<Scene, string> = {
 };
 const SceneContext = createContext<{
   scene: Scene;
+  afterPlayback?: ReactNode;
   showCalls?: boolean;
+  frame?: number;
+  run?: number;
+  stop?: () => void;
   setScene: (s: Scene) => void;
   reply: (name: string, text: string) => void;
 }>({ scene: "completed", setScene: () => {}, reply: () => {} });
+export const hallNotes = [
+  {
+    title: "东展厅 · 开放安排",
+    quote: "东展厅 5 月 2 日开放，时间为 09:00–15:00，预约上限 140 人。",
+    detail: "东厅入口较窄，建议错峰入场。首场 40 人，其余两场各 50 人。",
+  },
+  {
+    title: "西展厅 · 开放安排",
+    quote: "西展厅 5 月 3 日开放，时间为 10:00–16:00，预约上限 95 人。",
+    detail: "西厅接受全天预约，参观前请准备好预约码。",
+  },
+];
 const answer =
-  '基础 UI 和聊天 UI 已拆分。\n\n- 消息、输入框与工具过程使用同一套组件。\n- 业务数据和权限由调用方提供。\n\n```tsx\nimport { Button } from "@hutian-ai/design/ui/button";\n```';
+  "东展厅 **5 月 2 日**开放，限 140 人。西展厅 **5 月 3 日**开放，限 95 人。\n\n两个展厅错开一天，建议在预约页上把日期放在馆名旁边。";
+const lookupAnswer =
+  hallNotes.map(({ quote }) => quote).join("\n\n") +
+  "\n\n两馆错开一天开放，建议在预约页上把日期放在馆名旁边。";
+const phases = [
+  "查阅两馆原文",
+  "并行核对两馆",
+  "东展厅已返回",
+  "两份回执已齐",
+  "整理预约指南",
+  "指南已生成",
+];
+const phaseDuration = 2100;
+const firstReceipt = 2;
+
+function lookupBlocks(frame: number, stopped: boolean) {
+  const pending = stopped
+    ? ({ status: "neutral", statusLabel: "已停止，未收到结果" } as const)
+    : ({ status: "running", statusLabel: "处理中" } as const);
+  const complete = { status: "complete", statusLabel: "已完成" } as const;
+  const blocks: ExecutionProjection["blocks"] = [
+    {
+      id: "docs",
+      tool: {
+        id: "docs",
+        kind: "fetch",
+        icon: null,
+        label: "查阅资料",
+        chip: "开放安排",
+        mono: false,
+        ...(frame > 0 ? complete : pending),
+        detail:
+          frame > 0
+            ? hallNotes.map(({ quote }) => quote).join("\n")
+            : pending.statusLabel,
+      },
+    },
+  ];
+  if (!frame) return blocks;
+  hallNotes.forEach(({ title, quote, detail }, i) => {
+    const id = "call-" + i;
+    const model = i ? "演示模型 B" : "演示模型 A";
+    const returned = frame >= i + firstReceipt;
+    blocks.push({
+      id,
+      tool: {
+        id,
+        icon: null,
+        label: "辅助模型",
+        service: "演示网关",
+        chip: title,
+        ...(returned ? complete : pending),
+        mono: false,
+        reviewReceiptId: returned ? id : undefined,
+        auxiliary: {
+          task: "提取字段",
+          title,
+          requestedModel: model,
+          receipt: returned
+            ? {
+                model,
+                result: quote,
+                evidence: [{ quote, line: i + 1 }],
+                missing: [],
+                needsReview: false,
+                outcome: { kind: "complete" },
+                unsupportedNumbers: [],
+              }
+            : undefined,
+        },
+        detail: returned ? detail : pending.statusLabel,
+      },
+    });
+  });
+  return blocks;
+}
+const handout =
+  "# 清溪展馆 · 预约指南\n\n" +
+  hallNotes.map(({ quote, detail }) => quote + "\n\n" + detail).join("\n\n");
+const openingMessages: ThreadMessageLike[] = [
+  {
+    id: "demo-user",
+    role: "user",
+    content: [
+      {
+        type: "text",
+        text: "江弈，帮我核对两馆的日期和名额，再整理一份预约指南。",
+      },
+    ],
+  },
+  {
+    id: "demo-assistant",
+    role: "assistant",
+    content: [{ type: "text", text: answer }],
+  },
+];
 
 function AssistantPreview() {
-  const { scene } = useContext(SceneContext);
-  return <AssistantScene key={scene} />;
+  const { scene, frame, run, showCalls } = useContext(SceneContext);
+  const latest = useAuiState(
+    (s) => s.message.id === s.thread.messages.at(-1)?.id,
+  );
+  // Only the last turn participates. Its expandable rows survive each update.
+  if (showCalls && !latest) return <AssistantScene scene="completed" />;
+  return (
+    <AssistantScene
+      key={frame == null ? scene : run}
+      scene={scene}
+      frame={frame}
+    />
+  );
 }
 
 const scopeQuestion = {
   key: "scope",
-  title: "选择展示范围",
-  choices: ["基础组件", "聊天组件"],
+  title: "导览先从哪一馆开始？",
+  choices: ["东展厅", "西展厅"],
 };
 const demoGroups = [
   [
     scopeQuestion,
     {
       key: "detail",
-      title: "每个组件需要展示哪些内容？",
-      choices: ["仅展示交互效果", "附上用法和代码"],
+      title: "指南里保留哪些信息？",
+      choices: ["只写时间和名额", "加上入口与路线"],
     },
   ],
   [
     {
       key: "theme",
-      title: "用哪种主题演示？",
-      choices: ["跟随系统", "浅色", "深色"],
+      title: "用哪种格式交付指南？",
+      choices: ["网页", "打印版", "两种都要"],
     },
   ],
 ];
 
-function AssistantScene() {
-  const { scene, setScene, reply, showCalls } = useContext(SceneContext);
+function AssistantScene({ scene, frame }: { scene: Scene; frame?: number }) {
+  const { setScene, reply, showCalls, stop, afterPlayback } =
+    useContext(SceneContext);
+  const runId = useId();
+  const branched =
+    showCalls &&
+    (frame != null || scene === "running" || scene === "completed");
+  const responseText = branched ? lookupAnswer : answer;
   const [responses, setResponses] = useState<
     Record<
       string,
@@ -144,7 +281,7 @@ function AssistantScene() {
       scene === "transfer"
         ? {
             stage: "receiving",
-            name: "封面设计.png",
+            name: "展馆导览图.png",
             completed: 2,
             count: 6,
             received: 15 * 1024 * 1024,
@@ -166,10 +303,10 @@ function AssistantScene() {
         ? [
             {
               id: "demo-output",
-              name: "design-notes.md",
-              href: "data:text/plain;charset=utf-8,Hutian%20Design%20demo",
-              loadPreview: async () =>
-                "# 展示数据\n这是一份演示成果，不会请求 Hutian API。",
+              name: "清溪展馆预约指南.md",
+              href:
+                "data:text/plain;charset=utf-8," + encodeURIComponent(handout),
+              loadPreview: async () => handout,
             },
           ]
         : [],
@@ -178,13 +315,13 @@ function AssistantScene() {
         ? [
             {
               id: "demo-approval",
-              title: "运行构建命令",
+              title: "生成预约指南预览",
               status: "pending",
               canAllow: true,
-              details: { rawInput: { command: "pnpm build" } },
+              details: { rawInput: { command: "pnpm build:guide" } },
               options: [
-                { optionId: "once", name: "Allow once", kind: "allow_once" },
-                { optionId: "deny", name: "Reject once", kind: "reject_once" },
+                { optionId: "deny", name: "拒绝", kind: "reject_once" },
+                { optionId: "once", name: "允许一次", kind: "allow_once" },
               ],
             },
           ]
@@ -253,17 +390,26 @@ function AssistantScene() {
             };
           }),
   };
-  // Running scenes show elapsed time from opening this preview, not a fabricated result.
+  // Each replay frame is a local snapshot. Stop its display clock at the
+  // sample time so inspecting a receipt never adds to the recorded duration.
   const [openedAt] = useState(() => new Date().toISOString());
-  if (running) activity.startedAt = openedAt;
+  if (frame != null) {
+    activity.finishedAt = new Date(
+      Date.parse(activity.startedAt) + frame * phaseDuration,
+    ).toISOString();
+  } else if (running) activity.startedAt = openedAt;
   const projection: ExecutionProjection = {
-    final: scene === "completed" ? answer : "",
+    final: scene === "completed" ? responseText : "",
     wait:
       scene === "download"
-        ? { label: "等待封面设计.png 下载", detail: "" }
+        ? { label: "等待展馆导览图.png 下载", detail: "" }
         : undefined,
-    blocks:
-      scene === "waiting"
+    blocks: branched
+      ? lookupBlocks(
+          frame ?? (running ? firstReceipt : phases.length - 1),
+          scene === "cancelled",
+        )
+      : scene === "waiting"
         ? []
         : [
             {
@@ -271,24 +417,29 @@ function AssistantScene() {
               thinking: {
                 startedAt: "2026-11-16T00:00:00Z",
                 completedAt: "2026-11-16T00:00:02Z",
-                summary:
-                  "先确认通用呈现与业务数据的边界，再检查组件引用。此内容为公开摘要的展示示例。",
+                summary: "已找到两个展厅的开放安排，正在核对日期和预约上限。",
               },
             },
             {
               id: "commentary",
               text:
                 scene === "download"
-                  ? "正在等待封面设计.png 下载。"
-                  : "我正在核对组件依赖，并检查聊天输入与执行过程。",
+                  ? "正在等待展馆导览图.png 下载。"
+                  : "我会把两个展厅的开放日期分开写，方便访客选对场次。",
             },
             ...[1, 2].map((n) => ({
               id: `tool-${n}`,
               tool: {
                 id: `tool-${n}`,
-                icon: <Terminal className="size-4" />,
-                label: "终端",
-                chip: n === 1 ? "pnpm typecheck" : "pnpm build",
+                kind: "read" as const,
+                icon:
+                  n === 1 ? (
+                    <BookOpen className="size-4" />
+                  ) : (
+                    <FileSearch className="size-4" />
+                  ),
+                label: "读取资料",
+                chip: hallNotes[n - 1].title,
                 mono: false,
                 status: (scene === "failed" && n === 2
                   ? "failed"
@@ -309,96 +460,40 @@ function AssistantScene() {
                 detail: (
                   <pre className="font-mono">
                     {n === 2 && scene === "failed"
-                      ? "示例错误：无法解析组件导出。"
-                      : "此处为演示输出，不是实际构建回执。"}
+                      ? "西展厅的开放安排暂时无法读取。"
+                      : scene === "unknown"
+                        ? "还没有收到读取结果。"
+                        : scene === "running" && n === 2
+                          ? "正在读取西展厅的开放安排…"
+                          : hallNotes[n - 1].quote}
                   </pre>
                 ),
               },
             })),
           ],
   };
-  // Demonstrate the same source and model branches used in the application
-  // on the Execution page. The quotes are taken from the local example.
-  const branched = showCalls && (scene === "running" || scene === "completed");
-  if (branched) {
-    const quotes = [
-      "消息、输入框与工具过程使用同一套组件。",
-      "业务数据和权限由调用方提供。",
-    ];
-    projection.blocks = [
-      {
-        id: "docs",
-        tool: {
-          id: "docs",
-          kind: "fetch",
-          icon: null,
-          label: "演示 Fetch",
-          chip: "组件说明",
-          mono: false,
-          status: "complete",
-          statusLabel: "已完成",
-          detail: quotes.join("\n"),
-        },
-      },
-      ...quotes.map((quote, i) => {
-        const id = "call-" + i;
-        const title = i ? "应用权限边界" : "聊天组件范围";
-        const model = i ? "演示模型 B" : "演示模型 A";
-        const pending = Boolean(i && running);
-        return {
-          id,
-          tool: {
-            id,
-            icon: null,
-            label: "辅助模型",
-            service: "演示网关",
-            chip: title,
-            status: pending ? ("running" as const) : ("complete" as const),
-            statusLabel: pending ? "处理中" : "已完成",
-            mono: false,
-            reviewReceiptId: pending ? undefined : id,
-            auxiliary: {
-              task: "提取字段",
-              title,
-              requestedModel: model,
-              receipt: pending
-                ? undefined
-                : {
-                    model,
-                    result: quote,
-                    evidence: [{ quote, line: i + 1 }],
-                    missing: !i && running ? ["组件版本"] : [],
-                    needsReview: !i && running,
-                    unsupportedNumbers: [],
-                  },
-            },
-            detail: pending ? "演示调用等待返回" : quote,
-          },
-        };
-      }),
-    ];
-  }
   const body =
     scene === "completed"
-      ? answer
-      : scene === "running" && !branched
-        ? "基础组件已经完成分离，正在检查聊天组合的"
-        : "";
+      ? responseText
+      : frame === 4 && running
+        ? "两馆错开一天开放，正在整理预约指南。"
+        : scene === "running" && !branched
+          ? "已确认东展厅有 140 个名额，西展厅的数据还在核对。"
+          : "";
   return (
     <ChatMessageRoot role="assistant">
       <ChatExecution
-        runId={`design-showcase-${scene}`}
+        runId={`design-showcase-${frame == null ? scene : runId}`}
+        streamFade={frame != null}
         failure={{
           runtimeLabel: "演示设备",
-          reason: "构建失败，无法解析组件导出。",
+          reason: "西展厅的开放安排暂时无法读取，已保留东展厅的核对结果。",
         }}
         activity={activity}
         projection={projection}
         configuration={branched ? { model: "演示主模型" } : undefined}
         onSteer={branched && running ? async () => ({ ok: true }) : undefined}
-        onReview={
-          branched ? (subject) => reply("演示助手", subject) : undefined
-        }
+        onReview={branched ? (subject) => reply("江弈", subject) : undefined}
         stopReceipt={
           scene === "download"
             ? {
@@ -406,7 +501,7 @@ function AssistantScene() {
                   <DownloadCard
                     waitLabel={waitLabel}
                     progress={{
-                      name: "封面设计.png",
+                      name: "展馆导览图.png",
                       status: "暂无新进展",
                       received: 15 * 1024 * 1024,
                       total: 40 * 1024 * 1024,
@@ -419,8 +514,15 @@ function AssistantScene() {
         }
         hasAnswer={Boolean(body)}
         onControl={async (command) => {
-          if (command.kind === "stop") setScene("cancelled");
+          if (command.kind === "stop") {
+            if (branched && stop) stop();
+            else setScene("cancelled");
+          }
           const id = command.requestId;
+          if (id === "demo-approval") {
+            const response = command.response as { optionId?: string };
+            setScene(response.optionId === "once" ? "completed" : "cancelled");
+          }
           if (id?.startsWith("demo-question-")) {
             const response = command.response as (typeof responses)[string];
             setResponses((previous) => ({ ...previous, [id]: response }));
@@ -429,19 +531,22 @@ function AssistantScene() {
         }}
         onRetrieveOutputs={async () => ({
           ok: false,
-          error: "这是成果未确认的演示状态，没有连接执行端。",
+          error: "演示副本离线，暂时无法核对交付记录。",
         })}
         renderBody={(content, controls) => (
           <AssistantMessageBody
-            name="演示助手"
+            name="江弈"
             controls={controls}
             actions={
               scene === "completed" && (
-                <ChatMessageActions onReply={() => reply("演示助手", answer)} />
+                <ChatMessageActions
+                  onReply={() => reply("江弈", responseText)}
+                />
               )
             }
             showTime={scene === "completed"}
-            portrait={<ChatFace name="演" />}
+            portrait={<DemoPortrait name="江弈" className="size-8" />}
+            jobTitle="策略分析"
           >
             {content}
           </AssistantMessageBody>
@@ -449,11 +554,14 @@ function AssistantScene() {
       >
         {body && (
           <div data-conversation-selectable="" data-slot="turn-answer">
-            {branched ? (
+            {branched && scene === "completed" ? (
               <MessagePrimitive.Parts components={{ Text: MarkdownText }} />
             ) : (
               <ActivityMarkdown text={body} />
             )}
+            {scene === "completed" &&
+              frame === phases.length - 1 &&
+              afterPlayback}
           </div>
         )}
       </ChatExecution>
@@ -486,7 +594,7 @@ function UserPreview() {
           </div>
         ))}
         {quoted && (
-          <div className="truncate border-l-2 border-ring px-2 text-xs text-muted-foreground">
+          <div className="truncate border-l-2 border-current/50 px-2 text-xs">
             {quoted}
           </div>
         )}
@@ -501,11 +609,11 @@ function UserPreview() {
 function PreviewComposerActions({ selections }: { selections: boolean }) {
   const attachments = useAuiState((s) => s.composer.attachments.length > 0);
   return (
-    <div className="flex items-center justify-between">
+    <div className="gallery-composer-actions">
       <ComposerAddAttachment />
+      <span aria-hidden="true">按回车发送，Shift + 回车换行</span>
       <ChatSendButton
         selections={selections}
-        showLabel
         busy={false}
         stopping={false}
         attachments={attachments}
@@ -516,7 +624,8 @@ function PreviewComposerActions({ selections }: { selections: boolean }) {
 }
 export function ChatShowcase({
   initialScene = "completed",
-}: { initialScene?: Scene } = {}) {
+  afterPlayback,
+}: { initialScene?: Scene; afterPlayback?: ReactNode } = {}) {
   const root = useRef<HTMLDivElement>(null);
   const scope = { room: "design-preview-" + useId() };
   const selections = useChatSelections(scope);
@@ -524,38 +633,68 @@ export function ChatShowcase({
     root.current
       ?.querySelector<HTMLElement>('[aria-label="消息输入框"]')
       ?.focus();
-  const [scene, setScene] = useState<Scene>(initialScene);
+  const showCalls = initialScene === "running";
+  const [scene, selectScene] = useState<Scene>(initialScene);
+  const [run, setRun] = useState(0);
+  const [stoppedAt, setStoppedAt] = useState<number>();
+  const playback = usePlayback({
+    length: phases.length,
+    interval: phaseDuration,
+    onStep(index) {
+      if (!index) {
+        setRun((current) => current + 1);
+        setStoppedAt(undefined);
+      }
+      selectScene(index === phases.length - 1 ? "completed" : "running");
+    },
+  });
+  const frame = playback.index < 0 ? stoppedAt : playback.index;
+  const { status, pause } = playback;
+  // The workspace keeps its chat tab mounted to preserve a draft and the
+  // selected branch. Never advance the replay behind the project board.
+  useEffect(() => {
+    const thread = root.current;
+    if (!thread || status !== "playing") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) pause();
+    });
+    observer.observe(thread);
+    return () => observer.disconnect();
+  }, [status, pause]);
+  function setScene(next: Scene) {
+    playback.reset();
+    setStoppedAt(undefined);
+    selectScene(next);
+  }
+  function stop() {
+    playback.reset();
+    setStoppedAt(frame ?? firstReceipt);
+    selectScene("cancelled");
+  }
   const [quote, setQuote] = useState<{ name: string; text: string } | null>(
     null,
   );
   const reply = (name: string, text: string) => {
     setQuote({ name, text });
-    document
-      .querySelector<HTMLElement>('.chat-preview [aria-label="消息输入框"]')
-      ?.focus();
+    focus();
   };
-  const [messages, setMessages] = useState<ThreadMessageLike[]>([
-    {
-      id: "demo-user",
-      role: "user",
-      content: [{ type: "text", text: "帮我把设计系统拆分出来，并说明结果。" }],
-    },
-    {
-      id: "demo-assistant",
-      role: "assistant",
-      content: [{ type: "text", text: answer }],
-    },
-  ]);
+  const [messages, setMessages] =
+    useState<ThreadMessageLike[]>(openingMessages);
+  const empty = !messages.length;
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
     messages,
     convertMessage: (message) => ({
       ...message,
+      content:
+        showCalls && message.role === "assistant"
+          ? lookupAnswer
+          : message.content,
       metadata: {
         ...message.metadata,
         custom: {
           ...message.metadata?.custom,
           sourceEventId: message.id,
-          name: message.role === "user" ? "我" : "演示助手",
+          name: message.role === "user" ? "我" : "江弈",
         },
       },
     }),
@@ -590,7 +729,7 @@ export function ChatShowcase({
         accept: "*",
         add: async ({ file }) => ({
           id: crypto.randomUUID(),
-          type: "file",
+          type: file.type.startsWith("image/") ? "image" : "file",
           name: file.name,
           contentType: file.type || "application/octet-stream",
           file,
@@ -617,23 +756,57 @@ export function ChatShowcase({
   );
   return (
     <SceneContext.Provider
-      value={{ scene, setScene, reply, showCalls: initialScene === "running" }}
+      value={{
+        scene,
+        setScene,
+        reply,
+        showCalls,
+        frame,
+        run,
+        stop,
+        afterPlayback,
+      }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
-        <div>
-          <h2 className="text-sm font-semibold">聊天工作面</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            划选消息原文可引用或添加注释。发送、附件与审批仅用于本页演示。
-          </p>
+      <header className="gallery-chat-bar">
+        <div className="gallery-chat-title">
+          <span className="gallery-members" aria-hidden="true">
+            {["江弈", "景澄", "温砚"].map((name) => (
+              <DemoPortrait key={name} name={name} />
+            ))}
+          </span>
+          <strong>清溪展馆 · 策展组</strong>
+          <span aria-live="polite">
+            {stoppedAt != null
+              ? "演示已停止"
+              : frame != null
+                ? `${playback.status === "paused" ? "暂停" : "演示"} · ${phases[frame]}`
+                : "4 位成员 · 本地演示"}
+          </span>
         </div>
+        {showCalls && !empty && <PlaybackControls playback={playback} />}
+        {playback.index >= 0 && (
+          <span
+            className="gallery-execution-progress"
+            aria-hidden="true"
+            style={{
+              transform: `scaleX(${(playback.index + 1) / phases.length})`,
+            }}
+          />
+        )}
         <Select
           value={scene}
-          onValueChange={(value) => setScene(value as Scene)}
+          onOpenChange={(open) => {
+            if (open) playback.pause();
+          }}
+          onValueChange={(value) => {
+            setScene(value as Scene);
+            if (empty) setMessages(openingMessages);
+          }}
         >
-          <SelectTrigger className="w-52" aria-label="聊天展示状态">
+          <SelectTrigger size="sm" aria-label="聊天展示状态">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent align="end" position="popper">
             {Object.entries(labels).map(([key, label]) => (
               <SelectItem key={key} value={key}>
                 {label}
@@ -641,21 +814,41 @@ export function ChatShowcase({
             ))}
           </SelectContent>
         </Select>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            setMessages([]);
-            setQuote(null);
-          }}
-        >
-          空会话
-        </Button>
-      </div>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={empty ? "恢复示例会话" : "空会话"}
+              onClick={() => {
+                if (showCalls) setScene(initialScene);
+                setMessages(empty ? openingMessages : []);
+                setQuote(null);
+                selections.confirm();
+              }}
+            >
+              {empty ? <RotateCcw /> : <SquarePen />}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {empty ? "恢复示例会话" : "切换到空会话"}
+          </TooltipContent>
+        </Tooltip>
+      </header>
       <div
         ref={root}
-        className="chat-preview chat-surface h-[min(760px,76dvh)] min-h-[500px]"
-        style={{ background: "var(--chat-grid), var(--background)" }}
+        className="chat-preview chat-surface gallery-thread"
+        data-execution={showCalls ? playback.status : undefined}
+        onClickCapture={(event) => {
+          if (
+            playback.status === "playing" &&
+            event.target instanceof Element &&
+            event.target.closest(
+              '.flow-trigger, .flow-fold, .flow-record, [data-action="steer"]',
+            )
+          )
+            playback.pause();
+        }}
       >
         <AssistantRuntimeProvider runtime={runtime}>
           <ChatSelectionTools scope={scope} rootRef={root} focus={focus} />
@@ -663,7 +856,7 @@ export function ChatShowcase({
             autoFocus={false}
             components={components}
             composer={{
-              placeholder: "输入消息，体验同一套聊天组件…",
+              placeholder: "给清溪展馆 · 策展组发消息",
               header: (
                 <>
                   <SelectionList scope={scope} items={selections.references} />

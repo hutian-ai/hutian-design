@@ -1,0 +1,165 @@
+/* The preview window frames the examples. Controls and floating layers use
+   the same styles and tokens as the desktop application. */
+.ed-window {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 28rem);
+  min-width: 0;
+  margin-inline: auto;
+  gap: var(--space-4);
+  padding: clamp(var(--space-4), 3vw, var(--space-6));
+  background: var(--desktop-paper);
+  color: var(--foreground);
+  border: 1px solid var(--layer-edge);
+  box-shadow: var(--desktop-depth, var(--menu-shadow));
+  border-radius: var(--desktop-radius-window);
+  font-size: var(--ui-label);
+  line-height: 1.55;
+}
+
+.ed-window[data-example="command"] {
+  padding: 10px;
+}
+.ed-line,
+.ed-heading,
+.ed-bar,
+.ed-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ed-heading,
+.ed-bar {
+  flex-wrap: wrap;
+}
+.ed-heading {
+  gap: var(--space-3);
+}
+.ed-bar {
+  gap: var(--space-2);
+}
+.ed-bar > .ed-note:first-child {
+  margin-right: auto;
+}
+.ed-subject {
+  display: grid;
+  flex: 1 1 9rem;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ed-subject strong {
+  font-weight: var(--ui-strong);
+  font-size: var(--hutian-ui-size, 15px);
+  line-height: 1.5;
+  letter-spacing: -0.015em;
+}
+.ed-note,
+.ed-subject > span {
+  color: var(--muted-foreground);
+  font-size: var(--ui-detail);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.ed-contact {
+  display: grid;
+  grid-template-columns: 4em minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+}
+.ed-contact [data-slot="field-description"],
+.ed-contact [data-slot="field-error"] {
+  grid-column: 2;
+  font-size: var(--ui-detail);
+}
+.ed-list {
+  display: grid;
+  min-width: 0;
+}
+.ed-row {
+  padding-block: var(--space-3);
+  font-size: var(--ui-label);
+}
+.ed-row + .ed-row {
+  border-top: 1px solid var(--border);
+}
+.ed-list[data-view="list"] .ed-row {
+  padding-block: var(--space-2);
+}
+.ed-list:is([data-view="grid"], [data-view="calendar"]) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr));
+  gap: var(--space-2);
+}
+.ed-list:is([data-view="grid"], [data-view="calendar"]) .ed-row {
+  flex-direction: column;
+  align-items: start;
+  border: 0;
+  border-radius: 10px;
+  background: var(--control-hover);
+  padding: 12px;
+  gap: var(--space-1);
+}
+.ed-list:is([data-view="grid"], [data-view="calendar"]) .ed-note {
+  margin: 0;
+}
+.ed-list[data-view="calendar"] .ed-note:first-child {
+  color: var(--primary-text);
+  font-weight: var(--ui-strong);
+}
+.ed-link > span {
+  flex: none;
+}
+@container (max-width: 325px) {
+  .ed-link {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+  }
+  .ed-row {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .ed-heading {
+    gap: var(--space-3);
+  }
+}
+
+.ed-window[data-example="settings"] {
+  align-self: flex-start;
+  margin-block-start: clamp(0px, 27dvh - 206px, 80px);
+}
+.ed-window[data-example="motion"] {
+  width: min(100%, 37rem);
+  @container (max-width: 460px) {
+    & .ed-heading {
+      gap: var(--space-1);
+    }
+    & .ed-subject {
+      flex-basis: calc(100% - 52px);
+    }
+    & .ed-heading > button {
+      margin-top: var(--space-2);
+    }
+  }
+}
+.ed-window:is([data-example="settings"], [data-example="switch"]) {
+  background: var(--desktop-panel);
+  backdrop-filter: var(--layer-blur);
+  & [data-slot="settings-card"] {
+    background: var(--desktop-paper);
+    box-shadow: 0 0 0 0.5px var(--desktop-line);
+  }
+}
+.ed-dialog-heading[data-slot="dialog-header"] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  align-items: center;
+  padding-right: var(--space-6);
+  text-align: start;
+  & > svg {
+    grid-row: span 2;
+  }
+}

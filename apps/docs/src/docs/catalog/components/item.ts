@@ -16,6 +16,7 @@ export default {
       ),
       prop("size", "default | sm", "列表密度。", "default"),
     ],
+    ["点资料标题展开摘要，再点收起。点右侧星标切换收藏，不影响展开状态。"],
   ),
   order: 25,
 };

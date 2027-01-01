@@ -11,6 +11,9 @@ export default {
       prop("open / onOpenChange", "boolean / callback", "受控展开状态。"),
       prop("defaultOpen", "boolean", "非受控初始展开状态。"),
     ],
+    [
+      "「预约须知」默认展开。点「展厅导览图」可同时阅读两段说明，再点标题只收起这一段。",
+    ],
   ),
   order: 35,
 };

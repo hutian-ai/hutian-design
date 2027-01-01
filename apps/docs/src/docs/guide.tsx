@@ -1,5 +1,8 @@
-import { useEffect, useState, useRef } from "react";
+import { lazy, useEffect, useState, useRef } from "react";
 import { layoutChange } from "../../../../src/hooks/use-workbench-layout";
+import { toast } from "sonner";
+import { Button } from "../../../../src/ui/button";
+import { contrastRatio } from "../../../../src/ui/palette";
 import { useTheme } from "next-themes";
 import {
   Table,
@@ -9,31 +12,60 @@ import {
   TableHead,
   TableCell,
 } from "../../../../src/ui/table";
-import { ArrowRight, Layers, MessageSquare, Palette } from "lucide-react";
-import { componentPages, chatPages, type DocPage } from "./catalog";
+import {
+  Copy,
+  ArrowRight,
+  ListChecks,
+  Inbox,
+  MessageCircle,
+  Settings2,
+} from "lucide-react";
+import type { DocPage } from "./catalog";
 import { Badge } from "../../../../src/ui/badge";
 import { Alert, AlertDescription } from "../../../../src/ui/alert";
-import { CodeBlock } from "./parts";
+import { CodeBlock, PreviewTools, Stage } from "./parts";
 import {
-  defaultFamily,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from "../../../../src/ui/tabs";
+import {
   blueGlassFamily,
+  hutianGreenFamily,
 } from "../../../../src/ui/appearance-themes";
 
+const WorkspaceScene = lazy(() => import("./workspace-scene"));
 const swatches = [
   ["background", "画布"],
   ["card", "内容表面"],
+  ["popover", "纯色阅读底"],
   ["surface-raised", "抬升表面"],
   ["surface-active", "活动表面"],
   ["border", "默认边线"],
+  ["desktop-paper", "阅读区"],
+  ["desktop-panel", "浮层表面"],
+  ["desktop-line", "内容分隔"],
+  ["desktop-rim", "玻璃边缘"],
+  ["desktop-track", "分段控件底色"],
+  ["desktop-inset", "嵌入式输入"],
+  ["control-surface", "次要按钮底色"],
+  ["control-border", "控件边线"],
+  ["control-hover", "悬停"],
+  ["control-selected", "已选中"],
+  ["control-focus", "焦点外圈"],
+  ["layer-fill", "弹层底色"],
+  ["layer-scrim", "模态遮罩"],
   ["foreground", "正文"],
-  ["muted-foreground", "次要正文"],
-  ["faint", "元数据"],
+  ["desktop-secondary", "次级文字"],
+  ["desktop-tertiary", "可读弱提示"],
   ["brand", "工作台强调色"],
   ["button-primary", "主操作底色"],
   ["primary-text", "交互文字"],
   ["button-primary-foreground", "主操作文字"],
   ["tone-jade", "青绿标识"],
   ["tone-blue", "蓝色标识"],
+  ["tone-indigo", "靛蓝标识"],
   ["tone-violet", "紫色标识"],
   ["tone-amber", "琥珀标识"],
   ["tone-rose", "玫红标识"],
@@ -42,6 +74,39 @@ const swatches = [
   ["warning", "等待"],
   ["destructive", "失败"],
 ] as const;
+
+const contrastPairs = [
+  ["正文", "foreground", "popover"],
+  ["次级文字", "desktop-secondary", "popover"],
+  ["弱提示", "desktop-tertiary", "popover"],
+  ["交互文字", "primary-text", "popover"],
+  ["主按钮", "button-primary-foreground", "button-primary"],
+] as const;
+
+// Computed sRGB colors may be serialized as rgb(), rgba() or color(srgb …).
+// Preserve straight alpha and leave other color spaces in CSS notation.
+function swatchValue(el: HTMLElement) {
+  const color = getComputedStyle(el).backgroundColor;
+  const srgb = color.startsWith("color(srgb ");
+  if (!srgb && !/^rgba?\(/.test(color)) return color;
+  const channels = color
+    .slice(color.indexOf("(") + 1, -1)
+    .replace(/^srgb /, "")
+    .split(/[ ,/]+/)
+    .map(Number);
+  if (
+    channels.length < 3 ||
+    channels.length > 4 ||
+    !channels.every(Number.isFinite)
+  )
+    return color;
+  const bytes = channels.map((n, i) =>
+    Math.round(n * (srgb || i === 3 ? 255 : 1)),
+  );
+  if (bytes.some((n) => n < 0 || n > 255)) return color;
+  if (bytes[3] === 255) bytes.pop();
+  return "#" + bytes.map((n) => n.toString(16).padStart(2, "0")).join("");
+}
 
 function ColorSwatches() {
   const { resolvedTheme } = useTheme();
@@ -55,24 +120,28 @@ function ColorSwatches() {
       if (!colors) return;
       setValues(
         Object.fromEntries(
-          Array.from(colors, (el) => [
-            el.dataset.swatch,
-            getComputedStyle(el).backgroundColor,
-          ]),
+          Array.from(colors, (el) => [el.dataset.swatch, swatchValue(el)]),
         ),
       );
     };
+    const preferences = [
+      "(prefers-contrast: more)",
+      "(prefers-reduced-transparency: reduce)",
+    ].map((query) => window.matchMedia(query));
+    for (const pref of preferences) pref.addEventListener("change", update);
     const frame = requestAnimationFrame(update);
     window.addEventListener(layoutChange, update);
     return () => {
       cancelAnimationFrame(frame);
+      for (const pref of preferences)
+        pref.removeEventListener("change", update);
       window.removeEventListener(layoutChange, update);
     };
   }, [resolvedTheme]);
   return (
     <>
       <div className="mb-5 grid gap-3 sm:grid-cols-2">
-        {[defaultFamily, blueGlassFamily].map((family) => {
+        {[blueGlassFamily, hutianGreenFamily].map((family) => {
           const glass = family.glass[mode];
           const palette = family[mode];
           return (
@@ -94,7 +163,7 @@ function ColorSwatches() {
               </div>
               <div
                 className="flex items-center justify-between gap-2 p-4 text-xs"
-                style={{ background: palette.panel, color: palette.text }}
+                style={{ background: palette.canvas, color: palette.text }}
               >
                 <span>阅读区</span>
                 <span style={{ color: glass.link }}>交互文字</span>
@@ -110,6 +179,33 @@ function ColorSwatches() {
           );
         })}
       </div>
+      <div className="docs-contrast">
+        {contrastPairs.map(([title, ink, surface]) => {
+          const ratio =
+            values[ink]?.startsWith("#") &&
+            values[surface]?.startsWith("#") &&
+            values[ink].length === 7 &&
+            values[surface].length === 7
+              ? contrastRatio(values[ink], values[surface]).toFixed(2) + "∶1"
+              : "—";
+          return (
+            <div key={ink}>
+              <span
+                style={{
+                  color: `var(--${ink})`,
+                  background: `var(--${surface})`,
+                }}
+              >
+                {title}
+              </span>
+              <strong>{ratio}</strong>
+            </div>
+          );
+        })}
+      </div>
+      <p className="docs-contrast-note">
+        前四项以纯色阅读底计算，主按钮使用自身底色。玻璃叠层的实际对比度会随背景变化。
+      </p>
       <div ref={preview} className="docs-swatches">
         {swatches.map(([token, label]) => (
           <div key={token} className="docs-swatch">
@@ -118,6 +214,22 @@ function ColorSwatches() {
               style={{ background: `var(--${token})` }}
             />
             <strong>{label}</strong>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label={"复制变量 --" + token}
+              title={"复制 var(--" + token + ")"}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText("var(--" + token + ")");
+                  toast.success("已复制 --" + token);
+                } catch {
+                  toast.error("无法访问剪贴板，请手动选择变量名。");
+                }
+              }}
+            >
+              <Copy />
+            </Button>
             <code>--{token}</code>
             <span>{values[token]}</span>
           </div>
@@ -130,118 +242,117 @@ function ColorSwatches() {
 const typeRoles = [
   ["title", "工作台页面标题", "strong"],
   ["heading", "目录和分区标题", "strong"],
+  ["body", "一起确认周末的展厅预约。", null],
   ["label", "目录行标题", "medium"],
   ["detail", "来源、状态与辅助说明", null],
-  ["time", "时间与日期 · 16:40", null],
+  ["time", "时间戳 · 16:40", null],
 ] as const;
 
-export default function Guide({ page }: { page: DocPage }) {
+const scenes = [
+  {
+    id: "date-picker",
+    name: "项目",
+    icon: ListChecks,
+    hint: "点日期改期，点任务名编辑，勾选完成后可以撤销。",
+    link: "日期选择",
+  },
+  {
+    id: "selection-bar",
+    name: "收件箱",
+    icon: Inbox,
+    hint: "进入多选，试试全选、取消和批量处理。",
+    link: "多选工具栏",
+  },
+  {
+    id: "settings",
+    name: "设置",
+    icon: Settings2,
+    hint: "关闭桌面提醒，看看哪些通知仍会保留。",
+    link: "设置分组",
+  },
+  {
+    id: "thread",
+    name: "聊天",
+    icon: MessageCircle,
+    hint: "切换对话场景，试试回复和消息操作。",
+    link: "对话视图",
+  },
+];
+function Overview() {
+  const [active, select] = useState(scenes[0].id);
+  const scene = scenes.find((s) => s.id === active) ?? scenes[0];
+  const [revision, reset] = useState(0);
+  return (
+    <div id="overview">
+      <Tabs value={active} onValueChange={select} className="docs-preview">
+        <div className="docs-preview-toolbar">
+          <strong className="docs-intro-title" aria-hidden>
+            交互总览
+          </strong>
+          <TabsList aria-label="交互场景">
+            {scenes.map(({ id, name, icon: Icon }) => (
+              <TabsTrigger key={id} value={id}>
+                <Icon />
+                {name}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <PreviewTools onReset={() => reset((i) => i + 1)} />
+        </div>
+        {scenes.map(({ id }) => (
+          <TabsContent value={id} key={id}>
+            <Stage key={revision} id={id} chat={id === "thread"} />
+          </TabsContent>
+        ))}
+      </Tabs>
+      <div className="docs-scene-meta">
+        <span>{scene.hint}</span>
+        <a
+          href={"#/" + (active === "thread" ? "chat/" : "components/") + active}
+        >
+          {scene.link}
+          <ArrowRight />
+        </a>
+      </div>
+      <div className="docs-quick">
+        <a href="#/scenes/workspace">体验协作动效 →</a>
+        <span>常用组件</span>
+        {[
+          ["button", "按钮"],
+          ["dialog", "弹窗"],
+          ["dropdown-menu", "菜单"],
+          ["field", "表单"],
+          ["item", "列表"],
+          ["sonner", "轻提示"],
+        ].map(([id, name]) => (
+          <a key={id} href={"#/components/" + id}>
+            {name}
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+export default function Guide({
+  page,
+  section,
+}: {
+  page: DocPage;
+  section?: string | null;
+}) {
   switch (page.id) {
+    case "scenes/workspace":
+      return <WorkspaceScene key={section} section={section} />;
     case "introduction":
-      return (
-        <>
-          <div className="docs-intro-note">
-            <span className="docs-status-dot" />
-            Hutian Design · MIT 开源项目
-          </div>
-          <section id="overview">
-            <h2>从界面到持续协作</h2>
-            <p>
-              这里集中维护 Hutian
-              的主题、基础控件与聊天交互。文档中的预览直接使用组件源码，可以查看状态、操作控件和复制用法。
-            </p>
-            <div className="docs-entry-grid">
-              {[
-                {
-                  title: "设计基础",
-                  desc: "颜色、排版、密度与可访问性。",
-                  href: "foundations/colors",
-                  icon: Palette,
-                  label: "4 篇规范",
-                },
-                {
-                  title: "基础组件",
-                  desc: "输入、导航、浮层与反馈。",
-                  href: "components/button",
-                  icon: Layers,
-                  label: `${componentPages.length} 个组件`,
-                },
-                {
-                  title: "Chat UI",
-                  desc: "消息、工具、思考、审批与交付。",
-                  href: "chat/thread",
-                  icon: MessageSquare,
-                  label: `${chatPages.length} 篇组件文档`,
-                },
-              ].map((c) => (
-                <a key={c.href} href={`#/${c.href}`} className="docs-entry">
-                  <c.icon className="size-5 text-primary" />
-                  <span className="mt-5 text-base font-medium">{c.title}</span>
-                  <span className="mt-2 text-sm leading-6 text-muted-foreground">
-                    {c.desc}
-                  </span>
-                  <span className="mt-5 flex items-center justify-between text-xs text-muted-foreground">
-                    {c.label}
-                    <ArrowRight className="size-4" />
-                  </span>
-                </a>
-              ))}
-            </div>
-          </section>
-          <section id="usage">
-            <h2>如何使用这份文档</h2>
-            <ol>
-              <li>先了解颜色、排版和密度，再按任务选择组件。</li>
-              <li>在组件页操作预览，核对普通、加载、禁用和异常状态。</li>
-              <li>
-                复制用法，从属性说明定位接口；需要修改时按需打开组件源码。
-              </li>
-              <li>
-                涉及 Matrix、Dock、权限或资源数据时，回到 Hutian 应用接入。
-              </li>
-            </ol>
-            <CodeBlock
-              code={
-                'import { Button } from "@hutian-ai/design/ui/button";\nimport { Thread } from "@hutian-ai/design/assistant-ui/thread.aui";\n\n<Button variant="outline">查看资料</Button>'
-              }
-            />
-          </section>
-          <section id="guidelines">
-            <h2>组件与业务各自负责什么</h2>
-            <div className="docs-table-wrap">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>设计系统</TableHead>
-                    <TableHead>消费应用</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow>
-                    <TableCell>主题、控件、消息阅读与执行呈现</TableCell>
-                    <TableCell>成员、会话、资源、权限与业务动作</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>通过 props、slots 和回调接入</TableCell>
-                    <TableCell>提供真实数据、原生回执和授权资源</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>维护通用交互与可访问性</TableCell>
-                    <TableCell>验证真实后端与跨设备使用路径</TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </div>
-          </section>
-        </>
-      );
+      return <Overview />;
     case "installation":
       return (
         <>
           <section id="overview">
             <h2>准备本地项目</h2>
             <p>
-              当前包名为 <code>@hutian-ai/design</code>，尚未发布
+              本轮玻璃样式在组件站单独启用。消费应用仍使用原有样式。当前包名为{" "}
+              <code>@hutian-ai/design</code>，尚未发布
               npm。将设计项目与消费应用放在同一父目录，先安装并构建设计项目。
             </p>
             <CodeBlock
@@ -306,28 +417,27 @@ export default function Guide({ page }: { page: DocPage }) {
       return (
         <>
           <section id="overview">
-            <h2>清晰、紧凑、可信</h2>
+            <h2>让内容和操作靠在一起</h2>
             <p>
-              Hutian
-              面向长时间阅读与持续协作。以稳定网格、字号、明度和薄边线建立层级，让内容和下一步动作容易找到。
+              项目里先看到任务，收件箱里先看到发来消息的人。控制项只占它需要的空间，展开与收起时保持阅读位置。
             </p>
             <div className="docs-principles">
               {[
                 [
-                  "秩序优先",
-                  "同类对象保持可预测的阅读顺序，用排版与间距组织信息。",
+                  "内容优先",
+                  "用字号、留白和对齐组织一组内容。让图标与头像提示对象，状态同时使用文字或图形。",
                 ],
                 [
-                  "状态有来源",
-                  "组件呈现应用提供的事实；不从动画、文本或等待时间推测成功。",
+                  "操作留在原处",
+                  "改期紧贴日期展开，多选沿用原列表。需要确认一件事时才打开弹窗，关闭后把焦点还给触发项。",
                 ],
                 [
-                  "单一强调色",
-                  "主操作和当前入口使用蓝紫色。状态同时提供文字，标识保留青绿色。",
+                  "玻璃有分工",
+                  "导航和浮层透出环境色，正文使用更实的底色。遵循减少透明度和减少动态效果的偏好。",
                 ],
                 [
-                  "组合已有组件",
-                  "基础交互由 Radix / shadcn 提供，聊天上下文与滚动由 assistant-ui 承担。",
+                  "动作可预期",
+                  "悬停与键盘聚焦都能找到下一步。可逆操作提供撤销，危险操作说明影响，远程结果以实际回执为准。",
                 ],
               ].map(([t, b], i) => (
                 <div key={t}>
@@ -359,7 +469,8 @@ export default function Guide({ page }: { page: DocPage }) {
           <section id="overview">
             <h2>语义颜色</h2>
             <p>
-              上方两组色样比较预设的渐变取色、阅读区和强调色。下方显示文档当前使用的基础变量。可在右上角切换浅色和深色。
+              在右上角切换主题和外观，对照下方色板的实际值。点复制图标可直接复用
+              CSS 变量。
             </p>
             <ColorSwatches />
           </section>
@@ -411,9 +522,10 @@ export default function Guide({ page }: { page: DocPage }) {
                     style={{
                       fontSize: "var(--ui-" + role + ")",
                       fontWeight: weight ? "var(--ui-" + weight + ")" : 400,
-                      color: weight
-                        ? "var(--foreground)"
-                        : "var(--muted-foreground)",
+                      color:
+                        weight || role === "body"
+                          ? "var(--foreground)"
+                          : "var(--muted-foreground)",
                     }}
                   >
                     {label}
@@ -441,9 +553,9 @@ export default function Guide({ page }: { page: DocPage }) {
                   {[
                     ["页面标题", "20px，窄屏 18px", "工作台页面"],
                     ["分区标题", "17px", "紧凑目录和分区"],
-                    ["列表标题", "13.5px", "普通行 500，未读行 600"],
+                    ["列表标题", "13px", "普通行 500，未读行 600"],
                     ["辅助信息", "12px", "来源、状态和说明"],
-                    ["时间", "11.5px", "日期和时间使用等宽数字"],
+                    ["时间", "11px", "时间戳使用等宽数字"],
                     ["聊天正文", "15px", "消息与公开说明"],
                   ].map((r) => (
                     <TableRow key={r[0]}>
@@ -470,18 +582,21 @@ export default function Guide({ page }: { page: DocPage }) {
         <>
           <section id="overview">
             <h2>间距节奏</h2>
+            <p>两条竖线之间是实际间距，右侧标注常用场景。</p>
             <div className="space-y-5 rounded-md border p-6">
-              {[4, 8, 12, 18, 24, 32].map((n) => (
+              {[4, 8, 12, 16, 20, 24, 32].map((n) => (
                 <div key={n} className="flex items-center gap-5">
                   <span className="w-12 text-right font-mono text-xs text-muted-foreground">
                     {n}px
                   </span>
-                  <div
-                    className="h-3 rounded-sm bg-primary/70"
-                    style={{ width: n * 6 }}
-                  />
+                  <div className="w-12">
+                    <div
+                      className="box-content h-5 border-x border-primary bg-control-selected"
+                      style={{ width: `var(--space-${n / 4})` }}
+                    />
+                  </div>
                   <span className="text-xs text-muted-foreground">
-                    {n <= 8 ? "组件内部" : n <= 18 ? "相关内容" : "区块分隔"}
+                    {n <= 8 ? "组件内部" : n <= 16 ? "相关内容" : "区块分隔"}
                   </span>
                 </div>
               ))}
@@ -512,7 +627,7 @@ export default function Guide({ page }: { page: DocPage }) {
                     ["工作台桌面横向留白", "20–36px"],
                     ["聊天阅读列", "随可用宽度和阅读偏好调整"],
                     ["过程图标 / 图文间距", "16px / 8px"],
-                    ["常用圆角", "6–8px"],
+                    ["菜单项 / 控件 / 分组 / 浮层", "圆角 6 / 8 / 10 / 14px"],
                   ].map((r) => (
                     <TableRow key={r[0]}>
                       {r.map((c) => (
@@ -536,11 +651,26 @@ export default function Guide({ page }: { page: DocPage }) {
       return (
         <>
           <section id="overview">
-            <h2>让状态可理解</h2>
+            <h2>交互反馈</h2>
+            <p>
+              点「书签」切换收藏状态，点「开放时间」查看浮层，再打开「资料详情」。按
+              Esc 关闭后可继续用键盘操作。
+            </p>
+            <Stage id="motion" />
+            <h3>跨区域动效</h3>
+            <p>
+              <a href="#/scenes/workspace?section=preview">组织全景</a>
+              从项目卡的位置展开和返回。
+              <a href="#/scenes/workspace?section=board">项目看板</a>
+              让任务沿状态移动，旁边的卡片同时让位。
+              <a href="#/chat/execution">执行过程</a>
+              按回执更新，手动展开时暂停演示。减少动态效果时保留状态、文字和焦点。
+            </p>
+            <h3>状态提示</h3>
             <div className="flex flex-wrap gap-3">
-              <Badge>已完成</Badge>
-              <Badge variant="secondary">等待确认</Badge>
-              <Badge variant="destructive">未完成</Badge>
+              <Badge variant="positive">已完成</Badge>
+              <Badge variant="warning">等待确认</Badge>
+              <Badge variant="danger">保存失败</Badge>
               <Badge variant="outline">已停止</Badge>
             </div>
             <p>
@@ -559,7 +689,9 @@ export default function Guide({ page }: { page: DocPage }) {
           <section id="guidelines">
             <h2>克制的动效</h2>
             <p>
-              控件 hover/focus 约 120–160ms；面板展开约 160–220ms。遵守
+              悬停与按下用 110ms，开关、浮层用 170ms，侧边面板用
+              220ms。项目卡展开用 420ms，任务跨列用 460ms。同批任务每隔 65ms
+              启动，最多错开 260ms。键盘焦点即时出现。遵守
               prefers-reduced-motion，不用动画推断进度，不用装饰性打字机效果模拟真实响应。
             </p>
             <CodeBlock

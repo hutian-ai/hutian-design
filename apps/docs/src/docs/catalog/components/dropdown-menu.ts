@@ -11,7 +11,11 @@ export default {
       prop("open / onOpenChange", "boolean / callback", "菜单的受控状态。"),
       prop("onSelect", "(event) => void", "DropdownMenuItem 被激活时调用。"),
     ],
-    ["菜单项放在 DropdownMenuGroup 内；危险命令与普通命令分组。"],
+    [
+      "打开「更多操作」，用上下方向键移动，按回车执行当前命令。按 Esc 可直接收起菜单。",
+      "点「归档」后可在提示中撤销，也可以重新打开菜单，选「移回团队资料」。",
+      "菜单项放在 DropdownMenuGroup 内，危险命令与普通命令分组。",
+    ],
   ),
   order: 19,
 };
