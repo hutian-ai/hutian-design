@@ -236,6 +236,7 @@ export function ChatMemberName({
 export function AssistantMessageBody({
   controls,
   portrait,
+  timeInByline = false,
   showTime,
   actions,
   name,
@@ -247,6 +248,7 @@ export function AssistantMessageBody({
 }: {
   controls?: ReactNode;
   portrait?: ReactNode;
+  timeInByline?: boolean;
   showTime?: boolean;
   actions?: ReactNode;
   name?: string;
@@ -298,6 +300,7 @@ export function AssistantMessageBody({
             <ChatMemberName name={name || "助手"} jobTitle={jobTitle} />
           </div>
         )}
+        {timeInByline && showTime && <MessageTime />}
         {controls}
       </div>
       <div data-slot="message-body" className="col-start-2 mt-2 min-w-0">
@@ -307,7 +310,7 @@ export function AssistantMessageBody({
           </p>
         )}
         {children}
-        <MessageFooter showTime={showTime} actions={actions} />
+        <MessageFooter showTime={!timeInByline && showTime} actions={actions} />
       </div>
     </div>
   );

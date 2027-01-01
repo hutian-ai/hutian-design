@@ -957,6 +957,7 @@ export function ChatExecution({
   renderWorkingIndicator,
   streamFade,
   hasAnswer = false,
+  inlineDuration = false,
   waitingFor,
   onReview,
   reviews,
@@ -1266,6 +1267,52 @@ export function ChatExecution({
     !hasActiveInteraction &&
     !lastNotice &&
     !tools.some((t) => t.status === "failed" || t.status === "unconfirmed");
+  // Only fold routine completed runs into the byline. A warning, approval or
+  // review with multiple participants keeps its full signature in the body.
+  const compact =
+    inlineDuration &&
+    answered &&
+    !lastNotice &&
+    auxiliaryCount === 0 &&
+    !hasActiveInteraction &&
+    !tools.some((t) => t.status === "failed" || t.status === "unconfirmed");
+  const workHeader =
+    terminal &&
+    showProcess &&
+    (hasProcessDetails ? (
+      <CollapsibleTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          data-slot="turn-work-header"
+          title={compact ? label : undefined}
+          className="h-auto min-h-6 max-w-full gap-1 px-0 text-left text-xs font-normal whitespace-normal text-muted-foreground [overflow-wrap:anywhere] has-[>svg]:px-0 hover:bg-transparent hover:text-foreground dark:hover:bg-transparent"
+        >
+          {answered && auxiliaryCount > 0 ? (
+            <ExecutionSignature
+              tools={tools}
+              model={mainModel}
+              elapsed={seconds !== undefined ? duration(seconds) : undefined}
+            />
+          ) : compact && seconds !== undefined ? (
+            duration(seconds)
+          ) : (
+            label
+          )}
+          <ChevronDown
+            className={`size-4 transition-transform ${open ? "" : "-rotate-90"}`}
+          />
+        </Button>
+      </CollapsibleTrigger>
+    ) : stoppedWait ? null : (
+      <p
+        data-slot="turn-work-header"
+        title={compact ? label : undefined}
+        className="text-xs text-muted-foreground [overflow-wrap:anywhere]"
+      >
+        {compact && seconds !== undefined ? duration(seconds) : label}
+      </p>
+    ));
   const controls =
     (showProcess && hasProcessDetails) || configuration?.assistance ? (
       <div data-slot="execution-actions">
@@ -1328,42 +1375,7 @@ export function ChatExecution({
         {hasContent &&
           renderBody(
             <div data-slot="turn-execution-body" className="space-y-2">
-              {terminal &&
-                showProcess &&
-                (hasProcessDetails ? (
-                  <CollapsibleTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      data-slot="turn-work-header"
-                      className="h-auto min-h-6 max-w-full gap-1 px-0 text-left text-xs font-normal whitespace-normal text-muted-foreground [overflow-wrap:anywhere] has-[>svg]:px-0 hover:bg-transparent hover:text-foreground dark:hover:bg-transparent"
-                    >
-                      {answered && auxiliaryCount > 0 ? (
-                        <ExecutionSignature
-                          tools={tools}
-                          model={mainModel}
-                          elapsed={
-                            seconds !== undefined
-                              ? duration(seconds)
-                              : undefined
-                          }
-                        />
-                      ) : (
-                        label
-                      )}
-                      <ChevronDown
-                        className={`size-4 transition-transform ${open ? "" : "-rotate-90"}`}
-                      />
-                    </Button>
-                  </CollapsibleTrigger>
-                ) : stoppedWait ? null : (
-                  <p
-                    data-slot="turn-work-header"
-                    className="text-xs text-muted-foreground [overflow-wrap:anywhere]"
-                  >
-                    {label}
-                  </p>
-                ))}
+              {!compact && workHeader}
               {showProcess && (
                 <CollapsibleContent
                   forceMount
@@ -1819,7 +1831,14 @@ export function ChatExecution({
                   </div>
                 )}
             </div>,
-            controls,
+            compact ? (
+              <>
+                {workHeader}
+                {controls}
+              </>
+            ) : (
+              controls
+            ),
           )}
       </Collapsible>
       {stoppedWait &&

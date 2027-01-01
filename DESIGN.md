@@ -24,7 +24,7 @@
 
 - 当前聊天界面以 [VoltOps 控制台](https://console.voltagent.dev/demo)为视觉参考。私聊和群聊共用[连续对话](docs/chat.md)和输入框。目录、点名与讨论参考 Discord / Slack。正文、输入和执行操作参考 Codex / ZCode。本人消息靠右，成员回答直接排在头像与名称下方。现行尺寸和颜色见[布局配置](docs/design/chat/layout.json)及[主题令牌](docs/design/chat/tokens.json)。
 
-- 延续 VoltAgent/VoltOps 固定基线 `44b4c8e4998ce56095b2f0e4eaf1a988f5e6d0de`：桌面默认主题「壶天青」在深色模式下使用纯黑阅读区和炭灰控件。品牌色取自 Hutian Logo（`#03CE97`）。聊天主题的浅色主按钮为深绿底白字，深色主按钮使用品牌绿。浅色参考 Nuxt UI 官方 Dashboard 和 Chat 模板，采用半透明白色阅读面，导航透出水青到雾蓝的渐变。浅色「蓝紫玻璃」的独立蓝紫光晕、两层柔光和导航材质由 `src/styles/blue-glass.css` 定义，选中项与输入焦点保持清晰。两种外观共用薄边线、密度和布局；默认主题和可选的「蓝紫玻璃」分别在 `src/ui/appearance-themes.ts` 定义，具体色值见 docs/foundations.md。
+- 桌面默认主题「蓝紫玻璃」用蓝色标记主操作和当前入口。浅色外框的蓝紫渐变、两层柔光和导航材质由 `src/styles/blue-glass.css` 定义，深色外框和阅读区使用纯黑，导航、选中项与目录搜索框使用中性灰毛玻璃，正文面板与输入框使用炭灰。按钮、焦点和本人消息保留蓝色。预设「青玉玻璃」使用 Hutian Logo 的品牌绿（`#03CE97`），浅色参考 Nuxt UI 官方 Dashboard 和 Chat 模板，深色延续 VoltAgent/VoltOps 固定基线 `44b4c8e4998ce56095b2f0e4eaf1a988f5e6d0de`，使用纯黑阅读区和炭灰控件。两种主题共用薄边线、密度和布局。默认项与预设统一在 `src/ui/appearance-themes.ts` 定义，具体色值见 docs/foundations.md。
 - 颜色与主题变量集中在 `src/styles/index.css`；禁止业务页另造基础控件或第二套主题。
 - shadcn/Radix 提供基础交互；assistant-ui 提供消息、Composer 与滚动；Beautiful UI 提供已适配的 ThinkingState、ToolChips、ContextCards。
 - 界面状态来自 props / assistant-ui context；UI 不创建业务消息账本、不发起执行、不猜测授权或终态。

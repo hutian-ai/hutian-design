@@ -1,0 +1,204 @@
+/* A date appears in the reading flow. The editor lives in the Radix portal. */
+:root[data-design="desktop"] {
+  & button[data-inline-date] {
+    height: 30px;
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+    font-size: var(--ui-label);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted-foreground);
+    &:hover,
+    &[data-state="open"] {
+      color: var(--primary-text);
+      background: var(--control-selected);
+    }
+    &[data-state="open"] {
+      font-weight: var(--ui-medium);
+    }
+    & svg {
+      width: 15px;
+      height: 15px;
+    }
+  }
+
+  & [data-slot="popover-content"][data-date-picker] {
+    max-width: calc(100vw - 16px);
+    padding: var(--space-2);
+    border-radius: var(--desktop-radius-lg);
+    font-variant-numeric: tabular-nums;
+    & [data-date-shortcuts],
+    & [data-date-clear] {
+      padding: 0;
+      border-color: var(--border);
+    }
+    & [data-date-shortcuts] {
+      padding-bottom: var(--space-1);
+    }
+    & [data-date-clear] {
+      padding-top: var(--space-1);
+      color: var(--muted-foreground);
+    }
+    & :is([data-date-shortcuts], [data-date-clear]) > button {
+      width: 100%;
+      min-height: 31px;
+      justify-content: start;
+      padding-inline: var(--space-2);
+      font-size: var(--ui-label);
+      font-weight: 400;
+      gap: var(--space-2);
+    }
+    & :is([data-date-shortcuts], [data-date-clear]) button {
+      color: var(--foreground);
+      border-radius: var(--desktop-radius-sm);
+      & svg {
+        color: var(--desktop-secondary);
+      }
+      &:is(:hover, :focus-visible):not(:disabled) {
+        background-color: var(--control-selected);
+        color: var(--primary-text);
+        & svg {
+          color: currentColor;
+        }
+      }
+    }
+    & [data-slot="calendar"] {
+      --cell-size: min(33px, (100vw - 44px) / 7);
+      padding: var(--space-2) var(--space-1);
+    }
+  }
+
+  & [data-slot="calendar"] {
+    font-variant-numeric: tabular-nums;
+    --cell-size: min(35px, (100cqw - 24px) / 7);
+    --day-size: calc(var(--cell-size) - 5px);
+    --day-height: calc(var(--cell-size) - 3px);
+    & .rdp-month {
+      gap: 3px;
+    }
+    & .rdp-month_caption {
+      height: 28px;
+    }
+    & .rdp-caption_label {
+      font-size: var(--ui-label);
+      font-weight: var(--ui-strong);
+    }
+    & .rdp-nav {
+      height: 28px;
+      gap: 2px;
+      & button {
+        height: 28px;
+        width: 28px;
+        border-radius: 50%;
+        padding: 0;
+      }
+    }
+    /* Preserve centered captions when displaying multiple months or dropdowns. */
+    & .rdp-months:not(:has(.rdp-month ~ .rdp-month, .rdp-dropdowns)) {
+      & .rdp-month_caption {
+        justify-content: start;
+        padding: 0 6px;
+      }
+      & .rdp-nav {
+        inset-inline-start: auto;
+        width: auto;
+      }
+    }
+    & .rdp-weekday {
+      font-size: var(--ui-time);
+      line-height: 23px;
+    }
+    & .rdp-week {
+      margin: 0;
+    }
+    & .rdp-week > [data-day] {
+      width: var(--cell-size);
+      height: var(--day-height);
+      aspect-ratio: auto;
+      display: grid;
+      place-items: center;
+      &[data-today] {
+        background: transparent;
+      }
+      &[data-disabled] {
+        opacity: 1;
+        & button:disabled {
+          opacity: 0.48;
+        }
+      }
+      &[data-outside]:not([data-selected]) {
+        color: var(--desktop-tertiary);
+        & button:not(:disabled) {
+          font-weight: 400;
+        }
+      }
+      & button[data-day] {
+        width: var(--day-size);
+        height: var(--day-size);
+        min-width: 0;
+        padding: 0;
+        font-size: var(--ui-label);
+        font-weight: var(--ui-medium);
+        line-height: 1;
+        transition:
+          background-color var(--motion-fast),
+          color var(--motion-fast);
+        border-radius: 50%;
+        border: 0;
+        box-shadow: none;
+        &:focus-visible {
+          outline: 2px solid var(--ring);
+          outline-offset: 1px;
+        }
+        &:where(:hover:not(:disabled)) {
+          background: var(--control-hover);
+        }
+      }
+      &[data-today]:not([data-selected]) button[data-day] {
+        color: var(--primary-text);
+        font-weight: var(--ui-strong);
+        background: var(--control-selected);
+      }
+      &
+        button[data-day]:is(
+          [data-selected-single="true"],
+          [data-range-start="true"],
+          [data-range-end="true"]
+        ) {
+        background: var(--button-primary);
+        color: var(--button-primary-foreground);
+        font-weight: var(--ui-medium);
+      }
+      & button[data-range-middle="true"] {
+        border-radius: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--control-selected);
+      }
+    }
+    & .rdp-day:is(.rdp-range_start, .rdp-range_end) {
+      background: var(--control-selected);
+      border-radius: 999px;
+    }
+    & .rdp-range_start:not(.rdp-range_end) {
+      border-start-end-radius: 0;
+      border-end-end-radius: 0;
+    }
+    & .rdp-range_end:not(.rdp-range_start) {
+      border-start-start-radius: 0;
+      border-end-start-radius: 0;
+    }
+  }
+
+  @media (pointer: coarse) {
+    & [data-slot="popover-content"][data-date-picker] [data-slot="calendar"] {
+      --cell-size: min(42px, (100vw - 44px) / 7);
+    }
+    & button[data-inline-date],
+    &
+      [data-slot="popover-content"][data-date-picker]
+      :is([data-date-shortcuts], [data-date-clear])
+      > button {
+      min-height: 42px;
+    }
+  }
+}

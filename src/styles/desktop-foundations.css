@@ -1,0 +1,132 @@
+/* Resolve roles again inside locally themed conversations.
+   Accent ink, contrast ink on fills, and the window tint are independent. */
+html:root[data-design="desktop"] {
+  --hutian-ui-family:
+    -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", system-ui,
+    sans-serif;
+}
+html:root[data-design="desktop"],
+:root[data-design="desktop"] .chat-surface {
+  --ui-body: var(--hutian-ui-size, 15px);
+  --ui-label: clamp(12px, var(--ui-body) - 2px, 20px);
+  --ui-detail: clamp(11px, var(--ui-body) - 3px, 17px);
+  --ui-time: clamp(11px, var(--ui-body) - 4px, 15px);
+  --ui-reading: 1.62;
+  --ui-compact: 1.4;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --desktop-radius-sm: 6px;
+  --desktop-radius-md: 10px;
+  --desktop-radius-lg: 14px;
+  --desktop-radius-window: 20px;
+  --motion-fast: 110ms;
+  --motion-standard: 170ms;
+  --motion-panel: 220ms;
+  --desktop-ease: cubic-bezier(0.2, 0.76, 0.22, 1);
+
+  --desktop-secondary: color-mix(
+    in srgb,
+    var(--foreground) 75%,
+    var(--popover)
+  );
+  --desktop-tertiary: color-mix(in srgb, var(--foreground) 66%, var(--popover));
+  --muted-foreground: var(--desktop-secondary);
+  --faint: var(--desktop-tertiary);
+  --desktop-success: light-dark(#16734a, #64dba5);
+  --desktop-warning: light-dark(#934a08, #ffc176);
+  --desktop-danger: light-dark(#b92b34, #ff9596);
+  --destructive: var(--desktop-danger);
+  --warning: var(--desktop-warning);
+  --positive-text: var(--desktop-success);
+  --danger-fill: light-dark(#c32f38, #c73340);
+  --desktop-line: color-mix(in srgb, var(--foreground) 11%, transparent);
+  --border: var(--desktop-line);
+  --desktop-rim: light-dark(#ffffffdc, #ffffff21);
+  --desktop-paper: color-mix(in srgb, var(--popover) 96%, transparent);
+  --desktop-panel: color-mix(in srgb, var(--popover) 84%, transparent);
+  --desktop-track: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --desktop-inset: color-mix(in srgb, var(--foreground) 4.5%, transparent);
+  --desktop-tile: color-mix(in srgb, var(--popover) 95%, var(--foreground));
+  --desktop-float:
+    0 4px 14px -3px light-dark(#1c355416, #0004), inset 0 1px var(--desktop-rim);
+  --desktop-depth:
+    0 18px 44px -12px light-dark(#273d682b, #03071682),
+    0 3px 10px light-dark(#1a24470b, #0002), inset 0 1px var(--desktop-rim);
+  --desktop-lift:
+    0 1px 3px light-dark(#13234624, #0004), 0 0 0 0.5px var(--desktop-line),
+    inset 0 1px var(--desktop-rim);
+  --control-radius: 8px;
+  --control-border: color-mix(in srgb, var(--foreground) 17%, transparent);
+  --control-outline: color-mix(in srgb, var(--foreground) 51%, transparent);
+  --control-surface: light-dark(
+    color-mix(in srgb, var(--popover) 90%, transparent),
+    #ffffff12
+  );
+  --control-track: color-mix(in srgb, var(--foreground) 27%, var(--card));
+  --control-selected: color-mix(in srgb, var(--primary-text) 12%, transparent);
+  --control-hover: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --control-press: color-mix(in srgb, var(--foreground) 11%, transparent);
+  --ring: var(--primary-text);
+  --control-focus: color-mix(in srgb, var(--ring) 31%, transparent);
+  --layer-scrim: light-dark(#17243e24, #02061170);
+  --layer-edge: var(--desktop-rim);
+  --layer-fill: color-mix(in srgb, var(--popover) 90%, transparent);
+  --layer-light: linear-gradient(
+    153deg,
+    light-dark(#ffffff99, #ffffff0a),
+    transparent 64%
+  );
+  --layer-blur: saturate(140%) blur(28px);
+  --menu-shadow:
+    0 10px 32px -4px light-dark(#182a5036, #0009),
+    0 1px 4px light-dark(#15366a12, #0002), 0 0 0 0.5px var(--control-border);
+  --layer-depth:
+    0 24px 72px -12px light-dark(#17264f52, #000a),
+    0 4px 14px light-dark(#121f4214, #0003), 0 0 0 0.5px var(--desktop-line);
+
+  @media (prefers-reduced-transparency: reduce) {
+    --desktop-panel: var(--popover);
+    --desktop-paper: var(--popover);
+    --control-surface: var(--card);
+    --layer-light: none;
+    --layer-blur: none;
+    --layer-fill: var(--popover);
+  }
+  @media (prefers-contrast: more) {
+    --desktop-secondary: var(--foreground);
+    --desktop-tertiary: var(--foreground);
+    --desktop-line: color-mix(in srgb, var(--foreground) 32%, transparent);
+    --control-border: var(--control-outline);
+    --control-focus: var(--ring);
+  }
+}
+
+html:root[data-design="desktop"][data-palette] {
+  --brand: var(--palette-accent);
+}
+
+/* Only light mode adjusts the desktop reader. Dark surfaces use the same
+   palette as theme previews, chat, and portalled controls. */
+html:root[data-design="desktop"][data-glass-palette="blue-glass"],
+html:root[data-design="desktop"][data-glass-palette="blue-glass"]:not(
+    [data-wallpaper-active]
+  )
+  .chat-surface {
+  --foreground: light-dark(#1d2331, var(--palette-text));
+  --muted-foreground: var(--desktop-secondary);
+  --chat-action: var(--palette-accent);
+  --background: light-dark(#f6f7fb, var(--palette-canvas));
+  --chat-panel: var(--palette-panel);
+  --heading: var(--foreground);
+  --popover: var(--chat-panel);
+  --card: var(--chat-panel);
+  --glass-brand: var(--foreground);
+  --glass-muted: light-dark(#445676, var(--desktop-secondary));
+  --glass-text: light-dark(#243552, var(--foreground));
+  --glass-selected: light-dark(#ffffffcb, #ffffff23);
+}

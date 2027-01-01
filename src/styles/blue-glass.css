@@ -1,3 +1,32 @@
+/* Keep reflections on the glass surfaces so the canvas stays pure black. */
+:root.dark[data-glass-palette="blue-glass"]:not([data-wallpaper-active]) {
+  --glass-backdrop: var(--palette-canvas);
+  --glass-paper: var(--palette-canvas);
+  --glass-base: var(--palette-canvas);
+  --glass-track: #ffffff0d;
+  --glass-input: var(--palette-panel);
+
+  @media (min-width: 821px) and (not (prefers-reduced-transparency: reduce)) {
+    --glass-rail:
+      radial-gradient(ellipse at top left, #ffffff14, transparent 42%),
+      linear-gradient(165deg, #ffffff1b, #ffffff10 52%, #ffffff19);
+    --glass-rail-active: linear-gradient(155deg, #ffffff30, #ffffff19);
+    --glass-track: #ffffff12;
+    --glass-input: #ffffff17;
+    --glass-edge: #ffffff24;
+    --glass-rim: inset 0 1px 0 #ffffff26, inset 0 -1px 0 #ffffff09;
+    --glass-control-shadow:
+      var(--glass-rim), inset 0 0 0 0.5px #ffffff18, 0 2px 6px #0005;
+    --glass-blur: blur(24px);
+
+    &
+      .workbench-compact[data-command-bar]
+      .directory-search:not(:focus-within) {
+      box-shadow: var(--glass-rim);
+    }
+  }
+}
+
 /* The original light blue glass has two reflections behind the workbench.
    Keep both fixed to the window, independent of list scrolling and resizing. */
 @media (min-width: 821px) and (not (prefers-reduced-transparency: reduce)) {

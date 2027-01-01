@@ -33,9 +33,9 @@ const palette = (
   accent: string,
 ): Palette => ({ canvas, panel, text, accent });
 
-export const defaultFamily = {
+export const hutianGreenFamily = {
   id: "hutian",
-  name: "hutianOS",
+  name: "青玉玻璃",
   light: palette("#ffffff", "#f7faf9", "#19211f", "#007254"),
   dark: palette("#000000", "#161616", "#ededed", "#03ce97"),
   glass: {
@@ -56,11 +56,13 @@ export const defaultFamily = {
   },
 };
 
+const blueGlassDark = palette("#000000", "#161616", "#f5f5f5", "#1268d3");
+
 export const blueGlassFamily = {
   id: "blue-glass",
   name: "蓝紫玻璃",
   light: palette("#f6f8fc", "#ffffff", "#182035", "#086adb"),
-  dark: palette("#172036", "#212d44", "#ebf1fd", "#1268d3"),
+  dark: blueGlassDark,
   glass: {
     light: {
       start: "#afcdfa",
@@ -70,17 +72,18 @@ export const blueGlassFamily = {
       bubble: "#0b6fe0",
     },
     dark: {
-      start: "#253f65",
-      end: "#272742",
-      glow: "#543852",
+      start: blueGlassDark.canvas,
+      end: blueGlassDark.panel,
+      glow: blueGlassDark.canvas,
       link: "#91c5ff",
       bubble: "#1367cd",
     },
   },
 };
+export const defaultFamily = blueGlassFamily;
 export const themeFamilies: ThemeFamily[] = [
-  defaultFamily,
   blueGlassFamily,
+  hutianGreenFamily,
   {
     id: "bamboo",
     name: "竹影",

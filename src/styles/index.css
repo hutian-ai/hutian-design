@@ -59,6 +59,7 @@
   /* Identifiers keep their hue when the workspace accent changes. */
   --tone-jade: light-dark(#08765c, #56dbb6);
   --tone-blue: light-dark(#225fc2, #91bcff);
+  --tone-indigo: light-dark(#494bb8, #a9b2ff);
   --tone-violet: light-dark(#6c4bb8, #cbb4ff);
   --tone-amber: light-dark(#a65308, #ffc078);
   --tone-rose: light-dark(#ae406f, #ffabcb);
@@ -130,6 +131,16 @@
   --font-mono:
     var(--hutian-code-family, SFMono-Regular), Consolas, "Liberation Mono",
     Menlo, monospace;
+  --color-control-surface: var(--control-surface);
+  --color-control-border: var(--control-border);
+  --color-control-outline: var(--control-outline);
+  --color-control-hover: var(--control-hover);
+  --color-control-selected: var(--control-selected);
+  --color-control-focus: var(--control-focus);
+  --color-control-track: var(--control-track);
+  --color-control-thumb: var(--control-thumb);
+  --color-danger-fill: var(--danger-fill);
+  --color-danger-ink: var(--danger-ink);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -288,7 +299,7 @@
   cursor: pointer;
 }
 .hutian-wiki-body a {
-  color: var(--primary);
+  color: var(--primary-text);
   text-decoration: underline;
 }
 .hutian-wiki-body details,

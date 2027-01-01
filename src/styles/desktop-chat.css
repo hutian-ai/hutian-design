@@ -1,0 +1,411 @@
+:root[data-design="desktop"][data-glass-palette="blue-glass"] .chat-surface {
+  --chat-default-bubble-fill: linear-gradient(
+    128deg,
+    var(--glass-bubble),
+    var(--button-primary)
+  );
+  --part-bubble-fill: var(--chat-default-bubble-fill);
+}
+
+/* A single conversation can be a thread, a compact answer or a document
+   preview. Keep bylines and prose on the same grid in all three contexts. */
+:root[data-design="desktop"] .chat-surface {
+  --message-avatar-size: 28px;
+  --message-avatar-gap: var(--space-3);
+  --part-bubble-radius: 18px 18px 6px 18px;
+  --part-composer-fill: var(--desktop-panel);
+  --part-approval-fill: var(--popover);
+  --part-approval-radius: var(--desktop-radius-lg);
+  --part-file-radius: var(--desktop-radius-md);
+  --part-file-fill: var(--desktop-inset);
+  --part-allow-fill: var(--button-primary);
+  --part-deny-fill: var(--desktop-track);
+  --part-allow-radius: var(--control-radius);
+  --part-deny-radius: var(--control-radius);
+  /* Anchor expandable records even when the thread is too short to scroll. */
+  & [data-slot="aui_message-group"]:has([data-flow="branch"]) {
+    margin-block-start: 0;
+  }
+  & .aui-thread-viewport-footer::before {
+    bottom: 0;
+  }
+  &:not(main) {
+    background: transparent;
+  }
+  @container (min-width: 510px) {
+    & > [data-slot="turn-member-content"] > [data-slot="message-body"] {
+      grid-column: 2;
+    }
+  }
+
+  & [data-slot="chat-turn"] {
+    --message-avatar-gap: var(--space-3);
+    font-size: var(--ui-body);
+    line-height: 1.68;
+  }
+  & [data-role="user"] [data-slot="chat-bubble"] {
+    box-shadow: 0 2px 6px var(--desktop-inset);
+    & .aui-user-message-attachments-end:empty {
+      display: none;
+    }
+  }
+  & [data-slot="turn-byline"] {
+    & > :first-child {
+      font-size: var(--ui-body);
+      font-weight: var(--ui-strong);
+      color: var(--foreground);
+    }
+    & [data-slot="chat-member-name"] {
+      gap: var(--space-2);
+    }
+    & [data-slot="member-job-title"] {
+      font-size: var(--ui-detail);
+      color: var(--desktop-secondary);
+    }
+  }
+  & [data-slot="turn-actions"] {
+    color: var(--desktop-secondary);
+    font-size: var(--ui-detail);
+    font-variant-numeric: tabular-nums;
+  }
+  & [data-slot="message-actions"] button,
+  & .aui-composer-add-attachment {
+    border-radius: var(--desktop-radius-sm);
+    color: var(--desktop-secondary);
+    &:is(:hover, :focus-visible) {
+      background: var(--control-hover);
+      color: var(--foreground);
+    }
+  }
+  & [data-slot="turn-answer"] {
+    & :is(.aui-md-h1, .aui-md-h2, .aui-md-h3) {
+      font-weight: var(--ui-strong);
+      line-height: 1.4;
+    }
+    & .aui-md-h1 {
+      font-size: var(--ui-title);
+    }
+    & .aui-md-h2 {
+      font-size: var(--ui-heading);
+    }
+    & .aui-md-blockquote {
+      color: var(--desktop-secondary);
+      border-color: var(--control-outline);
+      padding-inline-start: var(--space-3);
+    }
+    & .aui-md-a {
+      color: var(--primary-text);
+      text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+      text-underline-offset: 3px;
+      &:hover {
+        text-decoration-color: currentColor;
+      }
+    }
+    & pre {
+      background-color: var(--desktop-inset);
+      border-color: var(--desktop-line);
+      border-radius: var(--desktop-radius-md);
+      font-size: var(--ui-label);
+      line-height: 1.6;
+      & code {
+        font-size: inherit;
+      }
+    }
+    & .aui-code-header-root + pre {
+      border-start-start-radius: 0;
+      border-start-end-radius: 0;
+    }
+    & .aui-md-table {
+      font-variant-numeric: tabular-nums;
+      border-color: var(--desktop-line);
+      border-radius: var(--desktop-radius-lg);
+      box-shadow: none;
+      & :is(th, td) {
+        padding-inline: var(--space-2);
+        border-color: var(--desktop-line);
+      }
+      & th {
+        font-size: var(--ui-label);
+        color: var(--desktop-secondary);
+        font-weight: var(--ui-medium);
+      }
+    }
+  }
+
+  /* Keep controls in the same place when a summary opens or gains focus. */
+  &
+    :is(
+      [data-slot="beautiful-thinking"],
+      [data-slot="beautiful-tool-chips"],
+      [data-slot="beautiful-tool-row"],
+      [data-slot="beautiful-context-cards"],
+      [data-slot="chat-notice"]
+    )
+    > button,
+  & button[data-slot="turn-work-header"] {
+    min-height: 28px;
+    border-radius: var(--desktop-radius-sm);
+    padding-inline: var(--space-1);
+    margin-inline-start: calc(-1 * var(--space-1));
+    color: var(--desktop-secondary);
+    background: transparent;
+    font-size: var(--ui-label);
+    font-weight: var(--ui-medium);
+    &:is(:hover, :focus-visible, [aria-expanded="true"]) {
+      color: var(--foreground);
+    }
+    &[data-variant="ghost"][aria-expanded="true"]:not(:hover) {
+      background: transparent;
+      color: var(--foreground);
+    }
+    &:hover {
+      background: var(--control-hover);
+    }
+    & > svg {
+      transition:
+        opacity var(--motion-fast),
+        rotate var(--motion-standard) var(--desktop-ease);
+    }
+    & > .lucide-chevron-down {
+      opacity: 0.75;
+    }
+  }
+  & [data-slot="beautiful-tool-row"] {
+    & button > span {
+      font-size: var(--ui-label);
+    }
+    & [data-outcome] {
+      font-size: var(--ui-detail);
+    }
+    &[data-status="failed"] [data-outcome] {
+      color: var(--desktop-danger);
+    }
+    &[data-status="unconfirmed"] [data-outcome] {
+      color: var(--desktop-warning);
+    }
+    & pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  }
+  & [data-slot="thinking-content"] {
+    font-size: var(--ui-label);
+    line-height: 1.6;
+    border-color: var(--control-border);
+  }
+  & [data-slot="beautiful-context-cards"] {
+    & [data-slot="card"] {
+      border: 0;
+      border-radius: var(--desktop-radius-md);
+      background-color: var(--desktop-inset);
+      box-shadow: none;
+    }
+    & [data-slot="card-title"] {
+      font-size: var(--ui-label);
+    }
+    & [data-slot="badge"] {
+      background: var(--control-selected);
+      color: var(--primary-text);
+    }
+  }
+  & [data-slot="chat-file"] {
+    border-color: transparent;
+    transition: background-color var(--motion-fast);
+    &:is(:hover, :focus-within) {
+      background: var(--control-hover);
+    }
+    & > button > svg {
+      width: 20px;
+      height: 20px;
+      color: var(--primary-text);
+    }
+    & > a {
+      color: var(--desktop-secondary);
+      border-radius: 50%;
+      &:is(:hover, :focus-visible) {
+        color: var(--primary-text);
+        background: var(--control-selected);
+      }
+    }
+  }
+
+  /* A pending decision belongs to its turn. The dock remains anchored above the composer. */
+  &
+    :is(
+      [data-slot="chat-approval"],
+      [data-slot="chat-question"],
+      [data-slot="download-card"]
+    ) {
+    border-color: var(--desktop-line);
+    background: var(--popover);
+    border-radius: var(--desktop-radius-lg);
+  }
+  & [data-slot="chat-approval"] {
+    & > p:first-child svg {
+      color: var(--desktop-warning);
+    }
+    & pre {
+      color: var(--desktop-secondary);
+      font-size: var(--ui-label);
+      padding-inline-start: calc(var(--space-6) + var(--space-1));
+    }
+    & [data-slot="request-actions"] > button {
+      min-width: 76px;
+      &:hover:enabled {
+        filter: none;
+        background-color: var(--control-hover);
+      }
+      &[data-variant="default"]:hover:enabled {
+        background-color: var(--button-primary-hover);
+      }
+    }
+  }
+  & [data-slot="question-dock"] > [data-slot="chat-question"] {
+    box-shadow: var(--desktop-lift);
+    & [data-question-body] {
+      padding-inline: var(--space-4);
+    }
+    & legend {
+      font-size: var(--ui-body);
+      font-weight: var(--ui-strong);
+    }
+    & fieldset > label {
+      border-radius: var(--desktop-radius-sm);
+      font-size: var(--ui-label);
+      transition: background-color var(--motion-fast);
+      & input {
+        accent-color: var(--button-primary);
+      }
+      &:hover {
+        background: var(--control-hover);
+      }
+      &:has(:checked) {
+        background: var(--control-selected);
+      }
+      &:has(:focus-visible) {
+        outline: 2px solid var(--ring);
+        outline-offset: 1px;
+      }
+    }
+    & [data-slot="question-actions"] {
+      background: var(--popover);
+    }
+  }
+  & [data-slot="turn-execution-body"] > button:has(> .lucide-square),
+  &
+    [data-slot="turn-working"]
+    > button:is([data-action="stop"], [data-action="steer"]) {
+    min-height: 28px;
+    height: 28px;
+    padding-inline: var(--space-2);
+    font-size: var(--ui-label);
+    background: var(--control-hover);
+    color: var(--foreground);
+    border-radius: var(--desktop-radius-sm);
+    &:hover:enabled {
+      background: var(--control-selected);
+      color: var(--primary-text);
+      filter: none;
+    }
+    &:is([data-action="stop"], :has(> .lucide-square)):hover:enabled {
+      color: var(--desktop-danger);
+      background: color-mix(in srgb, currentColor 10%, transparent);
+    }
+  }
+  & [data-slot="turn-execution-body"] > button:has(> .lucide-square) {
+    align-self: flex-end;
+    color: var(--desktop-secondary);
+    background: transparent;
+  }
+  & [data-slot="turn-working"]:not([data-flow]) > svg {
+    align-self: center;
+    margin: 0;
+  }
+
+  & [data-slot="aui_composer-shell"] {
+    transition:
+      box-shadow var(--motion-standard),
+      border-color var(--motion-standard);
+    &:not([data-dragging="true"]) {
+      background: var(--layer-light), var(--desktop-panel);
+      border-color: var(--desktop-line);
+      backdrop-filter: var(--layer-blur);
+      box-shadow: var(--desktop-float);
+      &:focus-within {
+        border-color: var(--primary-text);
+        box-shadow:
+          var(--desktop-float),
+          0 0 0 2px var(--control-focus);
+      }
+    }
+    &[data-dragging="true"] {
+      background: var(--control-selected);
+      border-color: var(--primary-text);
+    }
+    & .aui-composer-input {
+      font-size: var(--ui-body);
+      caret-color: var(--primary-text);
+    }
+    & .aui-lexical-placeholder {
+      color: var(--desktop-secondary);
+    }
+    & button[data-slot="chat-send"][data-action="send"][data-size] {
+      background-color: var(--button-primary);
+      color: var(--button-primary-foreground);
+      border-radius: 999px;
+      &:enabled:hover {
+        background-color: var(--button-primary-hover);
+      }
+      &:disabled {
+        color: var(--desktop-secondary);
+        background: var(--desktop-track);
+        border: 0;
+        opacity: 1;
+        box-shadow: none;
+      }
+    }
+    & [data-slot="chat-reply-preview"] {
+      color: var(--foreground);
+      border-color: var(--primary-text);
+      background: var(--control-selected);
+    }
+    & [data-slot="chat-selection-chip"] {
+      font-size: var(--ui-label);
+      background: var(--control-selected);
+      border-color: transparent;
+      &:is(:hover, [aria-expanded="true"]) {
+        border-color: var(--control-focus);
+      }
+    }
+  }
+  & .aui-attachment-tile {
+    border-radius: var(--desktop-radius-md);
+    &:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: -2px;
+    }
+  }
+  & button.aui-attachment-tile-remove[data-size="icon"][data-variant] {
+    border-radius: 50%;
+    /* 24px hit area leaves the center of the 56px preview available. */
+    &::after {
+      inset: -2px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-design="desktop"] .chat-surface {
+    & [data-slot="chat-reply-preview"],
+    & [data-slot="chat-question"]:not([hidden]),
+    & [data-slot="chat-approval"] {
+      animation: hutian-chat-appear var(--motion-standard) var(--desktop-ease);
+    }
+  }
+  @keyframes hutian-chat-appear {
+    from {
+      opacity: 0;
+      translate: 0 3px;
+    }
+  }
+}

@@ -52,9 +52,9 @@
   min-width: 0;
   height: 34px;
   color: var(--muted-foreground);
-  background: var(--part-field-fill, var(--secondary));
-  border: 1px solid var(--border);
-  border-radius: var(--part-field-radius, 7px);
+  background: var(--control-surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
   transition:
     border-color 0.14s,
     box-shadow 0.14s;
@@ -83,7 +83,7 @@
   }
   &:focus-within {
     border-color: var(--ring);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 14%, transparent);
+    box-shadow: 0 0 0 2px var(--control-focus);
   }
 }
 [data-slot="workbench-toolbar"] {
@@ -120,7 +120,7 @@
   & [data-slot="workbench-toolbar"] [data-slot="button"] {
     font-size: 13px;
     font-weight: 500;
-    border-radius: var(--part-field-radius);
+    border-radius: var(--control-radius);
   }
   &
     :is([data-slot="workbench-heading"], [data-slot="workbench-toolbar"])
@@ -140,7 +140,15 @@
     &
       [data-slot="table-body"]
       [data-slot="table-row"]:is(:hover, :focus-within) {
-      background: var(--part-selection-fill);
+      background: var(--control-hover);
+    }
+    &
+      [data-slot="table-body"]
+      [data-slot="table-row"]:is(
+        [data-state="selected"],
+        :has([aria-expanded="true"])
+      ) {
+      background: var(--control-selected);
     }
     & [data-slot="table-body"] [data-slot="table-row"]:has(a:focus-visible) {
       box-shadow: inset 3px 0 var(--ring);

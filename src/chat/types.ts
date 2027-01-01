@@ -118,6 +118,7 @@ export type ChatExecutionProps = {
     | undefined;
   children?: ReactNode;
   hasAnswer?: boolean;
+  inlineDuration?: boolean;
   waitingFor?: string;
   configuration?:
     | {

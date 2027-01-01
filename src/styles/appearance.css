@@ -41,13 +41,14 @@ html:root[data-palette],
   --button-primary-hover: color-mix(
     in srgb,
     var(--primary) 92%,
-    var(--primary-foreground)
+    var(--palette-press)
   );
   --button-primary-active: color-mix(
     in srgb,
     var(--primary) 85%,
-    var(--primary-foreground)
+    var(--palette-press)
   );
+  --line-strong: var(--control-outline);
   --input: var(--chat-separator);
   --border: var(--chat-separator);
   --sidebar: var(--chat-rail);
@@ -235,6 +236,7 @@ html:root[data-palette],
 
 /* The large reader stays neutral. The shell and controls take the family color. */
 :root[data-glass-palette] {
+  --layer-scrim: light-dark(#0c1d292b, #0008);
   --glass-track: light-dark(#36476713, #0a102539);
   --glass-rail-tint: light-dark(#ffffff52, #ffffff0d);
   --glass-divider: color-mix(in srgb, var(--glass-text) 14%, transparent);
@@ -282,7 +284,7 @@ html:root[data-palette],
   --glass-rim:
     inset 0 1px 0 light-dark(#ffffffa6, #ffffff1a),
     inset 0 -1px 0 light-dark(#18322f0a, #0003);
-  --glass-popup: color-mix(in srgb, var(--popover) 85%, transparent);
+  --glass-popup: color-mix(in srgb, var(--popover) 91%, transparent);
   --glass-sheen: linear-gradient(
     150deg,
     light-dark(#ffffff70, #ffffff0e),
@@ -291,124 +293,6 @@ html:root[data-palette],
   --glass-elevation:
     0 18px 50px light-dark(#11322e21, #0007),
     0 2px 6px light-dark(#0b212410, #0003), var(--glass-rim);
-
-  &
-    :is(
-      [data-slot="dialog-overlay"],
-      [data-slot="alert-dialog-overlay"],
-      [data-slot="sheet-overlay"],
-      [data-slot="drawer-overlay"]
-    ) {
-    background: light-dark(#0c1d292b, #0008);
-    backdrop-filter: blur(5px);
-  }
-  &
-    :is(
-      [data-slot="dialog-content"],
-      [data-slot="alert-dialog-content"],
-      [data-slot="dropdown-menu-content"],
-      [data-slot="dropdown-menu-sub-content"],
-      [data-slot="popover-content"],
-      [data-slot="select-content"],
-      [data-slot="context-menu-content"],
-      [data-slot="context-menu-sub-content"],
-      [data-slot="sheet-content"],
-      [data-slot="drawer-content"]
-    ):not(.rounded-none) {
-    color: var(--popover-foreground);
-    background: var(--glass-sheen), var(--glass-popup);
-    backdrop-filter: var(--glass-blur);
-    border-color: var(--border);
-    box-shadow: var(--glass-elevation);
-    &:not([data-slot="sheet-content"], [data-slot="drawer-content"]) {
-      border-radius: 15px;
-    }
-  }
-  &
-    :is([data-slot="dialog-content"], [data-slot="popover-content"])
-    > [data-slot="command"] {
-    background: transparent;
-  }
-  & [data-slot="tooltip-content"] {
-    border-radius: 9px;
-    box-shadow: 0 3px 12px #0002;
-  }
-  &
-    :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]):not(
-      .rounded-none
-    ) {
-    border-radius: 21px;
-  }
-  & :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"]) button {
-    border-radius: 11px;
-  }
-  & [data-slot="alert-dialog-description"] {
-    line-height: 1.65;
-  }
-  &
-    :is(
-      [data-slot="dropdown-menu-item"],
-      [data-slot="dropdown-menu-sub-trigger"],
-      [data-slot="dropdown-menu-radio-item"],
-      [data-slot="dropdown-menu-checkbox-item"],
-      [data-slot="context-menu-item"],
-      [data-slot="command-item"],
-      [data-slot="select-item"]
-    ) {
-    border-radius: 9px;
-    &:is([data-highlighted], [data-selected="true"]):not(
-        [data-variant="destructive"],
-        [data-disabled="true"]
-      ) {
-      background: color-mix(in srgb, var(--glass-link) 12%, transparent);
-    }
-    &:is([data-state="checked"], [aria-checked="true"]) {
-      color: var(--glass-link);
-    }
-  }
-  & [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
-    color: var(--popover-foreground);
-    border: 1px solid var(--border);
-    background: var(--glass-sheen), var(--glass-popup);
-    backdrop-filter: var(--glass-blur);
-    box-shadow: var(--glass-elevation);
-    border-radius: 16px;
-    gap: 10px;
-    padding: 13px 15px;
-    & [data-close-button] {
-      background: var(--popover);
-      border-color: var(--border);
-      color: var(--muted-foreground);
-      &:hover {
-        background: var(--accent);
-        color: var(--foreground);
-      }
-    }
-    & [data-description] {
-      color: var(--muted-foreground);
-    }
-    & [data-icon] {
-      color: var(--glass-link);
-    }
-    &[data-type="success"] [data-icon] {
-      color: var(--positive-text);
-    }
-    &[data-type="error"] [data-icon] {
-      color: var(--destructive);
-    }
-    &[data-type="warning"] [data-icon] {
-      color: var(--warning);
-    }
-    & [data-button] {
-      background: var(--glass-action);
-      color: var(--palette-on-accent, white);
-      border-radius: 8px;
-    }
-    & [data-cancel] {
-      background: var(--muted);
-      color: var(--foreground);
-    }
-  }
 }
 
 /* The workbench and settings window share a layered backdrop. Keep the dark reader black independently of the surround. */

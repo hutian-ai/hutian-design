@@ -1,0 +1,239 @@
+/* Keep the same reading column for a result and its
+   supporting details, including the compact side-chat layout. */
+:root[data-design="desktop"] {
+  & :is([data-slot="execution-actions"], [data-flow]) {
+    --flow-quiet: var(--desktop-secondary);
+    --flow-line: var(--control-border);
+    --flow-blue: var(--primary-text);
+    --flow-violet: var(--primary-text);
+    --flow-jade: var(--primary-text);
+    --flow-amber: var(--desktop-warning);
+    --flow-orange: var(--desktop-warning);
+  }
+  & [data-flow]:not(button, [data-flow="signature"]) {
+    font-size: var(--ui-label);
+    line-height: 1.55;
+  }
+  &
+    :is(
+      [data-slot="execution-actions"],
+      [data-flow="signature"],
+      [data-flow="sources"],
+      [data-flow="evidence"] :is(header, footer, footer > div),
+      .flow-trigger small,
+      .flow-source-count,
+      .flow-model,
+      .flow-warning,
+      .flow-review,
+      .flow-hop p,
+      .flow-inspector :is(header, p, summary),
+      .flow-scrub,
+      .flow-nodes small,
+      .flow-role,
+      .flow-tabs button,
+      [data-flow="research"] .flow-detail > div > p:first-child
+    ) {
+    font-size: var(--ui-detail);
+    line-height: 1.5;
+  }
+  &
+    :is(
+      .flow-trigger strong,
+      .flow-inspector strong,
+      .flow-log .flow-map strong,
+      .flow-hop strong,
+      [data-flow="evidence"] header strong
+    ) {
+    font-weight: var(--ui-medium);
+  }
+  & [data-flow] [data-outcome="success"] {
+    color: var(--desktop-success);
+  }
+  & [data-flow] [data-outcome="error"] {
+    color: var(--desktop-danger);
+  }
+
+  /* One moving signal for a live operation. Keep the branch lines static. */
+  & :is([data-flow="research"], [data-flow="branch"], [data-flow="working"]) {
+    --flow-gap: var(--space-2);
+    --flow-accent: var(--desktop-secondary);
+    &[data-active="true"],
+    &[data-flow="working"] {
+      --flow-accent: var(--primary-text);
+    }
+    & > .flow-trigger,
+    & [role="status"] {
+      font-size: var(--ui-label);
+    }
+    & .flow-symbol {
+      background: transparent;
+      &::before,
+      &::after {
+        content: none;
+      }
+    }
+  }
+  & [data-flow="research"]:has(+ [data-flow="models"])::after {
+    background: var(--flow-line);
+  }
+  & [data-flow="branch"]:not(:last-child) {
+    padding-bottom: var(--space-3);
+  }
+  & .flow-trigger > svg[aria-label="已完成"] {
+    color: var(--desktop-secondary);
+  }
+  & .flow-model {
+    color: var(--desktop-secondary);
+  }
+  & :is(.flow-record, .flow-fold, .flow-warning, .flow-review) {
+    gap: var(--space-1);
+  }
+  & :is(.flow-record, .flow-fold) {
+    padding-inline: var(--space-1);
+    min-width: var(--space-6);
+    justify-content: center;
+  }
+  & .flow-result {
+    margin-block: var(--space-1);
+    font-size: var(--ui-label);
+    color: var(--foreground);
+    line-height: 1.6;
+    & b {
+      font-weight: var(--ui-medium);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  & [data-flow="branch"][data-state="open"] > .flow-result {
+    display: block;
+    -webkit-line-clamp: unset;
+  }
+  & .flow-detail {
+    margin-block: var(--space-2) 0;
+    margin-inline-start: calc(var(--flow-icon) + var(--flow-gap));
+    padding: var(--space-1) 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    color: var(--desktop-secondary);
+    white-space: pre-line;
+    & > button {
+      margin-inline-start: var(--space-2);
+    }
+  }
+  & .flow-warning > button {
+    color: var(--primary-text);
+    background: transparent;
+    font-size: var(--ui-detail);
+    gap: var(--space-1);
+    margin-inline-start: 0;
+  }
+
+  /* The transcript, source preview and inspection dialog share a single
+     neutral surface. Reserve accent backgrounds for the current selection. */
+  & [data-flow="evidence"] {
+    border: 0;
+    background: var(--desktop-inset);
+    border-radius: var(--desktop-radius-md);
+    padding: var(--space-2) var(--space-3);
+    & blockquote {
+      margin-block: var(--space-2);
+      font-size: var(--ui-label);
+    }
+  }
+  & .flow-tabs {
+    background: var(--desktop-track);
+    border-radius: var(--desktop-radius-md);
+    & button {
+      padding: var(--space-1) var(--space-3);
+      &[aria-pressed="true"] {
+        background: var(--popover);
+        box-shadow: var(--desktop-lift);
+        font-weight: var(--ui-medium);
+      }
+    }
+  }
+  & .flow-log {
+    border: 0;
+    border-radius: 0;
+    border-top: 1px solid var(--desktop-line);
+    padding: var(--space-3) var(--space-1) var(--space-1);
+    background: transparent;
+    & > * + * {
+      margin-top: var(--space-3);
+    }
+    &
+      :is(
+        .flow-hop,
+        .flow-role,
+        .flow-inspector,
+        .flow-nodes button
+      )[data-color],
+    & .flow-role {
+      --flow-accent: var(--desktop-secondary);
+    }
+    & .flow-inspector strong {
+      font-size: var(--ui-label);
+    }
+    & .flow-nodes button {
+      border-color: var(--desktop-line);
+      border-radius: var(--desktop-radius-md);
+      &[aria-pressed="true"] {
+        --flow-accent: var(--primary-text);
+        border-color: transparent;
+        background: var(--control-selected);
+      }
+    }
+    & .flow-pulse {
+      color: var(--primary-text);
+    }
+  }
+
+  &
+    :is(
+      button.flow-trigger,
+      .flow-record,
+      .flow-fold,
+      .flow-warning > button,
+      .flow-tabs button,
+      .flow-nodes button,
+      .flow-inspector summary,
+      .flow-scrub button,
+      [data-flow="evidence"] button,
+      [data-flow="sources"]
+    ) {
+    border-radius: var(--desktop-radius-sm);
+    &:hover:not(:disabled, [aria-pressed="true"]) {
+      background: var(--control-hover);
+    }
+    &:active:not(:disabled) {
+      background: var(--control-selected);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--primary-text);
+      outline-offset: 1px;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        background-color var(--motion-fast) var(--desktop-ease),
+        color var(--motion-fast) var(--desktop-ease);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & :is(.flow-trigger > .flow-chevron, .flow-fold > svg) {
+      transition:
+        transform var(--motion-standard) var(--desktop-ease),
+        rotate var(--motion-standard) var(--desktop-ease);
+    }
+    & .flow-detail[data-state="open"] {
+      animation: desktop-flow-expand var(--motion-standard) var(--desktop-ease);
+    }
+  }
+}
+@keyframes desktop-flow-expand {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

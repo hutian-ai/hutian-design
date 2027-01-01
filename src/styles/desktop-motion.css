@@ -1,0 +1,87 @@
+@keyframes hutian-reveal {
+  from {
+    opacity: 0;
+    scale: 0.975;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes hutian-dismiss {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes hutian-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+:root[data-design="desktop"] {
+  &
+    :is(
+      [data-slot="dialog-content"],
+      [data-slot="alert-dialog-content"],
+      [data-slot="select-content"],
+      [data-slot="dropdown-menu-content"],
+      [data-slot="dropdown-menu-sub-content"],
+      [data-slot="context-menu-content"],
+      [data-slot="context-menu-sub-content"],
+      [data-slot="popover-content"]
+    ) {
+    /* Animate scale without overriding Radix placement or the dialog translate. */
+    transform-origin: var(--radix-popper-transform-origin, center);
+    &[data-state="open"] {
+      animation: hutian-reveal var(--motion-standard) var(--desktop-ease);
+    }
+    &[data-state="closed"] {
+      animation: hutian-dismiss var(--motion-fast) ease-in;
+    }
+  }
+  &
+    :is(
+      [data-slot="sheet-content"],
+      [data-slot="dialog-overlay"],
+      [data-slot="alert-dialog-overlay"],
+      [data-slot="sheet-overlay"]
+    ) {
+    animation-duration: var(--motion-panel);
+    animation-timing-function: var(--desktop-ease);
+    &[data-state="closed"] {
+      animation-duration: var(--motion-fast);
+    }
+  }
+  &
+    :is(
+      [data-slot="checkbox-indicator"],
+      [data-slot="radio-group-item"] > span
+    ) {
+    animation: hutian-reveal var(--motion-fast) var(--desktop-ease);
+  }
+  &
+    :is(
+      .lucide-loader-circle[role="status"],
+      [data-slot="save-status"] svg.animate-spin
+    ) {
+    /* Eight fading segments. The mask inherits the status foreground. */
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='black' stroke-linecap='round' stroke-width='1.7'%3E%3Cpath d='M8 1v3'/%3E%3Cpath d='M3.05 3.05l2.12 2.12' opacity='.86'/%3E%3Cpath d='M1 8h3' opacity='.74'/%3E%3Cpath d='M3.05 12.95l2.12-2.12' opacity='.63'/%3E%3Cpath d='M8 15v-3' opacity='.52'/%3E%3Cpath d='M12.95 12.95l-2.12-2.12' opacity='.41'/%3E%3Cpath d='M15 8h-3' opacity='.30'/%3E%3Cpath d='M12.95 3.05l-2.12 2.12' opacity='.20'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    stroke: none;
+    animation: hutian-turn 0.8s steps(8) infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & *,
+    & *::before,
+    & *::after {
+      transition-duration: 0s !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
