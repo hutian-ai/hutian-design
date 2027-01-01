@@ -14,6 +14,7 @@
 @import "./directory-sidebar.css";
 @import "./appearance.css";
 @import "./typography.css";
+@import "./controls.css";
 
 /* Include library utilities even when consumed from node_modules. */
 @source "../ui";

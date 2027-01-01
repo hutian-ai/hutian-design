@@ -36,6 +36,28 @@
   padding: 0 2px;
   gap: 5px;
 }
+.directory-heading
+  > [data-slot="tabs-list"][data-variant="default"][aria-orientation="horizontal"] {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  min-width: 0;
+  & > [data-slot="tabs-trigger"] {
+    min-width: 0;
+    gap: 4px;
+  }
+}
+/* Keep both counts visible alongside the directory actions. */
+@container (max-width: 230px) {
+  .directory-heading
+    > [data-slot="tabs-list"][data-variant="default"]
+    > [data-slot="tabs-trigger"] {
+    gap: 2px;
+    & [data-slot="conversation-unread"] {
+      padding-inline: 2px;
+    }
+  }
+}
 .directory-search {
   display: flex;
   flex: none;

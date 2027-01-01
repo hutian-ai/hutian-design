@@ -1,0 +1,10 @@
+/* Keep explicit compact tab sizes in consuming toolbars overridable. */
+@layer components {
+  [data-slot="tabs-trigger"] {
+    padding-inline: 0.5rem;
+  }
+  [data-slot="tabs-list"][data-variant="default"][aria-orientation="horizontal"]
+    > [data-slot="tabs-trigger"] {
+    padding-inline: 0.75rem;
+  }
+}
