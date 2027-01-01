@@ -393,7 +393,7 @@ export function MarkdownEditor({
       ) : null}
       <div
         hidden={source}
-        className="min-w-0 overflow-hidden rounded-md border bg-background focus-within:border-ring"
+        className="min-w-0 overflow-hidden rounded-(--control-radius) border border-control-border bg-control-surface focus-within:border-ring focus-within:ring-2 focus-within:ring-control-focus"
       >
         {editor ? (
           <Tiptap editor={editor}>

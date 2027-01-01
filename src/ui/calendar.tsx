@@ -11,9 +11,15 @@ import {
   DayPicker,
   getDefaultClassNames,
   type DayButton,
+  type RootProps,
 } from "react-day-picker";
 
 import { Button, buttonVariants } from "./button.js";
+
+// Keep the grid mounted on controlled updates so the keyboard cursor stays put.
+function CalendarRoot({ rootRef, ...props }: RootProps) {
+  return <div data-slot="calendar" ref={rootRef} {...props} />;
+}
 
 function Calendar({
   className,
@@ -132,16 +138,7 @@ function Calendar({
         ...classNames,
       }}
       components={{
-        Root: ({ className, rootRef, ...props }) => {
-          return (
-            <div
-              data-slot="calendar"
-              ref={rootRef}
-              className={cn(className)}
-              {...props}
-            />
-          );
-        },
+        Root: CalendarRoot,
         Chevron: ({ className, orientation, ...props }) => {
           if (orientation === "left") {
             return (

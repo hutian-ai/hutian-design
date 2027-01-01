@@ -1,7 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { CalendarIcon } from "lucide-react";
+import {
+  CalendarDays,
+  CalendarIcon,
+  CalendarX2,
+  Sun,
+  Sunrise,
+} from "lucide-react";
 import { zhCN } from "react-day-picker/locale";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
@@ -25,6 +31,33 @@ function dateKey(day: Date) {
   ].join("-");
 }
 
+function displayDay(day: Date, today: Date) {
+  return day.toLocaleDateString("zh-CN", {
+    year: day.getFullYear() === today.getFullYear() ? undefined : "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+function dateShortcuts(today: Date) {
+  // Calendar increments follow local midnight even across daylight-saving changes.
+  const nextMonday = (8 - today.getDay()) % 7 || 7;
+  return [
+    { label: "今天", icon: Sun, offset: 0 },
+    { label: "明天", icon: Sunrise, offset: 1 },
+    ...(nextMonday === 1
+      ? []
+      : [{ label: "下周一", icon: CalendarDays, offset: nextMonday }]),
+  ].map(({ offset, ...item }) => ({
+    ...item,
+    date: new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() + offset,
+    ),
+  }));
+}
+
 function DatePicker({
   value,
   defaultValue = "",
@@ -32,6 +65,9 @@ function DatePicker({
   name,
   disabled,
   clearable,
+  defaultOpen = false,
+  inline = false,
+  shortcuts = inline,
   max,
   placeholder = "选择日期",
   className,
@@ -44,16 +80,24 @@ function DatePicker({
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   clearable?: boolean;
+  defaultOpen?: boolean;
+  /** A compact date action for use next to the content it changes. */
+  inline?: boolean;
+  /** Offer relative dates above the calendar. Defaults to the inline setting. */
+  shortcuts?: boolean;
   max?: string;
   placeholder?: string;
 }) {
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(defaultOpen && !disabled);
   const [internal, setInternal] = React.useState(defaultValue);
   const current = value ?? internal;
   const selected = localDay(current);
   const last = localDay(max);
+  const today = new Date();
+  const label =
+    inline && selected ? displayDay(selected, today) : current || placeholder;
   function choose(next: string) {
-    if (disabled) return;
+    if (disabled || (last && next > dateKey(last))) return;
     if (value === undefined) setInternal(next);
     onValueChange?.(next);
     setOpen(false);
@@ -66,9 +110,14 @@ function DatePicker({
       <Popover open={open && !disabled} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
-            variant="outline"
+            variant={inline ? "ghost" : "outline"}
+            size={inline ? "sm" : "default"}
+            data-inline-date={inline || undefined}
             className={cn(
-              "w-full min-w-0 justify-between font-normal",
+              "min-w-0 font-normal",
+              inline
+                ? "text-muted-foreground data-[state=open]:bg-control-selected data-[state=open]:text-primary"
+                : "w-full justify-between",
               !current && "text-muted-foreground",
               className,
             )}
@@ -76,15 +125,39 @@ function DatePicker({
             type="button"
             disabled={disabled}
           >
-            <span className="truncate">{current || placeholder}</span>
-            <CalendarIcon aria-hidden />
+            {inline && <CalendarIcon aria-hidden />}
+            <span className="truncate">{label}</span>
+            {!inline && <CalendarIcon aria-hidden />}
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          align="start"
+          align={inline ? "end" : "start"}
+          collisionPadding={inline ? 8 : undefined}
+          data-date-picker=""
           aria-label={placeholder}
           className="max-h-(--radix-popover-content-available-height) w-auto overflow-y-auto p-0"
         >
+          {shortcuts && (
+            <div data-date-shortcuts="" className="grid border-b p-1">
+              {dateShortcuts(today).map(({ label, icon: Icon, date }) => (
+                <Button
+                  key={label}
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={!!last && date > last}
+                  className="justify-start"
+                  onClick={() => choose(dateKey(date))}
+                >
+                  <Icon aria-hidden />
+                  {label}
+                  <span className="ms-auto text-xs text-muted-foreground">
+                    {displayDay(date, today)}
+                  </span>
+                </Button>
+              ))}
+            </div>
+          )}
           <Calendar
             mode="single"
             locale={zhCN}
@@ -97,13 +170,14 @@ function DatePicker({
             onSelect={(day) => choose(dateKey(day))}
           />
           {clearable && current && (
-            <div className="flex justify-end border-t p-1">
+            <div data-date-clear="" className="flex justify-end border-t p-1">
               <Button
                 type="button"
                 size="sm"
                 variant="ghost"
                 onClick={() => choose("")}
               >
+                {inline && <CalendarX2 aria-hidden />}
                 清除日期
               </Button>
             </div>

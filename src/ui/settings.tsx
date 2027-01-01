@@ -96,13 +96,13 @@ export function SettingsSlider({
       value={[value]}
       onValueChange={([next]) => onValueChange(next)}
     >
-      <Slider.Track className="relative h-1 w-full grow overflow-hidden rounded-full bg-foreground/15">
-        <Slider.Range className="absolute h-full bg-foreground" />
+      <Slider.Track className="relative h-1 w-full grow overflow-hidden rounded-full bg-foreground/20">
+        <Slider.Range className="absolute h-full bg-ring" />
       </Slider.Track>
       <Slider.Thumb
         aria-label={label}
         aria-valuetext={valueText}
-        className="block size-3.5 rounded-full border-2 border-card bg-foreground shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+        className="block size-3.5 rounded-full border-2 border-card bg-ring shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
       />
     </Slider.Root>
   );

@@ -1,3 +1,42 @@
+/* Portal content inherits from the document. Inline controls may also be
+   inside a locally themed conversation. Resolve both from the same palette. */
+:root,
+.chat-surface {
+  --control-radius: 10px;
+  --control-surface: color-mix(in srgb, var(--popover) 84%, var(--background));
+  --control-border: color-mix(in srgb, var(--foreground) 19%, transparent);
+  --control-outline: color-mix(in srgb, var(--foreground) 47%, transparent);
+  --control-hover: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --control-selected: color-mix(in srgb, var(--primary-text) 12%, transparent);
+  --control-focus: color-mix(in srgb, var(--ring) 23%, transparent);
+  --control-track: color-mix(in srgb, var(--foreground) 29%, var(--card));
+  --control-thumb: light-dark(#fff, #e9edf6);
+  --danger-fill: light-dark(#b33530, #bc3642);
+  --danger-ink: #fff;
+  --layer-edge: color-mix(in srgb, var(--foreground) 14%, transparent);
+  --layer-fill: var(--popover);
+  --layer-light: none;
+  --layer-blur: none;
+  --menu-shadow:
+    0 9px 28px light-dark(#1729431c, #0005),
+    0 2px 5px light-dark(#1729430a, #0003);
+  --layer-depth: var(--layer-shadow);
+}
+
+:root[data-glass-palette],
+:root[data-glass-palette] .chat-surface {
+  --control-surface: light-dark(
+    color-mix(in srgb, var(--popover) 76%, transparent),
+    color-mix(in srgb, var(--foreground) 6%, transparent)
+  );
+  --control-selected: color-mix(in srgb, var(--glass-link) 12%, transparent);
+  --layer-fill: var(--glass-popup);
+  --layer-light: var(--glass-sheen);
+  --layer-blur: var(--glass-blur);
+  --layer-depth: var(--glass-elevation);
+  --layer-edge: var(--glass-elevated-line);
+}
+
 /* Keep explicit compact tab sizes in consuming toolbars overridable. */
 @layer components {
   [data-slot="tabs-trigger"] {
@@ -6,5 +45,167 @@
   [data-slot="tabs-list"][data-variant="default"][aria-orientation="horizontal"]
     > [data-slot="tabs-trigger"] {
     padding-inline: 0.75rem;
+  }
+}
+
+/* Radix preserves focus, keyboard navigation and overlay order. Full-window
+   surfaces opt out of floating decoration with rounded-none. */
+:is(
+  [data-slot="dialog-overlay"],
+  [data-slot="alert-dialog-overlay"],
+  [data-slot="sheet-overlay"],
+  [data-slot="drawer-overlay"]
+) {
+  background: var(--layer-scrim);
+  backdrop-filter: blur(5px);
+}
+:is(
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="sheet-content"],
+  [data-slot="drawer-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="popover-content"],
+  [data-slot="select-content"],
+  [data-slot="context-menu-content"],
+  [data-slot="context-menu-sub-content"]
+):where(:not(.rounded-none)) {
+  color: var(--popover-foreground);
+  background: var(--layer-light), var(--layer-fill);
+  backdrop-filter: var(--layer-blur);
+  border-color: var(--layer-edge);
+  box-shadow: var(--layer-depth);
+  overscroll-behavior: contain;
+  &:not([data-slot="sheet-content"], [data-slot="drawer-content"]) {
+    border-radius: 15px;
+    box-shadow: var(--menu-shadow);
+  }
+  &:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+    border-radius: 21px;
+    box-shadow: var(--layer-depth);
+  }
+  & > [data-slot="command"] {
+    background: transparent;
+  }
+}
+[data-slot="tooltip-content"] {
+  border-radius: 9px;
+  box-shadow: var(--menu-shadow);
+}
+[data-slot="alert-dialog-description"] {
+  line-height: 1.65;
+}
+
+:is(
+  [data-slot="dropdown-menu-item"],
+  [data-slot="dropdown-menu-sub-trigger"],
+  [data-slot="dropdown-menu-radio-item"],
+  [data-slot="dropdown-menu-checkbox-item"],
+  [data-slot="context-menu-item"],
+  [data-slot="command-item"],
+  [data-slot="select-item"]
+) {
+  border-radius: 9px;
+  &:where(
+    :not(
+      [data-variant="destructive"],
+      [data-disabled="true"],
+      [data-disabled=""]
+    )
+  ) {
+    &:is([data-highlighted], [data-selected="true"], [data-state="open"]) {
+      background-color: var(--control-selected);
+      color: var(--foreground);
+    }
+    &:is([data-state="checked"], [aria-checked="true"]) {
+      color: var(--primary-text);
+    }
+  }
+}
+
+/* A modal disables pointer events on the body. Only visible notifications
+   above the modal should receive input, never the empty toaster area. */
+[data-sonner-toaster].toaster [data-sonner-toast][data-visible="true"] {
+  pointer-events: auto;
+}
+
+/* Sonner richColors defaults have their own light/dark palette. Keep the
+   status on the icon, with the same reading surface for every message. */
+[data-sonner-toaster].toaster [data-sonner-toast][data-styled="true"] {
+  color: var(--popover-foreground);
+  border: 1px solid var(--layer-edge);
+  background: var(--layer-light), var(--layer-fill);
+  backdrop-filter: var(--layer-blur);
+  box-shadow: var(--menu-shadow);
+  font-family: inherit;
+  border-radius: 16px;
+  gap: 10px;
+  padding: 13px 15px;
+  & [data-close-button] {
+    background: var(--popover);
+    border-color: var(--control-border);
+    color: var(--muted-foreground);
+    &:hover {
+      background: var(--accent);
+      color: var(--foreground);
+    }
+  }
+  & [data-title] {
+    font-weight: var(--ui-medium);
+    overflow-wrap: anywhere;
+  }
+  & [data-description] {
+    color: var(--muted-foreground);
+    overflow-wrap: anywhere;
+  }
+  & [data-icon] {
+    color: var(--primary-text);
+  }
+  &[data-type="success"] [data-icon] {
+    color: var(--positive-text);
+  }
+  &[data-type="error"] [data-icon] {
+    color: var(--destructive);
+  }
+  &[data-type="warning"] [data-icon] {
+    color: var(--warning);
+  }
+  & [data-button] {
+    background: var(--button-primary);
+    color: var(--button-primary-foreground);
+    border-radius: 8px;
+  }
+  & [data-cancel] {
+    background: var(--secondary);
+    color: var(--foreground);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-glass-palette],
+  :root[data-glass-palette] .chat-surface {
+    --control-surface: var(--popover);
+    --layer-light: none;
+  }
+  :is(
+    [data-slot="dialog-overlay"],
+    [data-slot="alert-dialog-overlay"],
+    [data-slot="sheet-overlay"],
+    [data-slot="drawer-overlay"]
+  ) {
+    backdrop-filter: none;
+  }
+}
+
+/* For native link/button rows. Selection and navigation stay with the owner.
+   Keep low hover specificity so the selected row does not flash on hover. */
+@utility interactive-row {
+  &:where(:hover:not(:disabled, [aria-disabled="true"])) {
+    background-color: var(--control-hover);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
   }
 }

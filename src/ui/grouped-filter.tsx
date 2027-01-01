@@ -161,7 +161,7 @@ export function GroupedFilter({
                       >
                         <span
                           className={cn(
-                            "flex size-4 items-center justify-center rounded-sm border",
+                            "flex size-4 items-center justify-center rounded-[4px] border border-control-outline bg-control-surface",
                             (all || value.items.includes(option.value)) &&
                               "border-primary bg-primary text-primary-foreground",
                           )}
