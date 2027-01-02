@@ -407,6 +407,32 @@ function openWorkspaceFile(
   link.click();
 }
 
+// Drag only a nonce. File URLs, titles and private paths must stay inside
+// this renderer. Receivers still resolve the reference against live data.
+export const workspaceReferenceType = "application/x-hutian-reference";
+let dragging: { nonce: string; id: string } | undefined;
+export function workspaceReferenceDrag(id: string) {
+  return {
+    draggable: true,
+    onDragStart(event: React.DragEvent) {
+      const nonce = crypto.randomUUID();
+      event.dataTransfer.setData(workspaceReferenceType, nonce);
+      event.dataTransfer.effectAllowed = "copy";
+      dragging = { nonce, id };
+    },
+    onDragEnd() {
+      dragging = undefined;
+    },
+  };
+}
+export function takeWorkspaceReference(data: DataTransfer) {
+  if (!dragging || data.getData(workspaceReferenceType) !== dragging.nonce)
+    return;
+  const { id } = dragging;
+  dragging = undefined;
+  return id;
+}
+
 function FileRows({
   files,
   source = false,
@@ -420,6 +446,7 @@ function FileRows({
       {files.map((file) => (
         <Button
           key={file.href}
+          {...workspaceReferenceDrag("ref:output:" + file.href)}
           variant="ghost"
           className="w-full justify-start px-2 font-normal"
           title={supportsOutputPreview(file) ? file.name : `下载 ${file.name}`}
