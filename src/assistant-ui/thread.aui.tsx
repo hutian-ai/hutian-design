@@ -7,6 +7,11 @@ import {
 } from "./elements/attachment.aui.js";
 import { QuestionDockScope, QuestionDockSlot } from "../chat/question-dock.js";
 import { File } from "./file.js";
+import {
+  CompanionEditor,
+  PasteChip,
+  isComposerControl,
+} from "./companion-editor.js";
 import { MessageNavRail, type MessageNavigation } from "./message-nav-rail.js";
 import { ThreadFollowupSuggestions } from "./elements/follow-up-suggestions.aui.js";
 import { Image as MessageImage } from "./image.js";
@@ -66,6 +71,7 @@ import {
   createContext,
   useEffect,
   useContext,
+  useMemo,
   useRef,
   type ComponentType,
   type FC,
@@ -115,6 +121,8 @@ export type ThreadComponents = {
 };
 
 export type ThreadComposerConfiguration = {
+  /** Optional conversation scope for paste chips, list editing and Vim. */
+  enhancedInput?: string;
   suggestion?: { text: string; dismiss(): void } | undefined;
   before?: ReactNode;
   header?: ReactNode;
@@ -428,6 +436,7 @@ const Composer: FC<{
               <ComposerSuggestion {...configuration.suggestion} />
             )}
             <ComposerLexicalInput
+              enhancedInput={configuration?.enhancedInput}
               suggestion={configuration?.suggestion}
               placeholder={
                 configuration?.placeholder ??
@@ -489,6 +498,7 @@ function ComposerSuggestion({
 }
 
 const ComposerLexicalInput: FC<{
+  enhancedInput?: string;
   suggestion?: ThreadComposerConfiguration["suggestion"];
   autoFocus: boolean;
   directiveChip?: FC<DirectiveChipProps>;
@@ -500,6 +510,7 @@ const ComposerLexicalInput: FC<{
   onSendShortcut?: ThreadComposerConfiguration["onSendShortcut"];
 }> = ({
   autoFocus,
+  enhancedInput,
   directiveChip,
   formatter,
   hasTrigger,
@@ -512,6 +523,15 @@ const ComposerLexicalInput: FC<{
   const aui = useAui();
   const editorRef = useRef<HTMLDivElement>(null);
   const triggerAria = unstable_useTriggerPopoverAriaProps();
+  const chip = useMemo(() => {
+    if (!enhancedInput) return directiveChip;
+    const Original = directiveChip;
+    return function EnhancedChip(props: DirectiveChipProps) {
+      if (props.directiveType === "pasted-text")
+        return <PasteChip {...props} />;
+      return Original ? <Original {...props} /> : <span>{props.label}</span>;
+    };
+  }, [enhancedInput, directiveChip]);
 
   useEffect(() => {
     const input =
@@ -536,65 +556,85 @@ const ComposerLexicalInput: FC<{
   }, [hasTrigger, triggerAria]);
 
   return (
-    <LexicalComposerInput
-      ref={editorRef}
-      submitMode={isSendShortcut ? "none" : "enter"}
-      placeholder={placeholder}
-      formatter={formatter}
-      directiveChip={directiveChip}
-      className="aui-composer-input caret-primary relative max-h-48 min-h-9 w-full overflow-y-auto bg-transparent px-2.5 py-1 text-sm leading-6 outline-none [&_.aui-lexical-input]:min-h-6 [&_.aui-lexical-input]:outline-none [&_.aui-lexical-placeholder]:pointer-events-none [&_.aui-lexical-placeholder]:absolute [&_.aui-lexical-placeholder]:inset-x-2.5 [&_.aui-lexical-placeholder]:top-1 [&_.aui-lexical-placeholder]:text-muted-foreground"
-      autoFocus={autoFocus}
-      onKeyDownCapture={(event) => {
-        // Lexical's built-in Enter handler blocks submissions while a turn runs.
-        // Keep mention selection, IME composition and multiline input with Lexical.
-        if (
-          triggerAria["aria-expanded"] ||
-          event.nativeEvent.isComposing ||
-          event.keyCode === 229
-        )
-          return;
-        if (
-          suggestion &&
-          (event.key === "Tab" || event.key === "Escape") &&
-          !event.repeat &&
-          !event.shiftKey &&
-          !event.ctrlKey &&
-          !event.altKey &&
-          !event.metaKey &&
-          !aui.composer.getState().text &&
-          !aui.thread.getState().isDisabled
-        ) {
-          event.preventDefault();
-          event.stopPropagation();
-          if (event.key === "Tab") aui.composer.setText(suggestion.text);
-          suggestion.dismiss();
-          return;
-        }
-        if (event.key === "Escape" && onStopShortcut && !event.repeat) {
-          event.preventDefault();
-          event.stopPropagation();
-          onStopShortcut();
-          return;
-        }
-        if (event.key !== "Enter" || event.shiftKey || event.altKey) return;
-        if (isSendShortcut) {
-          if (!isSendShortcut(event.nativeEvent, aui.composer.getState().text))
+    <>
+      <LexicalComposerInput
+        ref={editorRef}
+        submitMode={isSendShortcut ? "none" : "enter"}
+        placeholder={placeholder}
+        formatter={formatter}
+        directiveChip={chip}
+        className="aui-composer-input caret-primary relative max-h-48 min-h-9 w-full overflow-y-auto bg-transparent px-2.5 py-1 text-sm leading-6 outline-none [&_.aui-lexical-input]:min-h-6 [&_.aui-lexical-input]:outline-none [&_.aui-lexical-placeholder]:pointer-events-none [&_.aui-lexical-placeholder]:absolute [&_.aui-lexical-placeholder]:inset-x-2.5 [&_.aui-lexical-placeholder]:top-1 [&_.aui-lexical-placeholder]:text-muted-foreground"
+        autoFocus={autoFocus}
+        onKeyDownCapture={(event) => {
+          if (!event.currentTarget.contains(event.target as Node)) return;
+          if (isComposerControl(event.target)) {
+            // Keep Lexical's native Enter handler away from embedded buttons.
+            // Leave their native Enter/Space activation intact.
+            event.stopPropagation();
             return;
-        } else if (!onSendShortcut && !aui.thread.getState().isRunning) {
-          return;
-        }
-        event.preventDefault();
-        event.stopPropagation();
-        if (event.repeat || aui.thread.getState().isDisabled) return;
-        if (onSendShortcut) {
-          onSendShortcut(event.nativeEvent);
-          return;
-        }
-        if (aui.composer.getState().canSend) {
-          aui.composer.send();
-        }
-      }}
-    />
+          }
+          // Lexical's built-in Enter handler blocks submissions while a turn runs.
+          // Keep mention selection, IME composition and multiline input with Lexical.
+          if (
+            triggerAria["aria-expanded"] ||
+            event.nativeEvent.isComposing ||
+            event.keyCode === 229
+          )
+            return;
+          if (
+            suggestion &&
+            (event.key === "Tab" || event.key === "Escape") &&
+            !event.repeat &&
+            !event.shiftKey &&
+            !event.ctrlKey &&
+            !event.altKey &&
+            !event.metaKey &&
+            !aui.composer.getState().text &&
+            !aui.thread.getState().isDisabled
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (event.key === "Tab") aui.composer.setText(suggestion.text);
+            suggestion.dismiss();
+            return;
+          }
+          if (event.key === "Escape" && onStopShortcut && !event.repeat) {
+            event.preventDefault();
+            event.stopPropagation();
+            onStopShortcut();
+            return;
+          }
+          if (event.key !== "Enter" || event.shiftKey || event.altKey) return;
+          if (isSendShortcut) {
+            if (
+              !isSendShortcut(event.nativeEvent, aui.composer.getState().text)
+            )
+              return;
+          } else if (!onSendShortcut && !aui.thread.getState().isRunning) {
+            return;
+          }
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.repeat || aui.thread.getState().isDisabled) return;
+          if (onSendShortcut) {
+            onSendShortcut(event.nativeEvent);
+            return;
+          }
+          if (aui.composer.getState().canSend) {
+            aui.composer.send();
+          }
+        }}
+      />
+      {enhancedInput && (
+        <CompanionEditor
+          key={enhancedInput}
+          formatter={formatter}
+          scope={enhancedInput}
+          input={editorRef}
+          isSend={isSendShortcut}
+        />
+      )}
+    </>
   );
 };
 
