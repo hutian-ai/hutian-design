@@ -428,16 +428,14 @@
     color: var(--chat-label);
     background: var(--chat-highlight);
   }
-  & footer button,
-  .relation-play button {
+  & footer button {
     background: var(--chat-selected);
     padding: 6px 8px;
     color: var(--foreground);
     border-radius: 4px;
     flex: 1;
   }
-  & footer button:hover,
-  .relation-play button:hover {
+  & footer button:hover {
     background: var(--chat-panel);
   }
   & p {
@@ -445,48 +443,15 @@
     color: var(--muted-foreground);
     font-size: 12px;
   }
-  & button:disabled {
-    opacity: 0.55;
-  }
 }
 :root:is(.light, [data-palette]) .relation-events {
   background: var(--popover);
-}
-.relation-play,
-.relation-follow {
-  display: flex;
-  gap: 6px;
-  margin: 8px;
-  padding: 4px;
-  align-items: center;
-  border-radius: 4px;
-  background: var(--chat-panel);
-  font-size: 12px;
-}
-.relation-play button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  white-space: nowrap;
-}
-.relation-follow {
-  margin-top: 0;
-  padding: 7px 9px;
-  color: var(--muted-foreground);
-}
-.relation-follow[aria-pressed="true"] {
-  color: var(--chat-label);
-  background: var(--chat-highlight);
-}
-.relation-follow span {
-  margin-left: auto;
 }
 .relation-stream {
   min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
-  padding: 0 6px 7px;
+  padding: 6px;
   & button {
     width: 100%;
     display: flex;
@@ -497,7 +462,7 @@
     text-align: left;
     font-size: 12px;
   }
-  & button:is(:hover, [aria-current="step"]) {
+  & button:is(:hover, [aria-current="true"]) {
     background: var(--chat-selected);
   }
   & button span {

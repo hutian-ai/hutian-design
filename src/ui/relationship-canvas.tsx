@@ -25,8 +25,6 @@ import {
   Lock,
   Maximize,
   Minus,
-  Pause,
-  Play,
   Plus,
   Search,
   Unlock,
@@ -213,7 +211,7 @@ type Props = {
   directory: ReactNode;
   /** A stable, page-specific key keeps different canvases independent. */
   directoryStorageKey?: string;
-  /** A custom editing surface shares the directory without the playback controls. */
+  /** A custom editing surface shares the directory without the timeline. */
   editor?: ReactNode;
   count: ReactNode;
   items: CanvasCard[];
@@ -254,9 +252,7 @@ function Explorer(props: Props) {
   const [hideEvents, setHideEvents] = useState(false);
   const [panel, setPanel] = useState<"list" | "time" | null>(null);
   const [locked, setLocked] = useState(false);
-  const [follow, setFollow] = useState(true);
-  const [cursor, setCursor] = useState<string>();
-  const [playing, setPlaying] = useState(false);
+  const [eventId, selectEvent] = useState<string>();
   const [compact, setCompact] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -269,9 +265,8 @@ function Explorer(props: Props) {
   }, []);
 
   const scene = JSON.stringify(items.map((n) => n.id));
-  const current = events.findIndex((e) => e.id === cursor);
-  const event = events[current];
-  const timeline = useRef<HTMLDivElement>(null);
+  const event = events.find((item) => item.id === eventId);
+  useEffect(() => selectEvent(undefined), [scene]);
   const host = useRef<HTMLDivElement>(null);
   const [canvasWidth, setCanvasWidth] = useState(0);
   useEffect(() => {
@@ -286,7 +281,7 @@ function Explorer(props: Props) {
     storageKey,
     defaultWidth: parseFloat(useLayoutVariable("--os-directory")) || 226,
     minWidth: 220,
-    // Leave space for the stage and, during playback, the right timeline.
+    // Leave space for the stage and any visible timeline.
     maxWidth: Math.min(
       480,
       canvasWidth - 460 - (hideEvents || props.editor ? 0 : 276),
@@ -296,53 +291,6 @@ function Explorer(props: Props) {
   const listWidth =
     canvasWidth >= 952 && !collapse.collapsed ? resize.width : 0;
   const graph = useReactFlow();
-  function seek(i: number) {
-    setPlaying(false);
-    setCursor(events[i]?.id);
-  }
-  useEffect(() => {
-    setCursor(undefined);
-    setPlaying(false);
-  }, [scene]);
-  useEffect(() => {
-    if (!playing) return;
-    if (current < 0 || current === events.length - 1) {
-      setPlaying(false);
-      return;
-    }
-    const timer = window.setTimeout(
-      () => setCursor(events[current + 1].id),
-      1450,
-    );
-    return () => window.clearTimeout(timer);
-  }, [playing, current, events]);
-  useEffect(() => {
-    if (!event) return;
-    timeline.current
-      ?.querySelector('[aria-current="step"]')
-      ?.scrollIntoView({ block: "nearest" });
-    if (follow && !locked && event.node) {
-      const node = graph.getNode(event.node);
-      const area = host.current?.querySelector(".relation-graph");
-      if (area && node?.measured?.width && node.measured.height) {
-        const { x, y, zoom } = graph.getViewport();
-        const left = x + node.position.x * zoom;
-        const top = y + node.position.y * zoom;
-        if (
-          left >= 0 &&
-          top >= 0 &&
-          left + node.measured.width * zoom <= area.clientWidth &&
-          top + node.measured.height * zoom <= area.clientHeight
-        )
-          return;
-        void graph.setCenter(
-          node.position.x + node.measured.width / 2,
-          node.position.y + node.measured.height / 2,
-          { zoom, duration: 240 },
-        );
-      }
-    }
-  }, [event?.id, event?.node, follow, locked, graph]);
   function toggle(side: "list" | "time") {
     if ((host.current?.clientWidth ?? 0) < 952)
       setPanel((p) => (p === side ? null : side));
@@ -468,39 +416,13 @@ function Explorer(props: Props) {
             </header>
             {events.length > 0 ? (
               <>
-                <div className="relation-play">
-                  <button onClick={() => seek(0)}>起点</button>
-                  <button
-                    disabled={events.length < 2}
-                    onClick={() => {
-                      if (
-                        !playing &&
-                        (current < 0 || current === events.length - 1)
-                      )
-                        setCursor(events[0].id);
-                      setPlaying(!playing);
-                    }}
-                  >
-                    {playing ? <Pause /> : <Play />}
-                    {playing ? "暂停" : "回放"}
-                  </button>
-                  <button onClick={() => seek(events.length - 1)}>最新</button>
-                </div>
-                <button
-                  className="relation-follow"
-                  aria-pressed={follow}
-                  onClick={() => setFollow(!follow)}
-                >
-                  <Maximize />
-                  跟随节点 <span>{follow ? "开" : "关"}</span>
-                </button>
-                <div className="relation-stream" ref={timeline}>
-                  {events.map((item, i) => (
+                <div className="relation-stream" key={scene}>
+                  {events.map((item) => (
                     <button
                       key={item.id}
                       title={item.note}
-                      aria-current={i === current ? "step" : undefined}
-                      onClick={() => seek(i)}
+                      aria-current={eventId === item.id ? "true" : undefined}
+                      onClick={() => selectEvent(item.id)}
                     >
                       <Circle />
                       <span>{item.label}</span>
