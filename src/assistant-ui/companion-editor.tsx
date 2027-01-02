@@ -185,7 +185,7 @@ function $insertReferences(editor: LexicalEditor, value: string) {
       else {
         const chip = $createDirectiveNode({ ...part }, source);
         s.insertNodes([chip]);
-        chip.selectNext();
+        chip.selectNext(0, 0);
       }
     }
   }
@@ -269,7 +269,7 @@ export function PasteChip({ directiveId, label }: DirectiveChipProps) {
         if (isLongPasteText(text)) {
           const replacement = $block(text);
           node.replace(replacement);
-          replacement.selectNext();
+          replacement.selectNext(0, 0);
         } else {
           const parent = node.getParentOrThrow();
           const i = node.getIndexWithinParent();
@@ -385,7 +385,7 @@ function handlePaste(event: ClipboardEvent, editor: LexicalEditor) {
       event.stopPropagation();
       const chip = $block(value);
       s.insertNodes([chip]);
-      chip.selectNext();
+      chip.selectNext(0, 0);
     },
     { tag: HISTORY_PUSH_TAG, discrete: true },
   );
