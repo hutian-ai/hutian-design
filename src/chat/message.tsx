@@ -17,6 +17,12 @@ export function ChatMessageRoot({
   role: "user" | "assistant";
   children: ReactNode;
 }) {
+  const label = useAuiState(
+    (s) => s.message.metadata.custom.groupTime as string | undefined,
+  );
+  const bubble = useAuiState(
+    (s) => s.message.metadata.custom.companionBubble === true,
+  );
   const eventId = useAuiState(
     (s) => s.message.metadata.custom.sourceEventId as string | undefined,
   );
@@ -28,6 +34,7 @@ export function ChatMessageRoot({
       data-row-id={eventId}
       data-sender={name}
       data-role={role}
+      data-companion-bubble={bubble || undefined}
       data-slot="chat-turn"
       className={
         role === "user"
@@ -35,6 +42,14 @@ export function ChatMessageRoot({
           : "mx-auto w-full max-w-3xl px-4 py-3 text-[15px] leading-7"
       }
     >
+      {label && (
+        <div
+          className="w-full text-center text-xs text-muted-foreground mb-4"
+          data-slot="turn-group-time"
+        >
+          {label}
+        </div>
+      )}
       {children}
     </MessagePrimitive.Root>
   );
@@ -285,7 +300,11 @@ export function AssistantMessageBody({
       ) : (
         avatar
       )}
-      <div data-slot="turn-byline" className="flex min-w-0 items-center gap-3">
+      <div
+        data-slot="turn-byline"
+        data-plain={!controls || undefined}
+        className="flex min-w-0 items-center gap-3"
+      >
         {onOpenMember ? (
           <button
             type="button"
