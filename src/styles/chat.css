@@ -1,4 +1,5 @@
 @import "./execution-flow.css";
+@import "./send-delivery-tip.css";
 [data-slot="member-job-title"] {
   color: var(--muted-foreground);
   background: color-mix(in srgb, currentColor 9%, transparent);
@@ -838,4 +839,48 @@
   [data-slot="turn-answer"] {
   padding: 0;
   background: transparent;
+}
+
+/* Short private conversations begin at the top, including the first turn. */
+.chat-surface [data-slot="aui_message-group"]:has(> [data-companion-bubble]) {
+  margin-block-start: 0;
+}
+/* Keep task controls and group bylines. A plain DM has one sender in the header. */
+.chat-surface [data-companion-bubble="true"] {
+  & [data-slot="turn-actions"] {
+    opacity: 1;
+  }
+  & [data-slot="turn-actions"] > time {
+    display: none;
+  }
+  &
+    [data-slot="turn-member-content"]:has(
+      > [data-slot="turn-byline"][data-plain]
+    ) {
+    align-items: start;
+    & > [data-slot="turn-byline"] {
+      display: none;
+    }
+    & > :first-child {
+      align-self: start;
+      margin-block-start: 5px;
+    }
+    & > [data-slot="message-body"] {
+      grid-row: 1;
+      margin-top: 0;
+    }
+  }
+  & [data-slot="turn-member-content"] > [data-slot="message-body"] {
+    grid-column: 2;
+    margin-top: 4px;
+  }
+  & [data-slot="companion-text"] {
+    background: var(--chat-panel, var(--card));
+    border: 1px solid var(--border);
+    border-radius: 5px 16px 16px;
+    width: fit-content;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    padding: 10px 14px;
+  }
 }
