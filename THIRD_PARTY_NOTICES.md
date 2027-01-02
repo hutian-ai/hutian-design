@@ -26,6 +26,10 @@ The tab state transitions, overview, launcher and tab styles in `src/chat/worksp
 
 ## Cindy
 
+Private chat editing adapts [longPasteText.ts, PastedTextChipNode.tsx, ComposerListNodes.ts, composerVim.ts and ChatInput.tsx](https://github.com/makecindy/cindy/tree/v0.1.218/apps/desktop/src/renderer/components/new-chat), Copyright 2026 XD Inc., [Apache License 2.0](notices/Cindy-LICENSE.txt). The adaptations use assistant-ui and Lexical, keep text in the existing draft, and scope Vim settings and registers by conversation.
+
+The chat send control adapts [SendDeliveryTip.tsx and SendButton.tsx](https://github.com/makecindy/cindy/tree/v0.1.218/apps/desktop/src/renderer/components/new-chat) and related styles from Cindy v0.1.218. The menu uses hutianOS design tokens and delegates delivery to the host application. Copyright 2026 XD Inc. [Apache License 2.0](notices/Cindy-LICENSE.txt).
+
 The optional theme rules in `src/styles/appearance.css` adapt [ChatBubble.tsx](https://github.com/makecindy/cindy/blob/v0.1.212/apps/desktop/src/renderer/components/chat/ChatBubble.tsx) and [globals.css](https://github.com/makecindy/cindy/blob/v0.1.212/apps/desktop/src/renderer/styles/globals.css) from Cindy v0.1.212 (XD Inc., Apache-2.0). They use the design system’s chat slots, prefixed color variables and shared wallpaper surface.
 
 The opt-in text fade in `src/assistant-ui/rehype-stream-word-fade.ts`, `src/assistant-ui/stream-fade.tsx` and `src/styles/chat.css` adapts [rehypeStreamWordFade.ts](https://github.com/makecindy/cindy/blob/ac1bb38cef9b53ef2f06cd29d8c39d88d8a19d87/apps/desktop/src/renderer/components/chat/rehypeStreamWordFade.ts), [StreamFadeSpan.tsx](https://github.com/makecindy/cindy/blob/ac1bb38cef9b53ef2f06cd29d8c39d88d8a19d87/apps/desktop/src/renderer/components/chat/StreamFadeSpan.tsx) and [globals.css](https://github.com/makecindy/cindy/blob/ac1bb38cef9b53ef2f06cd29d8c39d88d8a19d87/apps/desktop/src/renderer/styles/globals.css) from Cindy v0.1.206 for assistant-ui and mounted, append-only execution text. Copyright 2026 XD Inc. [Notice and Apache License 2.0](notices/Cindy-LICENSE.txt).
